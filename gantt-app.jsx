@@ -1026,6 +1026,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const internalScrollRef=useRef(null);
   const scrollRef=timelineScrollRef||internalScrollRef;   // timeline scroll container
   const labelRef=useRef(null);    // label column scroll (synced)
+  const headerMirrorRef=useRef(null); // frozen header inner div — mirrors horizontal scroll
   const [timelineContainerW,setTimelineContainerW]=useState(null);
   useEffect(()=>{
     const el=scrollRef.current;if(!el)return;
@@ -1266,15 +1267,14 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           {/* ── Frozen date header — outside the scroll container so it never moves ── */}
           <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.labelHeaderBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
-            <div style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}
-              ref={el=>{if(el&&scrollRef.current)el.scrollLeft=scrollRef.current.scrollLeft;}}>
+            <div data-header-inner="1" ref={headerMirrorRef} style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}>
               <div style={{display:"flex",alignItems:"center",height:"100%",minWidth:timelineW,flexShrink:0}}>
                 {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
                   const d=dateAt(dayViewStartDay+i);
                   const isToday=(dayViewStartDay+i)===today;
                   return(
                     <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.borderSub,fontSize:9,fontWeight:isToday?700:400}}>{MONTHS[d.getMonth()]} {d.getDate()}</span>
+                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>{MONTHS[d.getMonth()]} {d.getDate()}</span>
                     </div>
                   );
                 })}
@@ -1285,7 +1285,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   const isToday=today>=startDay&&today<startDay+7;
                   return(
                     <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.borderSub,fontSize:9,fontWeight:isToday?700:400}}>W{weekNum}, {MONTHS[d.getMonth()]}</span>
+                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>W{weekNum}, {MONTHS[d.getMonth()]}</span>
                     </div>
                   );
                 })}
@@ -1296,7 +1296,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   const isToday=today>=monthStartDay&&today<=monthEndDay;
                   return(
                     <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.borderSub,fontSize:9,fontWeight:isToday?700:400}}>{MONTHS[d.getMonth()]}, {d.getFullYear()}</span>
+                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>{MONTHS[d.getMonth()]}, {d.getFullYear()}</span>
                     </div>
                   );
                 })}
@@ -1308,23 +1308,28 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           {/* ── Scrollable body ── */}
           <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0}}
             onScroll={e=>{
-              const hdr=e.currentTarget.previousSibling?.querySelector("[data-header-inner]");
-              if(hdr)hdr.scrollLeft=e.currentTarget.scrollLeft;
+              if(headerMirrorRef.current)headerMirrorRef.current.scrollLeft=e.currentTarget.scrollLeft;
               if(hideLabelColumn)syncScroll(scrollRef,taskPanelScrollRef)(e);
               else syncScroll(scrollRef,labelRef)(e);
             }}>
             <div style={{width:timelineW,minWidth:"100%",border:`1px solid ${th.border}`,borderRadius:"0 14px 14px 0",overflow:"hidden",background:th.labelHeaderBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0}}>
-                {/* Vertical grid lines — full column dividers including right edge */}
+                {/* Vertical grid lines — rendered above row backgrounds (zIndex 4) */}
                 {Array.from({length:totalBlocks+1},(_,i)=>(
                   <div key={"v"+i} style={{position:"absolute",left:i*blockW,top:0,width:1,height:"100%",
-                    background:i===totalBlocks?th.border:th.border+"33",pointerEvents:"none",zIndex:1}}/>
+                    background:th.night
+                      ?(i===totalBlocks?th.border:"rgba(255,255,255,0.07)")
+                      :(i===totalBlocks?th.border:"rgba(0,0,0,0.08)"),
+                    pointerEvents:"none",zIndex:4}}/>
                 ))}
-                {/* Horizontal grid lines at row boundaries */}
+                {/* Horizontal grid lines at row boundaries — above row backgrounds */}
                 {flatRows.reduce((acc,r,i)=>{const y=(i?acc[i-1]:0)+rowH(r);return[...acc,y];},[]).map((y,i)=>(
-                  <div key={"h"+i} style={{position:"absolute",left:0,top:y,width:"100%",height:1,background:th.border+"44",pointerEvents:"none",zIndex:1}}/>
+                  <div key={"h"+i} style={{position:"absolute",left:0,top:y,width:"100%",height:1,
+                    background:th.night?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.07)",
+                    pointerEvents:"none",zIndex:4}}/>
                 ))}
-              {todayLineLeft>=0&&<div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",background:th.accent+"55",zIndex:2,pointerEvents:"none"}}>
+              {/* Today line — solid, above all rows and grid lines */}
+              {todayLineLeft>=0&&<div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",background:th.accent,zIndex:6,pointerEvents:"none"}}>
                 <div style={{position:"absolute",top:0,left:-12,background:th.accent,color:"#fff",fontSize:7,padding:"1px 4px",borderRadius:3,fontWeight:700,whiteSpace:"nowrap"}}>TODAY</div>
               </div>}
 
@@ -1521,10 +1526,10 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
       </div>
 
       <div style={{display:"flex",alignItems:"center",padding:"0 10px",height:HEADER_H,borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:6}}>
-        <span style={{flex:1,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
-        <span style={{width:7,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>S</span>
-        <span style={{width:22,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>P</span>
-        <span style={{width:18,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Who</span>
+        <span style={{flex:1,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
+        <span style={{width:7,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>S</span>
+        <span style={{width:22,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>P</span>
+        <span style={{width:18,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Who</span>
         <span style={{width:14}}/>
       </div>
 
