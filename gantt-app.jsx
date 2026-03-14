@@ -304,7 +304,7 @@ const SEED_PROJECT={
   id:"p1",name:"Project Atlas",color:"#4f6ee8",icon:"🚀",
   description:"Full-stack product build from design to production.",
   members:["m1","m2","m3","m4","m5"],tasks:SEED_TASKS,
-  groups:["Design","Engineering","QA","General"],
+  groups:["Planning","Design","Development","QA"],
   taskTypes:["Epic","Story","Task","Subtask","Bug","Spike","Milestone"],
   typeMeta:{
     Epic:      {icon:"⚡",color:"#1d4ed8"},
