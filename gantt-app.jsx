@@ -889,32 +889,80 @@ function TaskListView({project,members,onUpdateProject}){
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-      <div style={{padding:"7px 14px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.barBg,flexWrap:"wrap"}}>
-        <div style={{position:"relative"}}>
-          <span style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:12}}>🔍</span>
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search…" style={{...tIS,paddingLeft:26,width:160,height:30,fontSize:12}}/>
+
+      {/* ── Toolbar ── */}
+      <div style={{height:44,padding:"0 14px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:4,flexShrink:0,background:th.barBg}}>
+
+        {/* ── Search ── */}
+        <div style={{position:"relative",marginRight:4}}>
+          <span style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11,pointerEvents:"none"}}>🔍</span>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search…"
+            style={{...tIS,paddingLeft:26,width:150,height:28,fontSize:11}}/>
         </div>
-        <select value={filterType} onChange={e=>setFilterType(e.target.value)} style={{...tSS,height:32,width:"auto",fontSize:11,lineHeight:1.5,padding:"5px 10px"}}>
-          <option value="All">All Types</option>{TASK_TYPES.map(t=><option key={t}>{t}</option>)}
-        </select>
-        <select value={filterS} onChange={e=>setFilterS(e.target.value)} style={{...tSS,height:32,width:"auto",fontSize:11,lineHeight:1.5,padding:"5px 10px"}}>
-          <option value="All">All Statuses</option>{STATUSES.map(o=><option key={o}>{o}</option>)}
-        </select>
-        <select value={filterP} onChange={e=>setFilterP(e.target.value)} style={{...tSS,height:32,width:"auto",fontSize:11,lineHeight:1.5,padding:"5px 10px"}}>
-          <option value="All">All Priorities</option>{PRIORITIES.map(o=><option key={o}>{o}</option>)}
-        </select>
-        <select value={filterAssignee} onChange={e=>setFilterAssignee(e.target.value)} style={{...tSS,height:32,width:"auto",fontSize:11,lineHeight:1.5,padding:"5px 10px",minWidth:120}}>
-          <option value="All">All Assignees</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-        <button onClick={()=>{const ids=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);setExpanded(Object.fromEntries(ids.map(id=>[id,true])));}} className="btn-ghost"
-          style={{padding:"4px 10px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:600}}>Expand All</button>
-        <button onClick={()=>setExpanded({})} className="btn-ghost"
-          style={{padding:"4px 10px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:600}}>Collapse All</button>
+
+        <div style={{width:1,height:20,background:th.border,marginRight:4,flexShrink:0}}/>
+
+        {/* ── Filter chips ── */}
+        <div style={{display:"flex",alignItems:"center",gap:3}}>
+          {[
+            {label:"Type",   value:filterType,     set:setFilterType,     opts:TASK_TYPES},
+            {label:"Status", value:filterS,         set:setFilterS,        opts:STATUSES},
+            {label:"Priority",value:filterP,        set:setFilterP,        opts:PRIORITIES},
+            {label:"Assignee",value:filterAssignee, set:setFilterAssignee, opts:members.map(m=>({v:m.id,l:m.name}))},
+          ].map(({label,value,set,opts})=>{
+            const active=value!=="All";
+            return(
+              <div key={label} style={{position:"relative"}}>
+                <select value={value} onChange={e=>set(e.target.value)}
+                  style={{appearance:"none",WebkitAppearance:"none",height:26,padding:"0 22px 0 9px",
+                    borderRadius:5,border:`1px solid ${active?th.accent:th.border}`,
+                    background:active?th.accent+"22":th.inputBg,
+                    color:active?th.accentLight:th.textMuted,
+                    fontSize:10,fontWeight:600,cursor:"pointer",outline:"none"}}>
+                  <option value="All">{label}</option>
+                  {opts.map(o=>typeof o==="string"
+                    ?<option key={o} value={o}>{o}</option>
+                    :<option key={o.v} value={o.v}>{o.l}</option>)}
+                </select>
+                <span style={{position:"absolute",right:6,top:"50%",transform:"translateY(-50%)",
+                  fontSize:7,color:active?th.accentLight:th.textFaint,pointerEvents:"none"}}>▼</span>
+              </div>
+            );
+          })}
+
+          {/* Clear — only when a filter is active */}
+          {(filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search)&&(
+            <button onClick={()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");}}
+              className="btn-ghost"
+              style={{height:26,padding:"0 8px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+              ✕ Clear
+            </button>
+          )}
+        </div>
+
+        <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+
+        {/* ── Expand / Collapse ── */}
+        <div style={{display:"flex",gap:2}}>
+          <button onClick={()=>{const ids=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);setExpanded(Object.fromEntries(ids.map(id=>[id,true])));}}
+            className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            ↕ Expand
+          </button>
+          <button onClick={()=>setExpanded({})} className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            ↕ Collapse
+          </button>
+        </div>
+
+        {/* ── Right: Add task ── */}
         <button onClick={()=>setModal({mode:"new"})}
-          style={{marginLeft:"auto",padding:"6px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ Add Task</button>
+          style={{marginLeft:"auto",padding:"5px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
+          + Task
+        </button>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:COL,padding:"0 14px",height:28,alignItems:"center",borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:7}}>
+      <div style={{display:"grid",gridTemplateColumns:COL,padding:"0 14px",height:32,alignItems:"center",borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:7}}>
         {["","Name","Status","Priority","Assignee","Progress",""].map((h,i)=>(
           <span key={i} style={{color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>{h}</span>
         ))}
@@ -1189,33 +1237,47 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Toolbar ── */}
-      <div style={{padding:"6px 12px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.barBg,flexWrap:"wrap"}}>
-        {onToggleTaskPanel&&(
+      <div style={{height:44,padding:"0 12px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:4,flexShrink:0,background:th.barBg}}>
+
+        {/* ── Group 1: Panel toggle + Assignee ── */}
+        {onToggleTaskPanel&&(<>
           <button onClick={onToggleTaskPanel} title={taskPanelVisible?"Hide task list":"Show task list"} className="btn-ghost"
-            style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${taskPanelVisible?th.accent:th.border}`,background:taskPanelVisible?th.accent+"22":"none",color:taskPanelVisible?th.accentLight:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
+            style={{padding:"4px 10px",borderRadius:6,border:`1px solid ${taskPanelVisible?th.accent:th.border}`,background:taskPanelVisible?th.accent+"22":"none",color:taskPanelVisible?th.accentLight:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap"}}>
             ☰ List{taskPanelVisible?" ✓":""}
           </button>
-        )}
-        {onToggleTaskPanel&&(
           <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th}/>
-        )}
-        {!compact&&<>
-          <span style={{color:th.textMuted,fontSize:11}}>Zoom:</span>
-          {["Day","Week","Month"].map(z=>(
-            <button key={z} onClick={()=>setZoom(z)} className="chip"
-              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${zoom===z?th.accent:th.border}`,background:zoom===z?th.accent+"22":"none",color:zoom===z?th.accentLight:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:600}}>{z}</button>
-          ))}
-        </>}
-        <button onClick={()=>setCollapsed(new Set())} className="btn-ghost"
-          style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10}}>
-          Expand All
+          <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+        </>)}
+
+        {/* ── Group 2: Zoom ── */}
+        {!compact&&(<>
+          <span style={{color:th.textMuted,fontSize:10,fontWeight:600,flexShrink:0}}>Zoom</span>
+          <div style={{display:"flex",gap:2}}>
+            {["Day","Week","Month"].map(z=>(
+              <button key={z} onClick={()=>setZoom(z)} className="chip"
+                style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${zoom===z?th.accent:th.border}`,background:zoom===z?th.accent+"22":"none",color:zoom===z?th.accentLight:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:600,whiteSpace:"nowrap"}}>{z}</button>
+            ))}
+          </div>
+          <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+        </>)}
+
+        {/* ── Group 3: Expand / Collapse ── */}
+        <div style={{display:"flex",gap:2}}>
+          <button onClick={()=>setCollapsed(new Set())} className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            ↕ Expand
+          </button>
+          <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}} className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            ↕ Collapse
+          </button>
+        </div>
+
+        {/* ── Right: Add task ── */}
+        <button onClick={()=>setModal({mode:"new"})}
+          style={{marginLeft:"auto",padding:"5px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
+          + Task
         </button>
-        <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}}
-          className="btn-ghost"
-          style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10}}>
-          Collapse All
-        </button>
-        <button onClick={()=>setModal({mode:"new"})} style={{marginLeft:"auto",padding:"5px 12px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Task</button>
       </div>
 
       {/* ── Main body: label col (optional) + timeline col ── */}
@@ -1534,16 +1596,12 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-      <div style={{padding:"6px 10px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:7,flexShrink:0,background:th.barBg}}>
+      <div style={{height:44,padding:"0 10px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",flexShrink:0,background:th.barBg}}>
         <div style={{position:"relative",flex:1}}>
-          <span style={{position:"absolute",left:7,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11}}>🔍</span>
+          <span style={{position:"absolute",left:7,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11,pointerEvents:"none"}}>🔍</span>
           <input value={search} onChange={e=>onSearchChange?.(e.target.value)} placeholder="Search tasks…"
             style={{...tIS,paddingLeft:24,height:28,fontSize:11,width:"100%"}}/>
         </div>
-        <button onClick={()=>setModal({mode:"new"})}
-          style={{padding:"5px 11px",borderRadius:6,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
-          + Task
-        </button>
       </div>
 
       <div style={{display:"flex",alignItems:"center",padding:"0 10px",height:HEADER_H,borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:6}}>
