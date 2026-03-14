@@ -1103,7 +1103,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     }
   };
 
-  // Drag handlers — works at ALL depths (updates startDate/endDate)
+  // Drag handlers — move, resize-start (left edge), resize-end (right edge)
   useEffect(()=>{
     if(!dragging)return;
     const z=ZOOM_CONFIG[zoom]||ZOOM_CONFIG.Week;
@@ -1113,13 +1113,26 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
       const dd=Math.round((e.clientX-dragging.startX)*daysPerPx);
       const updated=updateById(project.tasks,dragging.id,t=>{
         if(dragging.dtype==="move"){
-          const newStart=addCalendarDays(t.startDate,dd);
-          const span=taskCalendarSpan(t);
+          // Shift both dates, duration unchanged
+          const newStart=addCalendarDays(dragging.origStart,dd);
+          const span=taskCalendarSpan({startDate:dragging.origStart,endDate:dragging.origEnd});
           const newEnd=addCalendarDays(newStart,span-1);
           return{...t,startDate:newStart,endDate:newEnd,duration:workingDaysBetween(newStart,newEnd)};
         }
-        const newEnd=addCalendarDays(t.endDate,dd);
-        if(newEnd>=t.startDate)return{...t,endDate:newEnd,duration:workingDaysBetween(t.startDate,newEnd)};
+        if(dragging.dtype==="resize-start"){
+          // Pull/push start date; end stays fixed
+          const newStart=addCalendarDays(dragging.origStart,dd);
+          if(newStart<=dragging.origEnd)
+            return{...t,startDate:newStart,duration:workingDaysBetween(newStart,dragging.origEnd)};
+          return t;
+        }
+        if(dragging.dtype==="resize-end"){
+          // Pull/push end date; start stays fixed
+          const newEnd=addCalendarDays(dragging.origEnd,dd);
+          if(newEnd>=dragging.origStart)
+            return{...t,endDate:newEnd,duration:workingDaysBetween(dragging.origStart,newEnd)};
+          return t;
+        }
         return t;
       });
       onUpdateProject({...project,tasks:updated});
@@ -1366,8 +1379,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                       {isMilestone?(
                         <div className="task-bar"
                           style={{position:"absolute",left:barL-7,top:(rh-14)/2,width:14,height:14,
-                            background:meta.color,transform:"rotate(45deg)",cursor:"pointer",
-                            boxShadow:`0 0 8px ${meta.color}77`,zIndex:4,opacity:alpha}}
+                            background:meta.color,transform:"rotate(45deg)",
+                            cursor:dragging?.id===tData.id?"grabbing":"grab",
+                            boxShadow:`0 0 8px ${meta.color}77`,zIndex:4,opacity:alpha,userSelect:"none"}}
+                          onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onMouseEnter={e=>setTooltip({x:e.clientX,y:e.clientY,task:tData})}
                           onMouseLeave={()=>setTooltip(null)}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}/>
@@ -1378,7 +1393,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                             borderRadius:depth===0?5:3,
                             cursor:dragging?.id===tData.id?"grabbing":"grab",
                             background:depth===0
-                              ?`linear-gradient(90deg,${meta.color},${meta.color}dd)`
+                              ?meta.color
                               :`${meta.color}${depth===1?"99":"77"}`,
                             border:`1px solid ${meta.color}${depth===0?"cc":"99"}`,
                             boxShadow:depth===0?`0 2px 8px ${meta.color}44`:"none",
@@ -1389,20 +1404,26 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                           onMouseEnter={e=>setTooltip({x:e.clientX,y:e.clientY,task:tData})}
                           onMouseLeave={()=>setTooltip(null)}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}>
-                          <div style={{position:"absolute",left:0,top:0,height:"100%",width:`${tData.progress}%`,
-                            background:"rgba(0,0,0,.12)",borderRadius:"inherit",pointerEvents:"none"}}/>
-                          <div style={{position:"absolute",right:0,top:0,height:"100%",width:`${100-(tData.progress||0)}%`,
-                            background:"rgba(255,255,255,.12)",borderRadius:"inherit",pointerEvents:"none"}}/>
+                          {/* ── Left resize handle — transparent, cursor only ── */}
+                          <div style={{position:"absolute",left:0,top:0,width:6,height:"100%",
+                            cursor:"ew-resize",background:"transparent",borderRadius:`${depth===0?5:3}px 0 0 ${depth===0?5:3}px`,zIndex:5,flexShrink:0}}
+                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-start",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
+                          {/* ── Progress fill ── */}
+                          {(tData.progress||0)>0&&(
+                            <div style={{position:"absolute",left:0,top:0,height:"100%",width:`${tData.progress}%`,
+                              background:"rgba(255,255,255,0.25)",borderRadius:"inherit",pointerEvents:"none"}}/>
+                          )}
                           {barW>36&&(
-                            <span style={{position:"relative",paddingLeft:6,fontSize:10,fontWeight:500,
+                            <span style={{position:"relative",paddingLeft:10,fontSize:10,fontWeight:500,
                               color:"#f8fafc",textShadow:"0 1px 2px rgba(0,0,0,.35)",letterSpacing:"0.02em",
-                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:barW-12}}>
+                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:barW-20,pointerEvents:"none"}}>
                               {tData.name}
                             </span>
                           )}
+                          {/* ── Right resize handle — transparent, cursor only ── */}
                           <div style={{position:"absolute",right:0,top:0,width:6,height:"100%",
-                            cursor:"ew-resize",background:"rgba(255,255,255,.12)",borderRadius:"0 3px 3px 0"}}
-                            onMouseDown={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
+                            cursor:"ew-resize",background:"transparent",borderRadius:`0 ${depth===0?5:3}px ${depth===0?5:3}px 0`,zIndex:5}}
+                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-end",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
                         </div>
                       )}
                     </div>
