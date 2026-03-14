@@ -1000,9 +1000,9 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const dateAt=(dayOffset)=>{const d=new Date(BASE_DATE);d.setDate(d.getDate()+dayOffset);return d;};
 const firstDayOfMonth=(dayOffset)=>daysFromBase(new Date(dateAt(dayOffset).getFullYear(),dateAt(dayOffset).getMonth(),1));
 const ZOOM_CONFIG = {
-  Day:  {blockW:40, totalBlocks:92, unit:"day"},  // 3 months from first task's month (scrollable)
-  Week: {blockW:60, totalBlocks:12, unit:"week"}, // 1 block = 1 week, label "W1, Feb"
-  Month:{blockW:80, totalBlocks:12, unit:"month"},// 1 block = 1 month, label "Feb, 2026"
+  Day:  {blockW:40, totalBlocks:92, unit:"day"},
+  Week: {blockW:60, totalBlocks:12, unit:"week"},
+  Month:{blockW:80, totalBlocks:12, unit:"month"},
 };
 
 function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search="",taskPanelScrollRef,timelineScrollRef,scrollSyncingRef}){
@@ -1904,7 +1904,7 @@ export default function App(){
   const [showAddProject,setShowAddProject]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(false);
   const [night,setNight]=useState(false);
-  const [zoom,setZoom]=useState(120);
+  const [zoom,setZoom]=useState(100);
   const th=night?DARK:LIGHT;
 
   const updateProject=useCallback((updated)=>{
@@ -1930,7 +1930,7 @@ export default function App(){
     <ThemeCtx.Provider value={th}>
     <div style={{fontFamily:"'Inter','Plus Jakarta Sans',sans-serif",background:th.rootBg,width:"100%",height:"100%",minHeight:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:"8px",transition:"background .25s"}}>
       <G th={th}/>
-      <div style={{display:"flex",flex:1,overflow:"auto",gap:8,minHeight:0,zoom:zoom/100}}>
+      <div style={{display:"flex",flex:1,overflow:"auto",gap:8,minHeight:0,zoom:(zoom/100)*1.2}}>
         <Sidebar projects={projects} activeProject={activeProject}
           setActiveProject={p=>{setActiveProject(p);setActivePage("split");}}
           activePage={activePage} setActivePage={setActivePage}
