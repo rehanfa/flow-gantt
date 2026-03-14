@@ -2180,52 +2180,27 @@ function EmptyState({onAddProject}){
 }
 
 // ─── TOP BAR ─────────────────────────────────────────────────────────────────
-function TopBar({project,page,setPage,night,setNight,zoom,setZoom,onManageGroups,onManageTypes}){
+function TopBar({night,setNight,zoom,setZoom}){
   const th=useTheme();
-  const PAGES={tasks:{label:"List",icon:"☰"},split:{label:"Split View",icon:"⧉"},members:{label:"Members",icon:"👥"}};
   const zoomIn=()=>setZoom(z=>Math.min(150,z+10));
   const zoomOut=()=>setZoom(z=>Math.max(75,z-10));
   return(
     <div style={{height:44,background:th.barBg,borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",padding:"0 18px",gap:10,flexShrink:0,borderRadius:"14px 14px 0 0"}}>
-        {project&&<><span style={{fontSize:14}}>{project.icon}</span><span style={{color:th.textMuted,fontSize:12,fontWeight:600}}>{project.name}</span><span style={{color:th.textFaint,fontSize:11}}>/</span><span style={{color:th.accent,fontSize:12,fontWeight:600}}>{PAGES[page]?.label}</span></>}
-      <div style={{display:"flex",gap:3,marginLeft:"auto",alignItems:"center"}}>
-        {/* ── Groups & Type (main toolbar) ── */}
-        {project&&onManageGroups&&onManageTypes&&(
-          <>
-            <button onClick={onManageGroups} className="btn-ghost"
-              style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
-              📂 Groups
-            </button>
-            <button onClick={onManageTypes} className="btn-ghost"
-              style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
-              🏷️ Type
-            </button>
-            <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
-          </>
-        )}
-        {/* ── Zoom controls (always visible) ── */}
-        <div style={{display:"flex",alignItems:"center",gap:2,marginRight:project?6:0,borderRight:project?`1px solid ${th.border}`:"none",paddingRight:project?6:0}}>
+      <div style={{flex:1}}/>
+      <div style={{display:"flex",gap:3,alignItems:"center"}}>
+        {/* ── Zoom controls ── */}
+        <div style={{display:"flex",alignItems:"center",gap:2,borderRight:`1px solid ${th.border}`,paddingRight:8}}>
           <button onClick={zoomOut} title="Zoom out (Ctrl/Cmd + -)" className="btn-ghost" style={{width:28,height:26,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:14,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
           <span style={{minWidth:40,textAlign:"center",color:th.textMuted,fontSize:11,fontWeight:600}}>{zoom}%</span>
           <button onClick={zoomIn} title="Zoom in (Ctrl/Cmd + +)" className="btn-ghost" style={{width:28,height:26,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:14,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
         </div>
-        {project&&(
-          <>
-          {Object.entries(PAGES).map(([k,v])=>(
-            <button key={k} onClick={()=>setPage(k)} className="btn-ghost"
-              style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${page===k?th.accent:th.border}`,background:page===k?th.accent+"22":"none",color:page===k?th.accentLight:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
-              {v.icon} {v.label}
-            </button>
-          ))}
-          {/* ── Night mode toggle ── */}
-          <button onClick={()=>setNight(n=>!n)} title={night?"Switch to Light Mode":"Switch to Night Mode"}
-            style={{marginLeft:6,width:34,height:20,borderRadius:10,border:`1px solid ${th.border}`,background:night?th.accent+"33":th.inputBg,cursor:"pointer",padding:0,position:"relative",flexShrink:0,transition:"background .2s"}}>
-            <div style={{position:"absolute",top:2,left:night?16:2,width:14,height:14,borderRadius:"50%",background:night?th.accentLight:th.textMuted,transition:"left .2s,background .2s",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,lineHeight:1}}>
-              {night?"🌙":"☀️"}
-            </div>
-          </button>
-          </>
-        )}
+        {/* ── Theme toggle ── */}
+        <button onClick={()=>setNight(n=>!n)} title={night?"Switch to Light Mode":"Switch to Night Mode"}
+          style={{marginLeft:4,width:34,height:20,borderRadius:10,border:`1px solid ${th.border}`,background:night?th.accent+"33":th.inputBg,cursor:"pointer",padding:0,position:"relative",flexShrink:0,transition:"background .2s"}}>
+          <div style={{position:"absolute",top:2,left:night?16:2,width:14,height:14,borderRadius:"50%",background:night?th.accentLight:th.textMuted,transition:"left .2s,background .2s",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,lineHeight:1}}>
+            {night?"🌙":"☀️"}
+          </div>
+        </button>
       </div>
     </div>
   );
@@ -2277,9 +2252,7 @@ export default function App(){
           onManageGroups={()=>activeProject&&setShowManageGroups(true)}
           onManageTypes={()=>activeProject&&setShowManageTypes(true)}/>
         <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:14,border:`1px solid ${th.cardBorder}`,background:th.cardBg,boxShadow:night?"0 4px 32px rgba(0,0,0,.4)":"0 4px 32px rgba(100,100,150,.1)",minHeight:0,transition:"background .25s,border-color .25s"}}>
-          <TopBar project={activeProject} page={activePage} setPage={setActivePage} night={night} setNight={setNight} zoom={zoom} setZoom={setZoom}
-            onManageGroups={()=>activeProject&&setShowManageGroups(true)}
-            onManageTypes={()=>activeProject&&setShowManageTypes(true)}/>
+          <TopBar night={night} setNight={setNight} zoom={zoom} setZoom={setZoom}/>
           <div style={{flex:1,overflow:"hidden",borderRadius:"0 0 14px 14px"}} className="fade-in">
             {!activeProject?<EmptyState onAddProject={()=>setShowAddProject(true)}/>
             :activePage==="tasks"?<TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
