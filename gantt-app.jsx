@@ -352,8 +352,9 @@ function Badge({label,color,bg}){
   return <span style={{padding:"2px 6px",borderRadius:4,fontSize:10,fontWeight:600,background:bg||color+"22",color,border:`1px solid ${color}44`,whiteSpace:"nowrap"}}>{label}</span>;
 }
 function Dot({color,size=7}){return <span style={{width:size,height:size,borderRadius:"50%",background:color,display:"inline-block",flexShrink:0}}/>;}
-function TypePill({type}){
-  const m=TYPE_META[type]||TYPE_META.Task;
+function TypePill({type,typeMeta}){
+  const meta=typeMeta||TYPE_META;
+  const m=meta[type]||meta.Task||TYPE_META.Task;
   return <span className="type-pill" style={{color:m.color,borderColor:m.color+"44",background:m.color+"11"}}>{m.icon} {type}</span>;
 }
 
@@ -417,10 +418,10 @@ function TypeSelector({value,onChange,taskTypes,typeMeta}){
 }
 
 // ─── SHARED TASK FIELDS ───────────────────────────────────────────────────────
-function TaskFields({form,s,members,groups,showGroup}){
+function TaskFields({form,s,members,groups,showGroup,typeMeta}){
   const th=useTheme();
   const tIS=mkIS(th), tSS=mkSS(th);
-  const meta=TYPE_META[form.type]||TYPE_META.Task;
+  const meta=(typeMeta||TYPE_META)[form.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
   return(
     <div style={{display:"flex",flexDirection:"column",gap:12}}>
       <Field label="Name">
@@ -480,19 +481,19 @@ function TaskFields({form,s,members,groups,showGroup}){
 }
 
 // ─── CHILD ITEM ROW (inside modal's Children tab) ────────────────────────────
-function ChildRow({child,members,onSave,onDelete}){
+function ChildRow({child,members,onSave,onDelete,typeMeta}){
   const th=useTheme();
   const [open,setOpen]=useState(false);
   const [form,setForm]=useState({...child});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
-  const meta=TYPE_META[form.type]||TYPE_META.Task;
+  const meta=(typeMeta||TYPE_META)[form.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
   const m=members.find(x=>x.id===child.assigneeId);
   return(
     <div style={{border:`1px solid ${th.borderSub}`,borderRadius:8,marginBottom:6,overflow:"hidden"}}>
       <div style={{display:"flex",alignItems:"center",gap:7,padding:"7px 10px",background:th.panelBg,cursor:"pointer"}} onClick={()=>setOpen(o=>!o)}>
         <span style={{color:th.textFaint,fontSize:9,width:10,flexShrink:0}}>{open?"▾":"▸"}</span>
-        <TypePill type={form.type}/>
+        <TypePill type={form.type} typeMeta={typeMeta}/>
         <span style={{fontSize:12,color:th.textPrimary,flex:1,fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{form.name||<em style={{color:th.textFaint}}>Untitled</em>}</span>
         <Badge label={form.status} color={COLORS_S[form.status]} bg={!th.night?STATUS_BG[form.status]:undefined}/>
         <Badge label={form.priority} color={COLORS_P[form.priority]}/>
@@ -505,7 +506,7 @@ function ChildRow({child,members,onSave,onDelete}){
             <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:6}}>Type</span>
             <TypeSelector value={form.type} onChange={setType}/>
           </div>
-          <TaskFields form={form} s={s} members={members} groups={[]} showGroup={false}/>
+          <TaskFields form={form} s={s} members={members} groups={[]} showGroup={false} typeMeta={typeMeta}/>
           <div style={{display:"flex",justifyContent:"flex-end",marginTop:10}}>
             <button onClick={()=>onSave(form)} style={{padding:"5px 14px",borderRadius:6,border:"none",background:meta.color,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:700}}>Save</button>
           </div>
@@ -616,7 +617,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
       </div>
 
       {tab==="details"&&(
-        <TaskFields form={form} s={s} members={members} groups={groups} showGroup={!parentType}/>
+        <TaskFields form={form} s={s} members={members} groups={groups} showGroup={!parentType} typeMeta={tMeta}/>
       )}
 
       {tab==="children"&&(
@@ -641,7 +642,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
             )}
             {(form.children||[]).map((child,ci)=>(
               <ChildRow key={child.id||ci} child={child} members={members}
-                onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)}/>
+                onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
             ))}
             {addCF&&(
               <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
@@ -1051,7 +1052,7 @@ function TaskListView({project,members,onUpdateProject}){
   const COL="30px 1fr 100px 82px 106px 72px 30px";
 
   const renderRows=(tasks,depth=0)=>tasks.map(t=>{
-    const meta=TYPE_META[t.type]||TYPE_META.Task;
+    const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
     const m=memberMap[t.assigneeId];
     const hasKids=(t.children||[]).length>0;
     const isExp=expanded[t.id];
@@ -1069,7 +1070,7 @@ function TaskListView({project,members,onUpdateProject}){
           </div>
           <div style={{display:"flex",alignItems:"center",gap:6,overflow:"hidden",cursor:"pointer"}} onClick={()=>setModal({mode:"edit",task:t})}>
             <span style={{fontSize:12,color:depth===0?th.textPrimary:th.textSub,fontWeight:depth===0?600:400,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
-            {depth===0&&<TypePill type={t.type}/>}
+            {depth===0&&<TypePill type={t.type} typeMeta={typeMeta}/>}
             {hasKids&&<span style={{color:th.textFaint,fontSize:9,background:th.border,padding:"1px 5px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>{doneSubs}/{(t.children||[]).length}</span>}
           </div>
           <div><Badge label={t.status} color={COLORS_S[t.status]} bg={!th.night?STATUS_BG[t.status]:undefined}/></div>
@@ -1302,6 +1303,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   },[taskPanelVisible,hideLabelColumn]);
 
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
+  const typeMeta=project.typeMeta||TYPE_META;
   const filterTreeByAssignee=(tasks)=>{
     return tasks.flatMap(t=>{
       const filteredChildren=filterTreeByAssignee(t.children||[]);
@@ -1421,6 +1423,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
   const allGroups=[...new Set(project.tasks.map(t=>t.group).filter(Boolean))];
+  const taskTypes=project.taskTypes||TASK_TYPES;
 
   const today=getToday();
   const rowH=(row)=>row.type==="group"?32:row.depth>0?34:ROW_H;
@@ -1521,7 +1524,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   );
                 }
                 const t=row.task, depth=row.depth||0;
-                const meta=TYPE_META[t.type]||TYPE_META.Task;
+                const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
                 const hasKids=(t.children||[]).length>0;
                 const isCollapsed=collapsed.has(t.id);
                 const m=memberMap[t.assigneeId];
@@ -1641,7 +1644,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
 
                   const t=row.task, depth=row.depth||0;
                   const tData=(draftTask&&draftTask.id===t.id)?draftTask:t;
-                  const meta=TYPE_META[tData.type]||TYPE_META.Task;
+                  const meta=(typeMeta||TYPE_META)[tData.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
                   const isMilestone=tData.type==="Milestone"||tData.milestone;
                   const barL=barLeft(tData);
                   const barW=isMilestone?0:Math.max(barWidth(tData),4);
@@ -1718,7 +1721,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           background:th.modalBg,border:`1px solid ${th.borderSub}`,borderRadius:9,
           padding:"9px 13px",boxShadow:"0 8px 30px rgba(0,0,0,.4)",pointerEvents:"none",minWidth:180}}>
           <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}>
-            <TypePill type={tooltip.task.type||"Task"}/>
+            <TypePill type={tooltip.task.type||"Task"} typeMeta={typeMeta}/>
             <span style={{fontWeight:700,color:th.textPrimary,fontSize:12}}>{tooltip.task.name}</span>
           </div>
           <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:5}}>
@@ -1742,9 +1745,12 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           parentType={modal.parentType||null}
           members={members}
           groups={allGroups.length?allGroups:["General"]}
+          taskTypes={taskTypes}
+          typeMeta={typeMeta}
           onSave={(form)=>saveTask(form,modal.parentId)}
           onDelete={deleteTask}
           onClose={()=>setModal(null)}
+          defaultGroup={(project.groups||["General"])[0]}
         />
       )}
     </div>
@@ -1757,6 +1763,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
   const th=useTheme();
   const tIS=mkIS(th);
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
+  const typeMeta=project.typeMeta||TYPE_META;
 
   const filterTreeByAssignee=(tasks)=>{
     return tasks.flatMap(t=>{
@@ -1851,7 +1858,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
               );
             }
             const t=row.task,depth=row.depth||0;
-            const meta=TYPE_META[t.type]||TYPE_META.Task;
+            const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
             const hasKids=(t.children||[]).length>0;
             const isCollapsed=collapsed.has(t.id);
             const m=memberMap[t.assigneeId];
@@ -2021,6 +2028,7 @@ function MembersView({project,members,setMembers,onUpdateProject}){
     setShowModal(false);setEditMember(null);
   };
   const ROLE_C={Admin:th.accent,Member:"#3b82f6",Viewer:"#64748b"};
+  const typeMeta=project.typeMeta||TYPE_META;
   return(
     <div style={{display:"flex",height:"100%",overflow:"hidden"}}>
       <div style={{width:300,borderRight:`1px solid ${th.border}`,display:"flex",flexDirection:"column",flexShrink:0,borderRadius:"0 0 0 14px",overflow:"hidden"}}>
@@ -2074,13 +2082,13 @@ function MembersView({project,members,setMembers,onUpdateProject}){
               {memberItems.length===0?
                 <div style={{padding:36,textAlign:"center",color:th.textFaint,fontSize:12}}>No items assigned</div>
               :memberItems.map((t,i)=>{
-                const meta=TYPE_META[t.type]||TYPE_META.Task;
+                const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
                 return(
                   <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:9,padding:"8px 18px",borderBottom:`1px solid ${th.border}18`}}>
                     <Dot color={COLORS_S[t.status]} size={6}/>
                     <div style={{flex:1,overflow:"hidden"}}>
                       <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:1}}>
-                        <TypePill type={t.type}/>
+                        <TypePill type={t.type} typeMeta={typeMeta}/>
                         <span style={{fontSize:12,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
                       </div>
                     </div>
