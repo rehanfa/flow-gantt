@@ -1408,10 +1408,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                           <div style={{position:"absolute",left:0,top:0,width:6,height:"100%",
                             cursor:"ew-resize",background:"transparent",borderRadius:`${depth===0?5:3}px 0 0 ${depth===0?5:3}px`,zIndex:5,flexShrink:0}}
                             onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-start",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
-                          {/* ── Progress fill ── */}
-                          {(tData.progress||0)>0&&(
-                            <div style={{position:"absolute",left:0,top:0,height:"100%",width:`${tData.progress}%`,
-                              background:"rgba(255,255,255,0.25)",borderRadius:"inherit",pointerEvents:"none"}}/>
+                          {/* ── Progress fill — remaining portion lighter, completed darker ── */}
+                          {(tData.progress||0)<100&&(
+                            <div style={{position:"absolute",right:0,top:0,height:"100%",width:`${100-(tData.progress||0)}%`,
+                              background:"rgba(255,255,255,0.45)",borderRadius:`0 ${depth===0?5:3}px ${depth===0?5:3}px 0`,pointerEvents:"none"}}/>
                           )}
                           {barW>36&&(
                             <span style={{position:"relative",paddingLeft:10,fontSize:10,fontWeight:500,
