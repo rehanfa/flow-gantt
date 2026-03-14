@@ -530,19 +530,19 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
   return(
     <div style={{border:`1px solid ${accentColor}44`,borderRadius:8,padding:"12px",background:th.panelBg,marginBottom:8}}>
       <div style={{marginBottom:10}}>
-        <span style={{color:"#64748b",fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:6}}>Child Type</span>
+        <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:6}}>Child Type</span>
         <TypeSelector value={form.type} onChange={setType}/>
       </div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginBottom:9}}>
         <label style={{gridColumn:"1/-1",display:"flex",flexDirection:"column",gap:4}}>
-          <span style={{color:"#64748b",fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7}}>Name *</span>
-          <input style={{...IS,fontSize:12}} value={form.name} onChange={e=>s("name",e.target.value)} placeholder={`${form.type} name…`} autoFocus/>
+          <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7}}>Name *</span>
+          <input style={{...tIS,fontSize:12}} value={form.name} onChange={e=>s("name",e.target.value)} placeholder={`${form.type} name…`} autoFocus/>
         </label>
-        <Field label="Status"><select style={{...SS,fontSize:12}} value={form.status} onChange={e=>s("status",e.target.value)}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select></Field>
-        <Field label="Priority"><select style={{...SS,fontSize:12}} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select></Field>
-        <Field label="Assignee"><select style={{...SS,fontSize:12}} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-        <Field label="Start Date"><input style={{...IS,fontSize:12}} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{const sd=e.target.value;s("startDate",sd);if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));}}/></Field>
-        <Field label="End Date"><input style={{...IS,fontSize:12}} type="date" value={form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4)} onChange={e=>{const ed=e.target.value;s("endDate",ed);if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));}}/></Field>
+        <Field label="Status"><select style={{...tSS,fontSize:12}} value={form.status} onChange={e=>s("status",e.target.value)}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select></Field>
+        <Field label="Priority"><select style={{...tSS,fontSize:12}} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select></Field>
+        <Field label="Assignee"><select style={{...tSS,fontSize:12}} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+        <Field label="Start Date"><input style={{...tIS,fontSize:12}} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{const sd=e.target.value;s("startDate",sd);if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));}}/></Field>
+        <Field label="End Date"><input style={{...tIS,fontSize:12}} type="date" value={form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4)} onChange={e=>{const ed=e.target.value;s("endDate",ed);if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));}}/></Field>
       </div>
       <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
         <button onClick={onCancel} style={{padding:"5px 12px",borderRadius:6,border:`1px solid ${th.borderSub}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12}}>Cancel</button>
