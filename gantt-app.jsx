@@ -1037,6 +1037,12 @@ function TaskListView({project,members,onUpdateProject}){
     filteredTop.forEach(t=>{const g=t.group||"General";if(!m[g])m[g]=[];m[g].push(t);});
     return m;
   },[filteredTop]);
+  // Use project.groups order so Manage Groups updates reflect; append any task-only groups
+  const orderedGroups=useMemo(()=>{
+    const keys=Object.keys(grouped);
+    if(project.groups&&project.groups.length) return [...project.groups,...keys.filter(g=>!project.groups.includes(g))];
+    return keys.length?keys:["General"];
+  },[project.groups,grouped]);
 
   const saveTask=(form,parentId)=>{
     let tasks;
@@ -1183,7 +1189,9 @@ function TaskListView({project,members,onUpdateProject}){
       </div>
 
       <div style={{flex:1,overflowY:"auto",background:th.cardBg}}>
-        {Object.entries(grouped).map(([grp,tasks])=>(
+        {orderedGroups.map(grp=>{
+          const tasks=grouped[grp]||[];
+          return(
           <div key={grp}>
             <div style={{display:"flex",alignItems:"center",gap:7,padding:"6px 14px",background:th.groupBg,cursor:"pointer",borderBottom:`1px solid ${th.border}18`,userSelect:"none"}}
               onClick={()=>setCollapsed(c=>({...c,[grp]:!c[grp]}))}>
@@ -1200,8 +1208,8 @@ function TaskListView({project,members,onUpdateProject}){
               </div>
             )}
           </div>
-        ))}
-        {Object.keys(grouped).length===0&&(
+          );})}
+        {filteredTop.length===0&&(
           <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:60,color:th.textFaint,gap:10}}>
             <div style={{fontSize:30}}>⚡</div>
             <div style={{fontSize:13,color:th.textMuted}}>No tasks yet</div>
@@ -1333,11 +1341,18 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     filteredTasks.forEach(t=>{const g=t.group||"General";if(!m[g])m[g]=[];m[g].push(t);});
     return m;
   },[filteredTasks]);
+  // Use project.groups order so Manage Groups updates reflect
+  const orderedGroups=useMemo(()=>{
+    const keys=Object.keys(grouped);
+    if(project.groups?.length) return [...project.groups,...keys.filter(g=>!project.groups.includes(g))];
+    return keys.length?keys:["General"];
+  },[project.groups,grouped]);
 
-  // Build flat rows — walk full tree, skip children of collapsed nodes
+  // Build flat rows — walk full tree in orderedGroups order
   const flatRows=useMemo(()=>{
     const rows=[];
-    Object.entries(grouped).forEach(([g,items])=>{
+    orderedGroups.forEach(g=>{
+      const items=grouped[g]||[];
       rows.push({type:"group",key:g,label:g});
       if(grpCollapsed[g])return;
       const walk=(tasks,depth)=>{
@@ -1351,7 +1366,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
       walk(items,0);
     });
     return rows;
-  },[grouped,grpCollapsed,collapsed]);
+  },[orderedGroups,grouped,grpCollapsed,collapsed]);
 
   // Sync vertical scroll between label/task panel and timeline panes.
   // The Gantt date header uses position:sticky inside the scrollable div — it does NOT consume
@@ -1422,7 +1437,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     onUpdateProject({...project,tasks});
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
-  const allGroups=[...new Set(project.tasks.map(t=>t.group).filter(Boolean))];
+  const allGroups=project.groups?.length?project.groups:[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"].filter(Boolean);
   const taskTypes=project.taskTypes||TASK_TYPES;
 
   const today=getToday();
@@ -1795,10 +1810,17 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
     filteredTasks.forEach(t=>{const g=t.group||"General";if(!m[g])m[g]=[];m[g].push(t);});
     return m;
   },[filteredTasks]);
+  // Use project.groups order so Manage Groups updates reflect
+  const orderedGroups=useMemo(()=>{
+    const keys=Object.keys(grouped);
+    if(project.groups?.length) return [...project.groups,...keys.filter(g=>!project.groups.includes(g))];
+    return keys.length?keys:["General"];
+  },[project.groups,grouped]);
 
   const flatRows=useMemo(()=>{
     const rows=[];
-    Object.entries(grouped).forEach(([g,items])=>{
+    orderedGroups.forEach(g=>{
+      const items=grouped[g]||[];
       rows.push({type:"group",key:g,label:g});
       if(grpCollapsed[g])return;
       const walk=(tasks,depth)=>{
@@ -1810,7 +1832,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
       walk(items,0);
     });
     return rows;
-  },[grouped,grpCollapsed,collapsed]);
+  },[orderedGroups,grouped,grpCollapsed,collapsed]);
 
   const rowH=(row)=>row.type==="group"?32:row.depth>0?34:ROW_H;
   const totalH=flatRows.reduce((s,r)=>s+rowH(r),0);
