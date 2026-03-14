@@ -304,6 +304,17 @@ const SEED_PROJECT={
   id:"p1",name:"Project Atlas",color:"#4f6ee8",icon:"🚀",
   description:"Full-stack product build from design to production.",
   members:["m1","m2","m3","m4","m5"],tasks:SEED_TASKS,
+  groups:["Design","Engineering","QA","General"],
+  taskTypes:["Epic","Story","Task","Subtask","Bug","Spike","Milestone"],
+  typeMeta:{
+    Epic:      {icon:"⚡",color:"#1d4ed8"},
+    Story:     {icon:"📖",color:"#6d28d9"},
+    Task:      {icon:"✅",color:"#047857"},
+    Subtask:   {icon:"◎", color:"#334155"},
+    Bug:       {icon:"🐛",color:"#b91c1c"},
+    Spike:     {icon:"⚑", color:"#b45309"},
+    Milestone: {icon:"◆", color:"#9d174d"},
+  },
   createdAt:new Date().toISOString(),
 };
 
@@ -383,11 +394,13 @@ const IS={background:"#1e2028",border:"1px solid #2a2c38",borderRadius:7,padding
 const SS={...IS,cursor:"pointer"};
 
 // ─── TYPE SELECTOR ────────────────────────────────────────────────────────────
-function TypeSelector({value,onChange}){
+function TypeSelector({value,onChange,taskTypes,typeMeta}){
+  const types=taskTypes||TASK_TYPES;
+  const meta=typeMeta||TYPE_META;
   return(
     <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
-      {TASK_TYPES.map(tp=>{
-        const m=TYPE_META[tp];
+      {types.map(tp=>{
+        const m=meta[tp]||{icon:"✅",color:"#047857"};
         const active=value===tp;
         return(
           <button key={tp} onClick={()=>onChange(tp)} className="chip"
@@ -541,8 +554,10 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
 }
 
 // ─── TASK MODAL — GENERIC FULL ────────────────────────────────────────────────
-function TaskModal({task,parentType,members,groups,onSave,onDelete,onClose,onFormChange,defaultGroup}){
+function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup}){
   const th=useTheme();
+  const tMeta=typeMeta||TYPE_META;
+  const tTypes=taskTypes||TASK_TYPES;
   const isNew=!task?.id;
   const defaultType=parentType?"Task":"Epic";
   const today=toISO(BASE_DATE);
@@ -565,7 +580,7 @@ function TaskModal({task,parentType,members,groups,onSave,onDelete,onClose,onFor
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
 
-  const meta=TYPE_META[form.type]||TYPE_META.Task;
+  const meta=tMeta[form.type]||tMeta.Task||TYPE_META.Task;
   const childCount=(form.children||[]).length;
   const TABS=[{id:"details",label:"Details"},{id:"children",label:`Children (${childCount})`}];
 
@@ -584,7 +599,7 @@ function TaskModal({task,parentType,members,groups,onSave,onDelete,onClose,onFor
       {/* Type selector */}
       <div style={{marginBottom:16}}>
         <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:7}}>Task Type</span>
-        <TypeSelector value={form.type} onChange={setType}/>
+        <TypeSelector value={form.type} onChange={setType} taskTypes={tTypes} typeMeta={tMeta}/>
       </div>
 
       {/* Tabs */}
@@ -784,6 +799,195 @@ function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePa
   );
 }
 
+// ─── MANAGE GROUPS MODAL ─────────────────────────────────────────────────────
+function ManageGroupsModal({project,onUpdateProject,onClose}){
+  const th=useTheme();
+  const tIS=mkIS(th);
+  const [groups,setGroups]=useState(project.groups||["General"]);
+  const [newName,setNewName]=useState("");
+  const [editing,setEditing]=useState(null); // {idx, value}
+
+  const save=()=>{
+    // Rename tasks that belong to renamed groups
+    let tasks=project.tasks;
+    if(editing!==null){
+      const oldName=groups[editing.idx];
+      if(editing.value.trim()&&editing.value.trim()!==oldName){
+        const rename=(ts)=>ts.map(t=>({...t,group:t.group===oldName?editing.value.trim():t.group,children:rename(t.children||[])}));
+        tasks=rename(tasks);
+      }
+    }
+    onUpdateProject({...project,groups,tasks});
+    onClose();
+  };
+
+  const commitEdit=(idx)=>{
+    if(!editing||editing.idx!==idx)return;
+    const val=editing.value.trim();
+    if(val)setGroups(g=>g.map((x,i)=>i===idx?val:x));
+    setEditing(null);
+  };
+
+  const addGroup=()=>{
+    const n=newName.trim();
+    if(!n||groups.includes(n))return;
+    setGroups(g=>[...g,n]);
+    setNewName("");
+  };
+
+  const removeGroup=(idx)=>{
+    if(groups.length<=1)return; // keep at least one
+    setGroups(g=>g.filter((_,i)=>i!==idx));
+  };
+
+  const move=(idx,dir)=>{
+    const next=[...groups];
+    const swap=idx+dir;
+    if(swap<0||swap>=next.length)return;
+    [next[idx],next[swap]]=[next[swap],next[idx]];
+    setGroups(next);
+  };
+
+  return(
+    <Modal onClose={onClose} width={440}>
+      <ModalHeader title="Manage Groups / Sections" icon="📂" onClose={onClose}/>
+      <div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:320,overflowY:"auto",marginBottom:16}}>
+        {groups.map((g,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 10px",borderRadius:8,border:`1px solid ${th.border}`,background:th.panelBg}}>
+            <div style={{display:"flex",flexDirection:"column",gap:1,marginRight:2}}>
+              <button onClick={()=>move(i,-1)} className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 3px",lineHeight:1}}>▲</button>
+              <button onClick={()=>move(i,1)}  className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 3px",lineHeight:1}}>▼</button>
+            </div>
+            {editing?.idx===i
+              ?<input autoFocus value={editing.value} onChange={e=>setEditing(v=>({...v,value:e.target.value}))}
+                  onBlur={()=>commitEdit(i)} onKeyDown={e=>{if(e.key==="Enter")commitEdit(i);if(e.key==="Escape")setEditing(null);}}
+                  style={{...tIS,flex:1,height:26,fontSize:12,padding:"3px 8px"}}/>
+              :<span style={{flex:1,fontSize:12,color:th.textPrimary,fontWeight:500,cursor:"text"}}
+                  onClick={()=>setEditing({idx:i,value:g})}>{g}</span>
+            }
+            <button onClick={()=>setEditing({idx:i,value:g})} className="btn-ghost"
+              style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:11,padding:"2px 5px",borderRadius:4}}>✏️</button>
+            <button onClick={()=>removeGroup(i)} className="btn-ghost" disabled={groups.length<=1}
+              style={{background:"none",border:"none",color:groups.length<=1?th.textFaint:"#ef4444",cursor:groups.length<=1?"not-allowed":"pointer",fontSize:11,padding:"2px 5px",borderRadius:4}}>✕</button>
+          </div>
+        ))}
+      </div>
+      <div style={{display:"flex",gap:7,marginBottom:20}}>
+        <input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="New group name…"
+          onKeyDown={e=>e.key==="Enter"&&addGroup()}
+          style={{...tIS,flex:1,height:30,fontSize:12}}/>
+        <button onClick={addGroup} disabled={!newName.trim()||groups.includes(newName.trim())}
+          style={{padding:"5px 14px",borderRadius:7,border:"none",background:newName.trim()&&!groups.includes(newName.trim())?th.accent:th.border,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0}}>
+          + Add
+        </button>
+      </div>
+      <div style={{display:"flex",gap:9,justifyContent:"flex-end",paddingTop:12,borderTop:`1px solid ${th.border}`}}>
+        <button onClick={onClose} style={{padding:"7px 14px",borderRadius:7,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12}}>Cancel</button>
+        <button onClick={save} style={{padding:"7px 18px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>Save</button>
+      </div>
+    </Modal>
+  );
+}
+
+// ─── MANAGE TYPES MODAL ───────────────────────────────────────────────────────
+const TYPE_ICONS=["✅","⚡","📖","◎","🐛","⚑","◆","🔧","📌","🎯","🚀","💡","🔥","⭐","🏷️","📋"];
+const TYPE_COLORS=["#1d4ed8","#6d28d9","#047857","#334155","#b91c1c","#b45309","#9d174d","#0369a1","#065f46","#7c2d12","#4f46e5","#0f766e"];
+
+function ManageTypesModal({project,onUpdateProject,onClose}){
+  const th=useTheme();
+  const tIS=mkIS(th);
+  const [types,setTypes]=useState(project.taskTypes||["Epic","Story","Task","Subtask","Bug","Spike","Milestone"]);
+  const [meta,setMeta]=useState(project.typeMeta||TYPE_META);
+  const [editing,setEditing]=useState(null); // idx being edited
+  const [newType,setNewType]=useState({name:"",icon:"🔧",color:"#1d4ed8"});
+
+  const updateMeta=(name,key,val)=>setMeta(m=>({...m,[name]:{...m[name],[key]:val}}));
+
+  const addType=()=>{
+    const n=newType.name.trim();
+    if(!n||types.includes(n))return;
+    setTypes(t=>[...t,n]);
+    setMeta(m=>({...m,[n]:{icon:newType.icon,color:newType.color}}));
+    setNewType({name:"",icon:"🔧",color:"#1d4ed8"});
+  };
+
+  const removeType=(idx)=>{
+    const name=types[idx];
+    if(["Task","Epic","Story","Bug","Milestone"].includes(name))return; // protect core types
+    setTypes(t=>t.filter((_,i)=>i!==idx));
+    setMeta(m=>{const next={...m};delete next[name];return next;});
+  };
+
+  const save=()=>{
+    onUpdateProject({...project,taskTypes:types,typeMeta:meta});
+    onClose();
+  };
+
+  return(
+    <Modal onClose={onClose} width={500}>
+      <ModalHeader title="Manage Task Types" icon="🏷️" onClose={onClose}/>
+      <div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:340,overflowY:"auto",marginBottom:16}}>
+        {types.map((name,i)=>{
+          const m=meta[name]||{icon:"✅",color:"#047857"};
+          const isCore=["Task","Epic","Story","Bug","Milestone"].includes(name);
+          const isEditing=editing===i;
+          return(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",borderRadius:8,border:`1px solid ${isEditing?th.accent:th.border}`,background:th.panelBg}}>
+              {/* Icon picker */}
+              <select value={m.icon} onChange={e=>updateMeta(name,"icon",e.target.value)}
+                style={{...tIS,width:54,height:28,fontSize:14,padding:"2px 4px",textAlign:"center"}}>
+                {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
+              </select>
+              {/* Name */}
+              <span style={{flex:1,fontSize:12,color:th.textPrimary,fontWeight:600}}>{m.icon} {name}</span>
+              {/* Color swatches */}
+              <div style={{display:"flex",gap:3,flexWrap:"wrap",maxWidth:120}}>
+                {TYPE_COLORS.map(c=>(
+                  <button key={c} onClick={()=>updateMeta(name,"color",c)}
+                    style={{width:14,height:14,borderRadius:3,background:c,border:`2px solid ${m.color===c?"#fff":"transparent"}`,cursor:"pointer",outline:m.color===c?`2px solid ${c}`:"none",outlineOffset:1}}/>
+                ))}
+              </div>
+              {/* Delete — disabled for core types */}
+              <button onClick={()=>removeType(i)} disabled={isCore} title={isCore?"Core type — cannot delete":"Remove type"}
+                className="btn-ghost"
+                style={{background:"none",border:"none",color:isCore?th.textFaint:"#ef4444",cursor:isCore?"not-allowed":"pointer",fontSize:11,padding:"2px 5px",borderRadius:4,flexShrink:0}}>✕</button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Add new type */}
+      <div style={{padding:"10px",borderRadius:8,border:`1px solid ${th.border}`,background:th.panelBg,marginBottom:16}}>
+        <div style={{fontSize:10,fontWeight:700,color:th.textMuted,textTransform:"uppercase",letterSpacing:.7,marginBottom:8}}>Add New Type</div>
+        <div style={{display:"flex",gap:7,alignItems:"center"}}>
+          <select value={newType.icon} onChange={e=>setNewType(v=>({...v,icon:e.target.value}))}
+            style={{...tIS,width:54,height:28,fontSize:14,padding:"2px 4px",textAlign:"center"}}>
+            {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
+          </select>
+          <input value={newType.name} onChange={e=>setNewType(v=>({...v,name:e.target.value}))}
+            placeholder="Type name…" onKeyDown={e=>e.key==="Enter"&&addType()}
+            style={{...tIS,flex:1,height:28,fontSize:12}}/>
+          <div style={{display:"flex",gap:3,flexWrap:"wrap",maxWidth:100}}>
+            {TYPE_COLORS.map(c=>(
+              <button key={c} onClick={()=>setNewType(v=>({...v,color:c}))}
+                style={{width:14,height:14,borderRadius:3,background:c,border:`2px solid ${newType.color===c?"#fff":"transparent"}`,cursor:"pointer",outline:newType.color===c?`2px solid ${c}`:"none",outlineOffset:1}}/>
+            ))}
+          </div>
+          <button onClick={addType} disabled={!newType.name.trim()||types.includes(newType.name.trim())}
+            style={{padding:"5px 12px",borderRadius:6,border:"none",background:newType.name.trim()&&!types.includes(newType.name.trim())?th.accent:th.border,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:9,justifyContent:"flex-end",paddingTop:12,borderTop:`1px solid ${th.border}`}}>
+        <button onClick={onClose} style={{padding:"7px 14px",borderRadius:7,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12}}>Cancel</button>
+        <button onClick={save} style={{padding:"7px 18px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>Save</button>
+      </div>
+    </Modal>
+  );
+}
+
 // ─── TASK LIST VIEW ───────────────────────────────────────────────────────────
 function TaskListView({project,members,onUpdateProject}){
   const th=useTheme();
@@ -796,7 +1000,11 @@ function TaskListView({project,members,onUpdateProject}){
   const [collapsed,setCollapsed]=useState({});
   const [expanded,setExpanded]=useState({});
   const [modal,setModal]=useState(null);
-  const [groups,setGroups]=useState([...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"]);
+  const [showManageGroups,setShowManageGroups]=useState(false);
+  const [showManageTypes,setShowManageTypes]=useState(false);
+  const groups=useMemo(()=>project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"],[project.groups,project.tasks]);
+  const taskTypes=project.taskTypes||TASK_TYPES;
+  const typeMeta=project.typeMeta||TYPE_META;
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
 
   const matchTask=(t)=>{
@@ -831,8 +1039,9 @@ function TaskListView({project,members,onUpdateProject}){
     let tasks;
     if(modal.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
     else if(modal.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
-    else{tasks=[...project.tasks,{...form,id:"t"+uid()}];if(form.group&&!groups.includes(form.group))setGroups(g=>[...g,form.group]);}
-    onUpdateProject({...project,tasks});
+    else tasks=[...project.tasks,{...form,id:"t"+uid()}];
+    const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
+    onUpdateProject({...project,tasks,groups:updGroups});
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
   const toggleExpand=(id)=>setExpanded(e=>({...e,[id]:!e[id]}));
@@ -955,6 +1164,20 @@ function TaskListView({project,members,onUpdateProject}){
           </button>
         </div>
 
+        <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+
+        {/* ── Manage: Groups + Types ── */}
+        <div style={{display:"flex",gap:2}}>
+          <button onClick={()=>setShowManageGroups(true)} className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            📂 Groups
+          </button>
+          <button onClick={()=>setShowManageTypes(true)} className="btn-ghost"
+            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+            🏷️ Types
+          </button>
+        </div>
+
         {/* ── Right: Add task ── */}
         <button onClick={()=>setModal({mode:"new"})}
           style={{marginLeft:"auto",padding:"5px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
@@ -1001,10 +1224,18 @@ function TaskListView({project,members,onUpdateProject}){
           task={modal.mode==="edit"?modal.task:null}
           parentType={modal.parentType||null}
           members={members} groups={groups}
+          taskTypes={taskTypes} typeMeta={typeMeta}
           onSave={(form)=>saveTask(form,modal.parentId)}
           onDelete={deleteTask}
           onClose={()=>setModal(null)}
+          defaultGroup={modal.defaultGroup}
         />
+      )}
+      {showManageGroups&&(
+        <ManageGroupsModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageGroups(false)}/>
+      )}
+      {showManageTypes&&(
+        <ManageTypesModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageTypes(false)}/>
       )}
     </div>
   );
@@ -1053,7 +1284,7 @@ const ZOOM_CONFIG = {
   Month:{blockW:80, totalBlocks:12, unit:"month"},
 };
 
-function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search="",taskPanelScrollRef,timelineScrollRef,scrollSyncingRef}){
+function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search="",taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes}){
   const th=useTheme();
   const [zoom,setZoom]=useState("Week");
   const [dragging,setDragging]=useState(null);
@@ -1272,6 +1503,20 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
             ↕ Collapse
           </button>
         </div>
+
+        {onManageGroups&&(<>
+          <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+          <div style={{display:"flex",gap:2}}>
+            <button onClick={onManageGroups} className="btn-ghost"
+              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+              📂 Groups
+            </button>
+            <button onClick={onManageTypes} className="btn-ghost"
+              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
+              🏷️ Types
+            </button>
+          </div>
+        </>)}
 
         {/* ── Right: Add task ── */}
         <button onClick={()=>setModal({mode:"new"})}
@@ -1690,16 +1935,22 @@ function SplitView({project,members,onUpdateProject}){
   const [grpCollapsed,setGrpCollapsed]=useState({});    // group keys with hidden content
   const [modal,setModal]=useState(null);  // shared task modal
   const [draftTask,setDraftTask]=useState(null);  // live preview when editing
+  const [showManageGroups,setShowManageGroups]=useState(false);
+  const [showManageTypes,setShowManageTypes]=useState(false);
+
+  const groups=project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"];
+  const taskTypes=project.taskTypes||TASK_TYPES;
+  const typeMeta=project.typeMeta||TYPE_META;
 
   const saveTask=(form,parentId)=>{
     let tasks;
     if(modal?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
     else if(modal?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
-    else{tasks=[...project.tasks,{...form,id:"t"+uid()}];}
-    onUpdateProject({...project,tasks});
+    else tasks=[...project.tasks,{...form,id:"t"+uid()}];
+    const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
+    onUpdateProject({...project,tasks,groups:updGroups});
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
-  const allGroups=[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"];
 
   const onDividerMouseDown=(e)=>{
     e.preventDefault();
@@ -1767,19 +2018,27 @@ function SplitView({project,members,onUpdateProject}){
           taskPanelVisible={taskPanelVisible} onToggleTaskPanel={()=>setTaskPanelVisible(v=>!v)}
           modal={modal} setModal={setModal} draftTask={draftTask}
           filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee}
-          search={search} taskPanelScrollRef={taskPanelScrollRef} timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}/>
+          search={search} taskPanelScrollRef={taskPanelScrollRef} timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}
+          onManageGroups={()=>setShowManageGroups(true)} onManageTypes={()=>setShowManageTypes(true)}/>
       </div>
       {modal&&(
         <TaskModal
           task={modal.mode==="edit"?modal.task:null}
           parentType={modal.parentType||null}
-          members={members} groups={allGroups.length?allGroups:["General"]}
+          members={members} groups={groups.length?groups:["General"]}
+          taskTypes={taskTypes} typeMeta={typeMeta}
           onSave={(form)=>saveTask(form,modal.parentId)}
           onDelete={deleteTask}
           onClose={()=>{setModal(null);setDraftTask(null);}}
           onFormChange={setDraftTask}
           defaultGroup={modal.defaultGroup}
         />
+      )}
+      {showManageGroups&&(
+        <ManageGroupsModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageGroups(false)}/>
+      )}
+      {showManageTypes&&(
+        <ManageTypesModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageTypes(false)}/>
       )}
     </div>
   );
