@@ -734,13 +734,13 @@ function useNavTooltip(){
 }
 
 // ─── SIDEBAR ─────────────────────────────────────────────────────────────────
-function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePage,onAddProject,navCollapsed,setNavCollapsed}){
+function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePage,onAddProject,navCollapsed,setNavCollapsed,onManageGroups,onManageTypes}){
   const th=useTheme();
   const [expandedP,setExpandedP]=useState(activeProject?.id);
   const {show,hide,Tooltip}=useNavTooltip();
   const c=navCollapsed;
   const W=c?52:SIDEBAR_W;
-  const pages=[{id:"tasks",icon:"☰",label:"List"},{id:"split",icon:"⧉",label:"Split View"},{id:"members",icon:"👥",label:"Members"}];
+  const pages=[{id:"tasks",icon:"☰",label:"List"},{id:"split",icon:"⧉",label:"Split View"},{id:"members",icon:"👥",label:"Members"},{id:"groups",icon:"📂",label:"Groups",action:"groups"},{id:"types",icon:"🏷️",label:"Type",action:"types"}];
   const boxShadow=th.night?"4px 0 24px rgba(0,0,0,.35)":"4px 0 24px rgba(0,0,0,.08)";
   return(
     <>
@@ -770,10 +770,14 @@ function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePa
                 </div>
                 {!c&&isExpanded&&(
                   <div style={{paddingLeft:13,marginBottom:3}} className="slide-in">
-                    {pages.map(pg=>{const pgA=activePage===pg.id&&isActive;return(
+                    {pages.map(pg=>{const pgA=!pg.action&&activePage===pg.id&&isActive;return(
                       <div key={pg.id} className={`nav-item${pgA?" active":""}`}
                         style={{display:"flex",alignItems:"center",gap:7,padding:"5px 7px",borderRadius:10,cursor:"pointer",marginBottom:1}}
-                        onClick={()=>{setActiveProject(p);setActivePage(pg.id);}}>
+                        onClick={()=>{
+                          if(pg.action==="groups"&&onManageGroups){setActiveProject(p);onManageGroups();}
+                          else if(pg.action==="types"&&onManageTypes){setActiveProject(p);onManageTypes();}
+                          else{setActiveProject(p);setActivePage(pg.id);}
+                        }}>
                         <span style={{fontSize:12,color:pgA?th.navItemActiveText:th.sidebarTextMuted}}>{pg.icon}</span>
                         <span style={{fontSize:11,color:pgA?th.navItemActiveText:th.sidebarText,fontWeight:pgA?600:400}}>{pg.label}</span>
                       </div>
@@ -1000,8 +1004,6 @@ function TaskListView({project,members,onUpdateProject}){
   const [collapsed,setCollapsed]=useState({});
   const [expanded,setExpanded]=useState({});
   const [modal,setModal]=useState(null);
-  const [showManageGroups,setShowManageGroups]=useState(false);
-  const [showManageTypes,setShowManageTypes]=useState(false);
   const groups=useMemo(()=>project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"],[project.groups,project.tasks]);
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
@@ -1166,18 +1168,6 @@ function TaskListView({project,members,onUpdateProject}){
 
         <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
 
-        {/* ── Manage: Groups + Types ── */}
-        <div style={{display:"flex",gap:2}}>
-          <button onClick={()=>setShowManageGroups(true)} className="btn-ghost"
-            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-            📂 Groups
-          </button>
-          <button onClick={()=>setShowManageTypes(true)} className="btn-ghost"
-            style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-            🏷️ Types
-          </button>
-        </div>
-
         {/* ── Right: Add task ── */}
         <button onClick={()=>setModal({mode:"new"})}
           style={{marginLeft:"auto",padding:"5px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
@@ -1230,12 +1220,6 @@ function TaskListView({project,members,onUpdateProject}){
           onClose={()=>setModal(null)}
           defaultGroup={modal.defaultGroup}
         />
-      )}
-      {showManageGroups&&(
-        <ManageGroupsModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageGroups(false)}/>
-      )}
-      {showManageTypes&&(
-        <ManageTypesModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageTypes(false)}/>
       )}
     </div>
   );
@@ -1503,20 +1487,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
             ↕ Collapse
           </button>
         </div>
-
-        {onManageGroups&&(<>
-          <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
-          <div style={{display:"flex",gap:2}}>
-            <button onClick={onManageGroups} className="btn-ghost"
-              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-              📂 Groups
-            </button>
-            <button onClick={onManageTypes} className="btn-ghost"
-              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-              🏷️ Types
-            </button>
-          </div>
-        </>)}
 
         {/* ── Right: Add task ── */}
         <button onClick={()=>setModal({mode:"new"})}
@@ -1935,8 +1905,6 @@ function SplitView({project,members,onUpdateProject}){
   const [grpCollapsed,setGrpCollapsed]=useState({});    // group keys with hidden content
   const [modal,setModal]=useState(null);  // shared task modal
   const [draftTask,setDraftTask]=useState(null);  // live preview when editing
-  const [showManageGroups,setShowManageGroups]=useState(false);
-  const [showManageTypes,setShowManageTypes]=useState(false);
 
   const groups=project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"];
   const taskTypes=project.taskTypes||TASK_TYPES;
@@ -2018,8 +1986,7 @@ function SplitView({project,members,onUpdateProject}){
           taskPanelVisible={taskPanelVisible} onToggleTaskPanel={()=>setTaskPanelVisible(v=>!v)}
           modal={modal} setModal={setModal} draftTask={draftTask}
           filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee}
-          search={search} taskPanelScrollRef={taskPanelScrollRef} timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}
-          onManageGroups={()=>setShowManageGroups(true)} onManageTypes={()=>setShowManageTypes(true)}/>
+          search={search} taskPanelScrollRef={taskPanelScrollRef} timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}/>
       </div>
       {modal&&(
         <TaskModal
@@ -2033,12 +2000,6 @@ function SplitView({project,members,onUpdateProject}){
           onFormChange={setDraftTask}
           defaultGroup={modal.defaultGroup}
         />
-      )}
-      {showManageGroups&&(
-        <ManageGroupsModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageGroups(false)}/>
-      )}
-      {showManageTypes&&(
-        <ManageTypesModal project={project} onUpdateProject={onUpdateProject} onClose={()=>setShowManageTypes(false)}/>
       )}
     </div>
   );
@@ -2175,15 +2136,29 @@ function EmptyState({onAddProject}){
 }
 
 // ─── TOP BAR ─────────────────────────────────────────────────────────────────
-function TopBar({project,page,setPage,night,setNight,zoom,setZoom}){
+function TopBar({project,page,setPage,night,setNight,zoom,setZoom,onManageGroups,onManageTypes}){
   const th=useTheme();
   const PAGES={tasks:{label:"List",icon:"☰"},split:{label:"Split View",icon:"⧉"},members:{label:"Members",icon:"👥"}};
   const zoomIn=()=>setZoom(z=>Math.min(150,z+10));
   const zoomOut=()=>setZoom(z=>Math.max(75,z-10));
   return(
     <div style={{height:44,background:th.barBg,borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",padding:"0 18px",gap:10,flexShrink:0,borderRadius:"14px 14px 0 0"}}>
-      {project&&<><span style={{fontSize:14}}>{project.icon}</span><span style={{color:th.textMuted,fontSize:12,fontWeight:600}}>{project.name}</span><span style={{color:th.textFaint,fontSize:11}}>/</span><span style={{color:th.accent,fontSize:12,fontWeight:600}}>{PAGES[page]?.label}</span></>}
+        {project&&<><span style={{fontSize:14}}>{project.icon}</span><span style={{color:th.textMuted,fontSize:12,fontWeight:600}}>{project.name}</span><span style={{color:th.textFaint,fontSize:11}}>/</span><span style={{color:th.accent,fontSize:12,fontWeight:600}}>{PAGES[page]?.label}</span></>}
       <div style={{display:"flex",gap:3,marginLeft:"auto",alignItems:"center"}}>
+        {/* ── Groups & Type (main toolbar) ── */}
+        {project&&onManageGroups&&onManageTypes&&(
+          <>
+            <button onClick={onManageGroups} className="btn-ghost"
+              style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
+              📂 Groups
+            </button>
+            <button onClick={onManageTypes} className="btn-ghost"
+              style={{padding:"4px 11px",borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4}}>
+              🏷️ Type
+            </button>
+            <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
+          </>
+        )}
         {/* ── Zoom controls (always visible) ── */}
         <div style={{display:"flex",alignItems:"center",gap:2,marginRight:project?6:0,borderRight:project?`1px solid ${th.border}`:"none",paddingRight:project?6:0}}>
           <button onClick={zoomOut} title="Zoom out (Ctrl/Cmd + -)" className="btn-ghost" style={{width:28,height:26,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:14,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
@@ -2219,6 +2194,8 @@ export default function App(){
   const [activeProject,setActiveProject]=useState(SEED_PROJECT);
   const [activePage,setActivePage]=useState("split");
   const [showAddProject,setShowAddProject]=useState(false);
+  const [showManageGroups,setShowManageGroups]=useState(false);
+  const [showManageTypes,setShowManageTypes]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(false);
   const [night,setNight]=useState(false);
   const [zoom,setZoom]=useState(100);
@@ -2252,9 +2229,13 @@ export default function App(){
           setActiveProject={p=>{setActiveProject(p);setActivePage("split");}}
           activePage={activePage} setActivePage={setActivePage}
           onAddProject={()=>setShowAddProject(true)}
-          navCollapsed={navCollapsed} setNavCollapsed={setNavCollapsed}/>
+          navCollapsed={navCollapsed} setNavCollapsed={setNavCollapsed}
+          onManageGroups={()=>activeProject&&setShowManageGroups(true)}
+          onManageTypes={()=>activeProject&&setShowManageTypes(true)}/>
         <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:14,border:`1px solid ${th.cardBorder}`,background:th.cardBg,boxShadow:night?"0 4px 32px rgba(0,0,0,.4)":"0 4px 32px rgba(100,100,150,.1)",minHeight:0,transition:"background .25s,border-color .25s"}}>
-          <TopBar project={activeProject} page={activePage} setPage={setActivePage} night={night} setNight={setNight} zoom={zoom} setZoom={setZoom}/>
+          <TopBar project={activeProject} page={activePage} setPage={setActivePage} night={night} setNight={setNight} zoom={zoom} setZoom={setZoom}
+            onManageGroups={()=>activeProject&&setShowManageGroups(true)}
+            onManageTypes={()=>activeProject&&setShowManageTypes(true)}/>
           <div style={{flex:1,overflow:"hidden",borderRadius:"0 0 14px 14px"}} className="fade-in">
             {!activeProject?<EmptyState onAddProject={()=>setShowAddProject(true)}/>
             :activePage==="tasks"?<TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
@@ -2265,6 +2246,8 @@ export default function App(){
         </div>
       </div>
       {showAddProject&&<AddProjectModal onSave={addProject} onClose={()=>setShowAddProject(false)}/>}
+      {activeProject&&showManageGroups&&<ManageGroupsModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageGroups(false)}/>}
+      {activeProject&&showManageTypes&&<ManageTypesModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageTypes(false)}/>}
     </div>
     </ThemeCtx.Provider>
   );
