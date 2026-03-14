@@ -811,24 +811,38 @@ function ManageGroupsModal({project,onUpdateProject,onClose}){
   const [groups,setGroups]=useState(project.groups||["General"]);
   const [newName,setNewName]=useState("");
   const [editing,setEditing]=useState(null); // {idx, value}
+  const renamesRef=useRef({}); // track renames by user edit (oldName -> newName) so reorder doesn't break detection
+  useEffect(()=>{renamesRef.current={};},[]); // reset when modal opens
 
   const save=()=>{
-    // Rename tasks that belong to renamed groups
-    let tasks=project.tasks;
+    // Build final groups: include any in-progress edit if user didn't blur first
+    let finalGroups=groups;
+    if(editing!==null){
+      const newVal=editing.value.trim();
+      if(newVal) finalGroups=groups.map((g,i)=>i===editing.idx?newVal:g);
+    }
+    // Renames: only those we tracked when user actually edited a label (not from index comparison, so reorder is safe)
+    const renames={...renamesRef.current};
     if(editing!==null){
       const oldName=groups[editing.idx];
-      if(editing.value.trim()&&editing.value.trim()!==oldName){
-        const rename=(ts)=>ts.map(t=>({...t,group:t.group===oldName?editing.value.trim():t.group,children:rename(t.children||[])}));
-        tasks=rename(tasks);
-      }
+      const newVal=editing.value.trim();
+      if(oldName&&newVal&&oldName!==newVal) renames[oldName]=newVal;
     }
-    onUpdateProject({...project,groups,tasks});
+    // Update group on every task (and all nested children) that had an old name
+    const applyRenames=(ts)=>ts.map(t=>{
+      const newGroup=renames[t.group]!=null?renames[t.group]:t.group;
+      return{...t,group:newGroup,children:applyRenames(t.children||[])};
+    });
+    const tasks=Object.keys(renames).length>0?applyRenames(project.tasks):project.tasks;
+    onUpdateProject({...project,groups:finalGroups,tasks});
     onClose();
   };
 
   const commitEdit=(idx)=>{
     if(!editing||editing.idx!==idx)return;
     const val=editing.value.trim();
+    const oldName=groups[idx];
+    if(oldName&&val&&oldName!==val) renamesRef.current[oldName]=val;
     if(val)setGroups(g=>g.map((x,i)=>i===idx?val:x));
     setEditing(null);
   };
