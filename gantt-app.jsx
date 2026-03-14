@@ -1087,10 +1087,9 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     return rows;
   },[grouped,grpCollapsed,collapsed]);
 
-  // Sync vertical scroll between label/task panel and timeline panes
-  // When hideLabelColumn: Gantt has sticky date header (HEADER_H) above rows; task panel rows start at 0.
-  // So taskPanelScrollTop = ganttScrollTop - HEADER_H (when gantt scrolls), ganttScrollTop = taskPanelScrollTop + HEADER_H (when task panel scrolls)
-  const GANTT_ROW_OFFSET=hideLabelColumn?HEADER_H:0;
+  // Sync vertical scroll between label/task panel and timeline panes.
+  // The Gantt date header uses position:sticky inside the scrollable div — it does NOT consume
+  // scroll space, so scrollTop=0 means "first row" in both panes. No offset is needed.
   const internalSyncingRef=useRef(false);
   const syncingRef=scrollSyncingRef||internalSyncingRef;
   const syncScroll=(src,dst)=>e=>{
@@ -1098,8 +1097,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     const top=e.currentTarget.scrollTop;
     if(dst?.current){
       syncingRef.current=true;
-      const dstTop=hideLabelColumn&&dst===taskPanelScrollRef?Math.max(0,top-GANTT_ROW_OFFSET):top;
-      dst.current.scrollTop=dstTop;
+      dst.current.scrollTop=top;
       requestAnimationFrame(()=>{syncingRef.current=false;});
     }
   };
@@ -1264,13 +1262,13 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         </div>
         )}
 
-        {/* ── RIGHT: scrollable timeline (header + body scroll together) ── */}
+        {/* ── RIGHT: scrollable timeline (header frozen outside scroll, body scrolls) ── */}
         <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-          <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0}}
-            onScroll={hideLabelColumn?syncScroll(scrollRef,taskPanelScrollRef):syncScroll(scrollRef,labelRef)}>
-            <div style={{width:timelineW,minWidth:"100%",border:`1px solid ${th.border}`,borderRadius:"0 14px 14px 0",overflow:"hidden",background:th.labelHeaderBg}}>
-              {/* Sticky header — stays at top when scrolling vertically */}
-              <div style={{position:"sticky",top:0,zIndex:5,height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.labelHeaderBg,display:"flex",alignItems:"center"}}>
+          {/* ── Frozen date header — outside the scroll container so it never moves ── */}
+          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.labelHeaderBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
+            <div style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}
+              ref={el=>{if(el&&scrollRef.current)el.scrollLeft=scrollRef.current.scrollLeft;}}>
+              <div style={{display:"flex",alignItems:"center",height:"100%",minWidth:timelineW,flexShrink:0}}>
                 {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
                   const d=dateAt(dayViewStartDay+i);
                   const isToday=(dayViewStartDay+i)===today;
@@ -1303,8 +1301,19 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   );
                 })}
                 {todayLineLeft>=0&&<div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",background:th.accent+"66",zIndex:3,pointerEvents:"none"}}/>}
-              </div>
+              </div>{/* end minWidth inner */}
+            </div>{/* end scrollLeft mirror */}
+          </div>{/* end frozen header */}
 
+          {/* ── Scrollable body ── */}
+          <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0}}
+            onScroll={e=>{
+              const hdr=e.currentTarget.previousSibling?.querySelector("[data-header-inner]");
+              if(hdr)hdr.scrollLeft=e.currentTarget.scrollLeft;
+              if(hideLabelColumn)syncScroll(scrollRef,taskPanelScrollRef)(e);
+              else syncScroll(scrollRef,labelRef)(e);
+            }}>
+            <div style={{width:timelineW,minWidth:"100%",border:`1px solid ${th.border}`,borderRadius:"0 14px 14px 0",overflow:"hidden",background:th.labelHeaderBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0}}>
                 {/* Vertical grid lines — full column dividers including right edge */}
                 {Array.from({length:totalBlocks+1},(_,i)=>(
@@ -1638,7 +1647,7 @@ function SplitView({project,members,onUpdateProject}){
           collapsed={collapsed} setCollapsed={setCollapsed} grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
           modal={modal} setModal={setModal} filterAssignee={filterAssignee}
           search={search} onSearchChange={setSearch}
-          taskPanelScrollRef={taskPanelScrollRef} onScrollSync={top=>{scrollSyncingRef.current=true;if(ganttScrollRef.current)ganttScrollRef.current.scrollTop=top+HEADER_H;requestAnimationFrame(()=>{scrollSyncingRef.current=false;});}}/>
+          taskPanelScrollRef={taskPanelScrollRef} onScrollSync={top=>{scrollSyncingRef.current=true;if(ganttScrollRef.current)ganttScrollRef.current.scrollTop=top;requestAnimationFrame(()=>{scrollSyncingRef.current=false;});}}/>
       </div>
 
       {/* ── Divider ── */}
