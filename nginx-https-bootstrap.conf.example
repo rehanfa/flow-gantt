@@ -1,0 +1,27 @@
+# Use this FIRST to get the SSL cert (no 443 block = no missing cert file).
+# After cert exists, switch to nginx-https.conf.example (full HTTPS).
+# 1. sudo cp nginx-https-bootstrap.conf.example /etc/nginx/sites-available/flow-gantt
+# 2. sudo ln -sf /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/flow-gantt
+# 3. sudo nginx -t && sudo systemctl reload nginx
+# 4. sudo mkdir -p /var/www/certbot && sudo certbot certonly --webroot -w /var/www/certbot -d app.ganttflow.io
+# 5. Replace with full config: sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
+# 6. sudo nginx -t && sudo systemctl reload nginx
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name app.ganttflow.io;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
