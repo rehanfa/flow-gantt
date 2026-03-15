@@ -1,5 +1,5 @@
 # Nginx reverse proxy for FlowGantt — HTTPS on port 80/443
-# Domain: demo.ganttflow.io (ensure DNS A record points to this server).
+# Domains: demo.ganttflow.io and demo.ganttflow.app (ensure DNS A records point to this server).
 #
 # Do NOT copy this file first — the cert must exist. Use nginx-https-bootstrap.conf.example
 # to get the cert, then copy THIS file in step 5 of the bootstrap instructions.
@@ -8,7 +8,7 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name demo.ganttflow.io;
+    server_name demo.ganttflow.io demo.ganttflow.app;
     # Let's Encrypt challenge (certbot will add/modify)
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -21,7 +21,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name demo.ganttflow.io;
+    server_name demo.ganttflow.io demo.ganttflow.app;
 
     # SSL (certbot will add/update these paths)
     ssl_certificate     /etc/letsencrypt/live/demo.ganttflow.io/fullchain.pem;

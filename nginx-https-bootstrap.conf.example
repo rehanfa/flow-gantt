@@ -12,8 +12,8 @@
 #   # 3. Test and reload Nginx
 #   sudo nginx -t && sudo systemctl reload nginx
 #
-#   # 4. Get the certificate
-#   sudo certbot certonly --webroot -w /var/www/certbot -d demo.ganttflow.io
+#   # 4. Get the certificate (both domains)
+#   sudo certbot certonly --webroot -w /var/www/certbot -d demo.ganttflow.io -d demo.ganttflow.app
 #
 #   # 5. Switch to full HTTPS config (now the cert files exist)
 #   sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
@@ -24,7 +24,7 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name demo.ganttflow.io;
+    server_name demo.ganttflow.io demo.ganttflow.app;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
