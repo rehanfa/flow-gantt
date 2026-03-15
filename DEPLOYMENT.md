@@ -68,7 +68,7 @@ For production with a domain and HTTPS, put Nginx or Caddy in front of the app a
 | Mode | Use case | How to run | Access |
 |------|----------|------------|--------|
 | **Dev** | Quick testing, internal use | `docker compose up -d` | `http://<server>:8080` |
-| **Production** | Public HTTPS on port 80/443 | `docker compose -f docker-compose.prod.yml up -d` + Nginx (Section 6) | `https://your-domain.com` |
+| **Production** | Public HTTPS on port 80/443 | `docker compose -f docker-compose.prod.yml up -d` + Nginx (Section 6) | `https://app.ganttflow.io` or `https://ganttflow.io` |
 
 - **Dev:** Uses `docker-compose.yml` only. App is exposed on port **8080** over HTTP.
 - **Production:** Use **only** `docker-compose.prod.yml` (do not combine with the base file). It binds the app to **127.0.0.1:8080**. Then put Nginx in front for HTTPS on ports 80 and 443 (see Section 6).
@@ -184,11 +184,12 @@ sudo apt install -y nginx certbot python3-certbot-nginx
 
 ### Step 3 — Create Nginx config (replace your domain)
 
-Replace `your-domain.com` with your domain (e.g. `flow-gantt.example.com`).
+Use **app.ganttflow.io** or **ganttflow.io** (edit the example if you use the root domain).
 
 ```bash
 sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
-sudo sed -i 's/your-domain.com/YOUR_ACTUAL_DOMAIN/g' /etc/nginx/sites-available/flow-gantt
+# If using ganttflow.io instead of app.ganttflow.io, replace in the file:
+# sudo sed -i 's/app.ganttflow.io/ganttflow.io/g' /etc/nginx/sites-available/flow-gantt
 sudo ln -s /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/
 ```
 
@@ -198,12 +199,13 @@ Remove the default site if it conflicts:
 sudo rm -f /etc/nginx/sites-enabled/default
 ```
 
-### Step 4 — Get SSL certificate (Let's Encrypt) (Let's Encrypt)
+### Step 4 — Get SSL certificate (Let's Encrypt)
 
 Certbot will configure SSL and HTTP→HTTPS redirect:
 
 ```bash
-sudo certbot --nginx -d YOUR_ACTUAL_DOMAIN
+sudo certbot --nginx -d app.ganttflow.io
+# Or for root domain: sudo certbot --nginx -d ganttflow.io
 ```
 
 Follow the prompts (email, agree to terms). Certbot will add/update the Nginx config for SSL.
@@ -225,8 +227,8 @@ sudo ufw reload
 
 ### Result
 
-- **http://your-domain.com** → redirects to **https://your-domain.com**
-- **https://your-domain.com** → serves FlowGantt (port 80/443, HTTPS)
+- **http://app.ganttflow.io** → redirects to **https://app.ganttflow.io**
+- **https://app.ganttflow.io** (or **https://ganttflow.io**) → serves FlowGantt (port 80/443, HTTPS)
 
 ### Verify production (on the server and from your machine)
 
@@ -249,28 +251,28 @@ sudo systemctl status nginx
 sudo nginx -t
 # Expect: syntax is ok ... test is successful
 
-# 5. SSL certificate is present (replace your-domain.com)
-sudo ls -la /etc/letsencrypt/live/your-domain.com/
+# 5. SSL certificate is present (use app.ganttflow.io or ganttflow.io)
+sudo ls -la /etc/letsencrypt/live/app.ganttflow.io/
 # Expect: fullchain.pem, privkey.pem
 ```
 
-**From your machine (replace `your-domain.com` with your real domain):**
+**From your machine:**
 
 ```bash
 # 1. HTTP redirects to HTTPS
-curl -sI http://your-domain.com | head -5
-# Expect: Location: https://your-domain.com/ and 301 or 302
+curl -sI http://app.ganttflow.io | head -5
+# Expect: Location: https://app.ganttflow.io/ and 301 or 302
 
 # 2. HTTPS returns 200 and the app
-curl -sI https://your-domain.com | head -5
+curl -sI https://app.ganttflow.io | head -5
 # Expect: HTTP/2 200 (or HTTP/1.1 200)
 
 # 3. SSL certificate is valid (optional)
-curl -sI https://your-domain.com 2>&1 | grep -i "subject:\|issuer:"
-# Or: openssl s_client -connect your-domain.com:443 -servername your-domain.com </dev/null 2>/dev/null | openssl x509 -noout -dates -subject -issuer
+curl -sI https://app.ganttflow.io 2>&1 | grep -i "subject:\|issuer:"
+# Or: openssl s_client -connect app.ganttflow.io:443 -servername app.ganttflow.io </dev/null 2>/dev/null | openssl x509 -noout -dates -subject -issuer
 ```
 
-**In the browser:** Open `https://your-domain.com` — you should see FlowGantt with a valid (green lock) certificate.
+**In the browser:** Open `https://app.ganttflow.io` (or `https://ganttflow.io`) — you should see FlowGantt with a valid (green lock) certificate.
 
 ### Optional: HTTP-only (port 80, no HTTPS)
 
@@ -279,7 +281,7 @@ If you only want port 80 and no SSL, use a simple proxy config:
 ```nginx
 server {
     listen 80;
-    server_name your-domain.com;
+    server_name app.ganttflow.io;
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
@@ -335,5 +337,5 @@ If the build fails on `mirror.gcr.io` (e.g. network or region), try Option A wit
 
 - **Dockerfile:** Multi-stage (Node build → Nginx serve).
 - **Dev mode:** `docker compose up -d` → app on `http://<server>:8080`.
-- **Production mode:** `docker compose -f docker-compose.prod.yml up -d` + Nginx + Certbot (Section 6) → app on `https://your-domain.com` (ports 80/443).
+- **Production mode:** `docker compose -f docker-compose.prod.yml up -d` + Nginx + Certbot (Section 6) → app on `https://app.ganttflow.io` or `https://ganttflow.io` (ports 80/443).
 - **Server:** Install Docker + Compose, open firewall, clone/upload app, build and run with the compose file(s) for the mode you want.

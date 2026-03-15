@@ -1,14 +1,15 @@
 # Nginx reverse proxy for FlowGantt — HTTPS on port 80/443
+# Domain: use app.ganttflow.io or ganttflow.io (ensure DNS A record points to this server)
 # 1. Copy to /etc/nginx/sites-available/flow-gantt
-# 2. Replace your-domain.com with your domain
+# 2. Replace app.ganttflow.io below with your chosen domain (app.ganttflow.io or ganttflow.io)
 # 3. sudo ln -s /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/
-# 4. Get cert: sudo certbot --nginx -d your-domain.com
+# 4. Get cert: sudo certbot --nginx -d app.ganttflow.io   (or -d ganttflow.io)
 # 5. sudo nginx -t && sudo systemctl reload nginx
 
 server {
     listen 80;
     listen [::]:80;
-    server_name your-domain.com;
+    server_name app.ganttflow.io;
     # Let's Encrypt challenge (certbot will add/modify)
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -21,11 +22,11 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name your-domain.com;
+    server_name app.ganttflow.io;
 
-    # SSL (certbot will add these paths)
-    ssl_certificate     /etc/letsencrypt/live/your-domain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
+    # SSL (certbot will add/update these paths)
+    ssl_certificate     /etc/letsencrypt/live/app.ganttflow.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.ganttflow.io/privkey.pem;
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_ciphers         ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
 
