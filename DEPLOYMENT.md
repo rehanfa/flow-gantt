@@ -274,6 +274,50 @@ curl -sI https://demo.ganttflow.io 2>&1 | grep -i "subject:\|issuer:"
 
 **In the browser:** Open `https://demo.ganttflow.io` or `https://demo.ganttflow.app` — you should see FlowGantt with a valid (green lock) certificate.
 
+### Adding another domain
+
+When you want to serve the same app on an additional domain (e.g. `www.ganttflow.io` or another subdomain), do the following **on the server**. Replace `NEW_DOMAIN` with the new hostname (e.g. `www.ganttflow.io`).
+
+**1. DNS**  
+Add an A record for `NEW_DOMAIN` pointing to the server’s public IP.
+
+**2. Include the new domain in the certificate**  
+List all domains (existing + new). Use `--expand` to add the new name to the current cert:
+
+```bash
+sudo certbot certonly --webroot -w /var/www/certbot \
+  -d demo.ganttflow.io -d demo.ganttflow.app -d NEW_DOMAIN --expand
+```
+
+If you have more than three domains, add more `-d` options. Cert files stay under the first name (e.g. `/etc/letsencrypt/live/demo.ganttflow.io/`).
+
+**3. Update Nginx `server_name`**  
+Edit the site config and add the new domain to **both** `server_name` lines (port 80 and 443):
+
+```bash
+sudo nano /etc/nginx/sites-available/flow-gantt
+```
+
+Change:
+- `server_name demo.ganttflow.io demo.ganttflow.app;`  
+to:
+- `server_name demo.ganttflow.io demo.ganttflow.app NEW_DOMAIN;`  
+in **both** server blocks. Save and exit.
+
+**4. Test and reload Nginx**
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**5. Update the repo (optional)**  
+So future deploys and other servers get the new domain by default, update in the project:
+
+- `nginx-https.conf.example`: add the new domain to both `server_name` lines.
+- `nginx-https-bootstrap.conf.example`: add it to `server_name` and to the certbot command in the comments (e.g. `-d demo.ganttflow.io -d demo.ganttflow.app -d NEW_DOMAIN`).
+
+Then commit and push. New servers or “copy example to server” flows will include the new domain.
+
 ### Optional: HTTP-only (port 80, no HTTPS)
 
 If you only want port 80 and no SSL, use a simple proxy config:
