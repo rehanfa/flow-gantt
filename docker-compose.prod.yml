@@ -1,0 +1,14 @@
+# Production: app bound to localhost only (use with Nginx reverse proxy for HTTPS on 80/443)
+# Usage: docker compose -f docker-compose.prod.yml up -d
+# (Single file avoids port-merge with base compose; do not use -f docker-compose.yml -f docker-compose.prod.yml)
+version: "3.8"
+
+services:
+  flow-gantt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flow-gantt
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
