@@ -63,9 +63,33 @@ For production with a domain and HTTPS, put Nginx or Caddy in front of the app a
 
 ---
 
-## 2. Deploy with Docker Compose
+## 2. Dev vs production mode
 
-### 2.1 Get the application on the server
+| Mode | Use case | How to run | Access |
+|------|----------|------------|--------|
+| **Dev** | Quick testing, internal use | `docker compose up -d` | `http://<server>:8080` |
+| **Production** | Public HTTPS on port 80/443 | `docker compose -f docker-compose.prod.yml up -d` + Nginx (Section 6) | `https://your-domain.com` |
+
+- **Dev:** Uses `docker-compose.yml` only. App is exposed on port **8080** over HTTP.
+- **Production:** Use **only** `docker-compose.prod.yml` (do not combine with the base file). It binds the app to **127.0.0.1:8080**. Then put Nginx in front for HTTPS on ports 80 and 443 (see Section 6).
+
+To switch from dev to production (or back), bring the current stack down, then start the other:
+
+```bash
+# Switch to dev
+docker compose -f docker-compose.prod.yml down   # if currently in production
+docker compose up -d
+
+# Switch to production (then configure Nginx + SSL as in Section 6)
+docker compose down   # if currently in dev
+docker compose -f docker-compose.prod.yml up -d
+```
+
+---
+
+## 3. Deploy with Docker Compose
+
+### 3.1 Get the application on the server
 
 **Option A — Git (recommended):**
 
@@ -79,7 +103,7 @@ cd flow-gantt
 
 - Zip the project (excluding `node_modules` and `dist`), upload to the server, then unzip and `cd` into the project directory.
 
-### 2.2 Build and run
+### 3.2 Build and run
 
 ```bash
 # From the project root (where docker-compose.yml and Dockerfile are)
@@ -99,7 +123,7 @@ Open in a browser: `http://<server-ip>:8080`.
 
 ---
 
-## 3. Deployment steps (checklist)
+## 4. Deployment steps (checklist)
 
 | Step | Action |
 |------|--------|
@@ -111,11 +135,11 @@ Open in a browser: `http://<server-ip>:8080`.
 | 6 | Run `docker compose build --no-cache`. |
 | 7 | Run `docker compose up -d`. |
 | 8 | Verify with `docker compose ps` and `curl http://localhost:8080`. |
-| 9 | (Optional) Configure a reverse proxy and HTTPS. |
+| 9 | For **production**: use `docker-compose.prod.yml` and configure Nginx + HTTPS (Section 6). |
 
 ---
 
-## 4. Useful commands
+## 5. Useful commands
 
 ```bash
 # View logs
@@ -133,24 +157,161 @@ docker compose restart
 
 ---
 
-## 5. Configuration
+## 6. Production: HTTPS on port 80 and 443
 
-- **Host port:** In `docker-compose.yml`, change `"8080:80"` to `"<host-port>:80"` to expose the app on a different port.
+To serve the app over **HTTPS** on **port 80** (and 443), use **production mode** (override compose file) and a reverse proxy (Nginx) on the host with a free SSL certificate (Let's Encrypt). The app then listens only on `127.0.0.1:8080` and is not exposed directly.
+
+### Prerequisites
+
+- A **domain name** pointing to your server’s public IP (e.g. `app.example.com`).
+- Ports **80** and **443** open on the firewall.
+
+### Step 1 — Run in production mode (bind to localhost)
+
+Use the production override so the app is only reachable via Nginx:
+
+```bash
+docker compose down
+docker compose -f docker-compose.prod.yml up -d
+```
+
+### Step 2 — Install Nginx and Certbot on the host
+
+```bash
+sudo apt update
+sudo apt install -y nginx certbot python3-certbot-nginx
+```
+
+### Step 3 — Create Nginx config (replace your domain)
+
+Replace `your-domain.com` with your domain (e.g. `flow-gantt.example.com`).
+
+```bash
+sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
+sudo sed -i 's/your-domain.com/YOUR_ACTUAL_DOMAIN/g' /etc/nginx/sites-available/flow-gantt
+sudo ln -s /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/
+```
+
+Remove the default site if it conflicts:
+
+```bash
+sudo rm -f /etc/nginx/sites-enabled/default
+```
+
+### Step 4 — Get SSL certificate (Let's Encrypt) (Let's Encrypt)
+
+Certbot will configure SSL and HTTP→HTTPS redirect:
+
+```bash
+sudo certbot --nginx -d YOUR_ACTUAL_DOMAIN
+```
+
+Follow the prompts (email, agree to terms). Certbot will add/update the Nginx config for SSL.
+
+### Step 5 — Test and reload Nginx
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+### Step 6 — Open firewall for 80 and 443
+
+```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw reload
+```
+
+### Result
+
+- **http://your-domain.com** → redirects to **https://your-domain.com**
+- **https://your-domain.com** → serves FlowGantt (port 80/443, HTTPS)
+
+### Verify production (on the server and from your machine)
+
+**On the server (SSH in):**
+
+```bash
+# 1. App container is running and bound to localhost:8080
+docker ps
+# Expect: flow-gantt ... 127.0.0.1:8080->80/tcp
+
+# 2. App responds on localhost
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080
+# Expect: 200
+
+# 3. Nginx is running
+sudo systemctl status nginx
+# Expect: active (running)
+
+# 4. Nginx config is valid
+sudo nginx -t
+# Expect: syntax is ok ... test is successful
+
+# 5. SSL certificate is present (replace your-domain.com)
+sudo ls -la /etc/letsencrypt/live/your-domain.com/
+# Expect: fullchain.pem, privkey.pem
+```
+
+**From your machine (replace `your-domain.com` with your real domain):**
+
+```bash
+# 1. HTTP redirects to HTTPS
+curl -sI http://your-domain.com | head -5
+# Expect: Location: https://your-domain.com/ and 301 or 302
+
+# 2. HTTPS returns 200 and the app
+curl -sI https://your-domain.com | head -5
+# Expect: HTTP/2 200 (or HTTP/1.1 200)
+
+# 3. SSL certificate is valid (optional)
+curl -sI https://your-domain.com 2>&1 | grep -i "subject:\|issuer:"
+# Or: openssl s_client -connect your-domain.com:443 -servername your-domain.com </dev/null 2>/dev/null | openssl x509 -noout -dates -subject -issuer
+```
+
+**In the browser:** Open `https://your-domain.com` — you should see FlowGantt with a valid (green lock) certificate.
+
+### Optional: HTTP-only (port 80, no HTTPS)
+
+If you only want port 80 and no SSL, use a simple proxy config:
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Save as `/etc/nginx/sites-available/flow-gantt`, enable the site, run `sudo nginx -t && sudo systemctl reload nginx`, and open the firewall for port 80.
+
+---
+
+## 7. Configuration
+
+- **Dev vs production:** Default `docker compose up -d` (dev) exposes port 8080. For production HTTPS, use `docker-compose.prod.yml` (Section 2 and 6).
 - **App:** FlowGantt is a static front-end; all config is in the built assets. For environment-specific config you would need to adopt build-time env vars (e.g. Vite `import.meta.env`) and rebuild the image.
 
 ---
 
-## 6. Troubleshooting
+## 8. Troubleshooting
 
 | Issue | Check |
 |-------|--------|
-| **429 Too Many Requests** (rate limit) | See section 6.1 below. |
+| **Address already in use** (port 8080) | Stop the current stack first: `docker compose down` (or `docker compose -f docker-compose.prod.yml down` if you were in production). Then start with the desired mode (Section 2). For production use only `-f docker-compose.prod.yml`, not both compose files. |
+| **429 Too Many Requests** (rate limit) | See section 8.1 below. |
 | Container exits | `docker compose logs flow-gantt` and `docker compose ps -a`. |
 | 502 / connection refused | Container might not be running; ensure port mapping matches (e.g. 8080:80). |
 | Blank page | Confirm build completed and `dist` is served; check browser console and nginx logs. |
 | Build fails | Ensure `package.json`/`package-lock.json` and all source files are present; run `docker compose build --no-cache` and read build output. |
 
-### 6.1 Docker Hub rate limit (429 Too Many Requests)
+### 8.1 Docker Hub rate limit (429 Too Many Requests)
 
 The Dockerfile uses **mirror.gcr.io** (Google’s mirror of Docker Hub) to reduce the chance of hitting Docker Hub’s unauthenticated rate limit. If you still see `429 Too Many Requests`:
 
@@ -170,9 +331,9 @@ If the build fails on `mirror.gcr.io` (e.g. network or region), try Option A wit
 
 ---
 
-## 7. Summary
+## 9. Summary
 
 - **Dockerfile:** Multi-stage (Node build → Nginx serve).
-- **docker-compose.yml:** Builds and runs one service, exposes port 8080.
-- **Server:** Install Docker + Compose, open firewall, clone/upload app, then `docker compose build` and `docker compose up -d`.
-- **URL:** `http://<server-ip>:8080` (or your chosen host port).
+- **Dev mode:** `docker compose up -d` → app on `http://<server>:8080`.
+- **Production mode:** `docker compose -f docker-compose.prod.yml up -d` + Nginx + Certbot (Section 6) → app on `https://your-domain.com` (ports 80/443).
+- **Server:** Install Docker + Compose, open firewall, clone/upload app, build and run with the compose file(s) for the mode you want.

@@ -1,5 +1,7 @@
 version: "3.8"
 
+# Default: dev mode — app exposed on port 8080 (http://server:8080)
+# Production (HTTPS on 80/443): use docker-compose.prod.yml (see DEPLOYMENT.md §5)
 services:
   flow-gantt:
     build:
