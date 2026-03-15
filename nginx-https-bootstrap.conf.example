@@ -1,16 +1,30 @@
-# Use this FIRST to get the SSL cert (no 443 block = no missing cert file).
-# After cert exists, switch to nginx-https.conf.example (full HTTPS).
-# 1. sudo cp nginx-https-bootstrap.conf.example /etc/nginx/sites-available/flow-gantt
-# 2. sudo ln -sf /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/flow-gantt
-# 3. sudo nginx -t && sudo systemctl reload nginx
-# 4. sudo mkdir -p /var/www/certbot && sudo certbot certonly --webroot -w /var/www/certbot -d app.ganttflow.io
-# 5. Replace with full config: sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
-# 6. sudo nginx -t && sudo systemctl reload nginx
+# Bootstrap: HTTP-only config to get the SSL cert first (no 443 block = no missing cert).
+# Run these steps FROM THE PROJECT ROOT (where this file lives):
+#
+#   # 1. Create webroot for Let's Encrypt challenge
+#   sudo mkdir -p /var/www/certbot
+#
+#   # 2. Use this HTTP-only config so Nginx can start
+#   sudo cp nginx-https-bootstrap.conf.example /etc/nginx/sites-available/flow-gantt
+#   sudo rm -f /etc/nginx/sites-enabled/default
+#   sudo ln -sf /etc/nginx/sites-available/flow-gantt /etc/nginx/sites-enabled/flow-gantt
+#
+#   # 3. Test and reload Nginx
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+#   # 4. Get the certificate
+#   sudo certbot certonly --webroot -w /var/www/certbot -d demo.ganttflow.io
+#
+#   # 5. Switch to full HTTPS config (now the cert files exist)
+#   sudo cp nginx-https.conf.example /etc/nginx/sites-available/flow-gantt
+#
+#   # 6. Test and reload again
+#   sudo nginx -t && sudo systemctl reload nginx
 
 server {
     listen 80;
     listen [::]:80;
-    server_name app.ganttflow.io;
+    server_name demo.ganttflow.io;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
