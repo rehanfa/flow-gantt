@@ -19,12 +19,13 @@ const DARK = {
   night: true,
   accent:      "#60a5fa",
   accentLight: "#93c5fd",
+  accentSoftBg:"rgba(96,165,250,0.12)",
   // root bg — outer wrapper
   rootBg:      "#12141a",
   // sidebar — gradient (unchanged)
-  sidebarBg:   "#0d1f4e",
-  sidebarGradient:"linear-gradient(180deg, #0d1f4e 0%, #1e3a8a 100%)",
-  sidebarBorder: "#1e3a8a44",
+  sidebarBg:   "#111318",
+  sidebarGradient:"#111318",
+  sidebarBorder: "#22242e",
   // main card / content area
   cardBg:      "#161820",
   cardBorder:  "#22242e",
@@ -69,10 +70,10 @@ const DARK = {
   rowSelectedBorder:"#2a2c38",
   btnGhostBg:  "rgba(255,255,255,0.08)",
   navItemHoverBg: "rgba(255,255,255,0.06)",
-  navItemActiveBg: "#1e3a8a66",
-  navItemActiveText: "#93c5fd",
+  navItemActiveBg: "rgba(255,255,255,0.08)",
+  navItemActiveText: "#ffffff",
   sidebarText:   "#FFFFFF",
-  sidebarTextMuted:"#93c5fd",
+  sidebarTextMuted:"#8A8799",
   tooltipBg:     "#1a1c24",
   chipHoverBg:   "rgba(96,165,250,0.22)",
   focusOutline:  "#60a5fa",
@@ -80,65 +81,52 @@ const DARK = {
 
 const LIGHT = {
   night: false,
-  accent:      "#4f6ee8",
-  accentLight: "#3d5fd9",
-  accentSoftBg:"rgba(79,110,232,0.08)",
-  // root bg — soft blue-grey canvas (blueish)
-  rootBg:      "#eef2f8",
-  // sidebar — blue-indigo (stays dark in light mode)
-  sidebarBg:   "#3d4a9e",
-  sidebarGradient:"linear-gradient(180deg, #1e3a8a 0%, #60a5fa 100%)",
-  sidebarBorder:"#4a5aae",
-  // main card / surface
-  cardBg:      "#ffffff",
-  cardBorder:  "#e2e6f0",
-  // topbar / toolbars — surface bg (blue-grey)
-  barBg:       "#f0f4f8",
-  barBorder:   "#e2e6f0",
-  // panel / section bg
-  panelBg:     "#f0f4f8",
-  panelBg2:    "#f0f4f8",
-  // rows
-  rowBg0:      "transparent",
-  rowBg1:      "#fafbfc",
-  rowBg2:      "#fafbfc",
-  // text
-  textPrimary: "#111827",
-  textSub:     "#6b7280",
-  textMuted:   "#6b7280",
-  textFaint:   "#9ca3af",
-  // borders (blue-grey)
-  border:      "#e2e6f0",
-  borderSub:   "#c5cee0",
-  // input
-  inputBg:     "#ffffff",
-  inputBorder: "#e2e6f0",
-  inputColor:  "#111827",
-  // modal
-  modalBg:     "#ffffff",
-  // group header / section header
-  groupBg:     "#f0f4f8cc",
-  groupBg2:    "#f0f4f8cc",
-  labelBg:     "#f0f4f8",
-  labelHeaderBg:"#f0f4f8",
-  memberStatBg:"#f0f4f8",
-  // scrollbar
-  scrollThumb: "#c5cee0",
-  scrollHover: "#9ca3af",
-  scrollTrack: "#f0f4f8",
-  // hover / selected
-  rowHoverBg:  "#f8fafc",
-  rowSelectedBg:"#eff6ff",
-  rowSelectedBorder:"#bfdbfe",
-  btnGhostBg:  "rgba(0,0,0,0.04)",
-  navItemHoverBg: "rgba(255,255,255,0.12)",
-  navItemActiveBg: "#4a5fd6",
-  navItemActiveText: "#FFFFFF",
-  sidebarText:   "#FFFFFF",
-  sidebarTextMuted:"#b8c4ff",
-  tooltipBg:     "#3d4a9e",
-  chipHoverBg:   "rgba(79,110,232,0.22)",
-  focusOutline:  "#4f6ee8",
+  accent:        "#5b5bd6",
+  accentLight:   "#6e6ef0",
+  accentSoftBg:  "rgba(91,91,214,0.08)",
+  rootBg:        "#f0f2f5",
+  sidebarBg:     "#ffffff",
+  sidebarGradient:"#ffffff",
+  sidebarBorder: "#e8e8ed",
+  cardBg:        "#ffffff",
+  cardBorder:    "#e8e8ed",
+  barBg:         "#ffffff",
+  barBorder:     "#e8e8ed",
+  panelBg:       "#f7f8fa",
+  panelBg2:      "#f7f8fa",
+  rowBg0:        "transparent",
+  rowBg1:        "transparent",
+  rowBg2:        "transparent",
+  textPrimary:   "#111827",
+  textSub:       "#6b7280",
+  textMuted:     "#6b7280",
+  textFaint:     "#9ca3af",
+  border:        "#e8eaed",
+  borderSub:     "#d1d5db",
+  inputBg:       "#ffffff",
+  inputBorder:   "#d1d5db",
+  inputColor:    "#111827",
+  modalBg:       "#ffffff",
+  groupBg:       "#f7f8fa",
+  groupBg2:      "#f7f8fa",
+  labelBg:       "#ffffff",
+  labelHeaderBg: "#ffffff",
+  memberStatBg:  "#f7f8fa",
+  scrollThumb:   "#d1d5db",
+  scrollHover:   "#9ca3af",
+  scrollTrack:   "#f0f2f5",
+  rowHoverBg:    "#f5f6f8",
+  rowSelectedBg: "#eef2ff",
+  rowSelectedBorder:"#c7d2fe",
+  btnGhostBg:    "rgba(0,0,0,0.04)",
+  navItemHoverBg:"rgba(91,91,214,0.07)",
+  navItemActiveBg:"rgba(91,91,214,0.1)",
+  navItemActiveText:"#5b5bd6",
+  sidebarText:   "#374151",
+  sidebarTextMuted:"#6b7280",
+  tooltipBg:     "#1f2937",
+  chipHoverBg:   "rgba(91,91,214,0.12)",
+  focusOutline:  "#5b5bd6",
 };
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
@@ -147,17 +135,20 @@ const G = ({th}) => (
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
     *{box-sizing:border-box;margin:0;padding:0;}
     html,body,#root{height:100%;min-height:100vh;}
-    body{background:${th.rootBg};transition:background .25s;}
+    body{background:${th.rootBg};transition:background .25s;font-family:'Inter',sans-serif;}
     ::-webkit-scrollbar{width:5px;height:5px;}
     ::-webkit-scrollbar-track{background:${th.scrollTrack||"transparent"};border-radius:8px;}
     ::-webkit-scrollbar-thumb{background:${th.scrollThumb};border-radius:8px;}
     ::-webkit-scrollbar-thumb:hover{background:${th.scrollHover};}
-    .nav-item:hover{background:${th.navItemHoverBg}!important;border-radius:10px!important;}
-    .nav-item.active{background:${th.navItemActiveBg}!important;border-radius:10px!important;}
+    .nav-item:hover{background:${th.navItemHoverBg}!important;border-radius:8px!important;}
+    .nav-item.active{background:${th.navItemActiveBg}!important;border-radius:8px!important;color:${th.navItemActiveText}!important;}
+    .nav-item.active span{color:${th.navItemActiveText}!important;}
     .row-hover:hover{background:${th.rowHoverBg}!important;}
     .btn-ghost:hover{background:${th.btnGhostBg}!important;border-radius:6px!important;}
     .task-bar:hover{filter:brightness(1.1);}
-    input:focus,select:focus,textarea:focus{outline:2px solid ${th.focusOutline}!important;outline-offset:0;border-radius:7px!important;}
+    .proj-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.08)!important;transform:translateY(-1px);transition:all .18s;}
+    .stat-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.07)!important;}
+    input:focus,select:focus,textarea:focus{outline:2px solid ${th.focusOutline}!important;outline-offset:0;border-radius:8px!important;}
     .chip:hover{background:${th.chipHoverBg}!important;}
     @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
     @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
@@ -165,23 +156,25 @@ const G = ({th}) => (
     .fade-in{animation:fadeIn .2s ease both;}
     .slide-in{animation:slideIn .16s ease both;}
     select option{background:${th.inputBg};}
-    select{line-height:1.45!important;padding:6px 10px!important;min-height:32px!important;box-sizing:border-box!important;}
+    select{line-height:1.45!important;padding:6px 10px!important;min-height:36px!important;box-sizing:border-box!important;}
     .sidebar-wrap{transition:width .22s cubic-bezier(.4,0,.2,1);}
-    .nav-tooltip{position:fixed;background:${th.tooltipBg};border:1px solid ${th.borderSub};border-radius:10px;padding:5px 10px;color:#e2e8f0;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:tooltipIn .13s ease both;}
-    .collapse-btn:hover{background:${th.btnGhostBg}!important;border-radius:6px!important;}
+    .nav-tooltip{position:fixed;background:${th.tooltipBg};border-radius:8px;padding:5px 10px;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.3);animation:tooltipIn .13s ease both;}
     .type-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;border:1px solid;}
-    /* ── Mobile / touch ── */
+    .status-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;}
     *{-webkit-tap-highlight-color:transparent;}
     input,select,textarea,button{font-family:inherit;}
-    .mobile-drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;backdrop-filter:blur(4px);}
-    .mobile-drawer{position:fixed;left:0;top:0;bottom:0;z-index:201;transition:transform .25s cubic-bezier(.4,0,.2,1);}
-    .mobile-bottom-bar{position:fixed;bottom:0;left:0;right:0;z-index:100;border-top:1px solid ${th.border};background:${th.barBg};display:flex;align-items:center;justify-content:space-around;padding:6px 0 max(6px,env(safe-area-inset-bottom));height:calc(56px + env(safe-area-inset-bottom));}
+    .mobile-drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;backdrop-filter:blur(4px);}
+    .mobile-drawer{position:fixed;left:0;top:0;bottom:0;z-index:2001;transition:transform .25s cubic-bezier(.4,0,.2,1);}
+    /* ── Project tab bar pill style ── */
+    .proj-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:none;cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s;min-width:0;}
+    .proj-tab.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.10);font-weight:600;}
+    .proj-tab:not(.active):hover{background:rgba(0,0,0,.04);}
+    .proj-tab svg{flex-shrink:0;}
+    /* hide scrollbar on tab row */
+    .tab-scroll-row::-webkit-scrollbar{display:none!important;}
     @media(max-width:639px){
       .hide-mobile{display:none!important;}
       .modal-inner{width:calc(100vw - 24px)!important;max-width:100%!important;margin:12px!important;}
-    }
-    @media(min-width:640px) and (max-width:1023px){
-      .hide-tablet{display:none!important;}
     }
   `}</style>
 );
@@ -210,6 +203,8 @@ const DAY_W=26, ROW_H=38, SIDEBAR_W=240, HEADER_H=52, TOTAL_DAYS=52;
 const BASE_DATE = new Date(2026,0,1); // Jan 1, 2026 (Thursday)
 const WEEK_START_OFFSET = -3; // Monday of week containing Jan 1 is 3 days before (ISO week alignment)
 const toISO=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const toDisplay=(iso)=>{if(!iso||typeof iso!=="string")return"";const p=iso.match(/^(\d{4})-(\d{2})-(\d{2})/);return p?`${p[3]}/${p[2]}/${p[1]}`:"";};
+const fromDisplay=(s)=>{if(!s||typeof s!=="string")return"";s=s.trim();const p=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!p)return s;const y=p[3].length===2?"20"+p[3]:p[3];return`${y}-${p[2].padStart(2,"0")}-${p[1].padStart(2,"0")}`;};
 const parseDate=(s)=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
 const isWeekend=(d)=>d.getDay()===0||d.getDay()===6;
 function daysFromBase(date){const t=new Date(date);t.setHours(0,0,0,0);const b=new Date(BASE_DATE);b.setHours(0,0,0,0);return Math.round((t-b)/86400000);}
@@ -342,6 +337,110 @@ const SEED_PROJECT={
   createdAt:new Date().toISOString(),
 };
 
+const SEED_PROJECT2={
+  id:"p2",name:"Mobile App Launch",color:"#8b5cf6",icon:"📱",
+  description:"Build and launch the iOS and Android mobile application.",
+  status:"Planning",
+  members:["m1","m3","m5"],
+  tasks:[
+    mkItemFromLegacy("p2t1","Discovery & Scoping","Epic",0,5,"High","Done","m1","Planning",[],100,"",[
+      mkItemFromLegacy("p2t1a","Market research","Task",0,2,"High","Done","m1","",[],100),
+      mkItemFromLegacy("p2t1b","Define MVP scope","Task",2,3,"High","Done","m3","",[],100),
+    ]),
+    mkItemFromLegacy("p2t2","UI Design","Epic",5,8,"High","In Progress","m3","Design",[],60,"",[
+      mkItemFromLegacy("p2t2a","Onboarding screens","Task",5,3,"High","Done","m3","",[],100),
+      mkItemFromLegacy("p2t2b","Core app screens","Task",8,4,"High","In Progress","m3","",[],55),
+      mkItemFromLegacy("p2t2c","Design system tokens","Subtask",9,2,"Normal","To Do","m5","",[],0),
+    ]),
+    mkItemFromLegacy("p2t3","React Native Setup","Story",13,5,"Urgent","To Do","m5","Development",[],0,"",[
+      mkItemFromLegacy("p2t3a","Expo config & navigation","Task",13,2,"High","To Do","m5","",[],0),
+      mkItemFromLegacy("p2t3b","Push notifications","Task",15,3,"Normal","To Do","m5","",[],0),
+    ]),
+    mkItemFromLegacy("p2t4","App Store submission","Milestone",18,1,"Urgent","To Do","m1","Release",[],0),
+  ],
+  groups:["Planning","Design","Development","Release"],
+  taskTypes:["Epic","Story","Task","Subtask","Bug","Milestone"],
+  typeMeta:{Epic:{icon:"⚡",color:"#7c3aed"},Story:{icon:"📖",color:"#6d28d9"},Task:{icon:"✅",color:"#047857"},Subtask:{icon:"◎",color:"#334155"},Bug:{icon:"🐛",color:"#b91c1c"},Milestone:{icon:"◆",color:"#9d174d"}},
+  createdAt:new Date(Date.now()-86400000*10).toISOString(),
+};
+
+const SEED_PROJECT3={
+  id:"p3",name:"Q2 Marketing Campaign",color:"#ec4899",icon:"🎯",
+  description:"Plan and execute marketing campaigns for Q2 across all channels.",
+  status:"Active",
+  members:["m1","m4","m5"],
+  tasks:[
+    mkItemFromLegacy("p3t1","Campaign Strategy","Epic",0,4,"High","Done","m1","Strategy",[],100,"",[
+      mkItemFromLegacy("p3t1a","Define target audience","Task",0,2,"High","Done","m1","",[],100),
+      mkItemFromLegacy("p3t1b","Set KPIs & budget","Task",2,2,"High","Done","m4","",[],100),
+    ]),
+    mkItemFromLegacy("p3t2","Content Creation","Epic",4,8,"High","In Progress","m5","Content",["p3t1"],50,"",[
+      mkItemFromLegacy("p3t2a","Blog articles (x4)","Task",4,4,"Normal","Done","m5","",[],100),
+      mkItemFromLegacy("p3t2b","Social media posts","Task",6,3,"Normal","In Progress","m5","",[],60),
+      mkItemFromLegacy("p3t2c","Email newsletter","Task",8,2,"High","To Do","m4","",[],0),
+    ]),
+    mkItemFromLegacy("p3t3","Paid Ads","Story",10,6,"High","To Do","m4","Ads",["p3t2"],0,"",[
+      mkItemFromLegacy("p3t3a","Google Ads setup","Task",10,3,"High","To Do","m4","",[],0),
+      mkItemFromLegacy("p3t3b","Meta Ads creative","Task",13,3,"Normal","To Do","m5","",[],0),
+    ]),
+    mkItemFromLegacy("p3t4","Campaign go-live","Milestone",16,1,"Urgent","To Do","m1","Launch",[],0),
+  ],
+  groups:["Strategy","Content","Ads","Launch"],
+  taskTypes:["Epic","Story","Task","Milestone"],
+  typeMeta:{Epic:{icon:"⚡",color:"#db2777"},Story:{icon:"📖",color:"#9d174d"},Task:{icon:"✅",color:"#047857"},Milestone:{icon:"◆",color:"#831843"}},
+  createdAt:new Date(Date.now()-86400000*20).toISOString(),
+};
+
+const SEED_PROJECT4={
+  id:"p4",name:"Data Platform Migration",color:"#14b8a6",icon:"🛠️",
+  description:"Migrate legacy data warehouse to a modern cloud-based data platform.",
+  status:"Active",
+  members:["m2","m4","m1"],
+  tasks:[
+    mkItemFromLegacy("p4t1","Audit & Assessment","Epic",0,6,"Urgent","Done","m2","Audit",[],100,"",[
+      mkItemFromLegacy("p4t1a","Inventory existing pipelines","Task",0,3,"High","Done","m2","",[],100),
+      mkItemFromLegacy("p4t1b","Identify data quality issues","Task",3,3,"Urgent","Done","m4","",[],100),
+    ]),
+    mkItemFromLegacy("p4t2","Infrastructure Setup","Epic",6,7,"Urgent","In Progress","m2","Infra",["p4t1"],45,"",[
+      mkItemFromLegacy("p4t2a","Provision cloud environment","Task",6,2,"Urgent","Done","m2","",[],100),
+      mkItemFromLegacy("p4t2b","Configure dbt & Airflow","Task",8,3,"High","In Progress","m2","",[],40),
+      mkItemFromLegacy("p4t2c","Set up monitoring alerts","Subtask",10,2,"Normal","To Do","m4","",[],0),
+    ]),
+    mkItemFromLegacy("p4t3","Data migration bug — nulls","Bug",11,2,"Urgent","To Do","m4","Infra",[],0),
+    mkItemFromLegacy("p4t4","Cutover & validation","Milestone",13,1,"Urgent","To Do","m1","Migration",[],0),
+  ],
+  groups:["Audit","Infra","Migration"],
+  taskTypes:["Epic","Task","Subtask","Bug","Milestone"],
+  typeMeta:{Epic:{icon:"⚡",color:"#0f766e"},Task:{icon:"✅",color:"#047857"},Subtask:{icon:"◎",color:"#334155"},Bug:{icon:"🐛",color:"#b91c1c"},Milestone:{icon:"◆",color:"#134e4a"}},
+  createdAt:new Date(Date.now()-86400000*5).toISOString(),
+};
+
+const SEED_PROJECT5={
+  id:"p5",name:"Customer Portal Redesign",color:"#f97316",icon:"🌐",
+  description:"Redesign the customer self-service portal for improved UX and performance.",
+  status:"Planning",
+  members:["m3","m5","m1"],
+  tasks:[
+    mkItemFromLegacy("p5t1","Research & Interviews","Epic",0,5,"High","Done","m3","Research",[],100,"",[
+      mkItemFromLegacy("p5t1a","User interviews (x8)","Task",0,3,"High","Done","m3","",[],100),
+      mkItemFromLegacy("p5t1b","Competitive analysis","Task",3,2,"Normal","Done","m5","",[],100),
+    ]),
+    mkItemFromLegacy("p5t2","Wireframes & Prototype","Epic",5,7,"High","In Progress","m3","Design",["p5t1"],35,"",[
+      mkItemFromLegacy("p5t2a","Low-fi wireframes","Task",5,3,"High","Done","m3","",[],100),
+      mkItemFromLegacy("p5t2b","Hi-fi prototype","Task",8,4,"High","In Progress","m3","",[],20),
+    ]),
+    mkItemFromLegacy("p5t3","Frontend Implementation","Epic",12,10,"High","To Do","m5","Dev",["p5t2"],0,"",[
+      mkItemFromLegacy("p5t3a","Component library","Task",12,4,"High","To Do","m5","",[],0),
+      mkItemFromLegacy("p5t3b","API integration","Task",16,4,"Urgent","To Do","m5","",[],0),
+      mkItemFromLegacy("p5t3c","Accessibility audit","Subtask",18,2,"Normal","To Do","m3","",[],0),
+    ]),
+  ],
+  groups:["Research","Design","Dev"],
+  taskTypes:["Epic","Task","Subtask","Milestone"],
+  typeMeta:{Epic:{icon:"⚡",color:"#c2410c"},Task:{icon:"✅",color:"#047857"},Subtask:{icon:"◎",color:"#334155"},Milestone:{icon:"◆",color:"#7c2d12"}},
+  createdAt:new Date(Date.now()-86400000*2).toISOString(),
+};
+
 // ─── TREE UTILS ───────────────────────────────────────────────────────────────
 function uid(){return Math.random().toString(36).slice(2,9);}
 
@@ -383,52 +482,54 @@ function TypePill({type,typeMeta}){
 }
 
 // ─── MODAL WRAPPER ────────────────────────────────────────────────────────────
-function Modal({onClose,children,footer,width=580}){
+// ─── PORTAL ──────────────────────────────────────────────────────────────────
+function Modal({onClose,children,footer,width=540}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   return(
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:isMobile?"flex-end":"center",justifyContent:"center",zIndex:1000,backdropFilter:"blur(6px)",padding:isMobile?0:"12px"}} onClick={onClose}>
+    <div style={{position:"fixed",left:0,top:0,right:0,bottom:0,zoom:1,background:"rgba(0,0,0,.45)",display:"flex",alignItems:isMobile?"flex-end":"center",justifyContent:"center",zIndex:1000,padding:isMobile?0:"16px"}} onClick={onClose}>
       <div className="fade-in"
-        style={{background:th.modalBg,border:`1px solid ${th.borderSub}`,
-          borderRadius:isMobile?"20px 20px 0 0":18,
-          width:isMobile?"100%":Math.min(width,window.innerWidth-24),
+        style={{background:th.modalBg,borderRadius:isMobile?"20px 20px 0 0":16,
+          width:isMobile?"100%":Math.min(width,window.innerWidth-32),
           maxHeight:isMobile?"92dvh":"88vh",
           display:"flex",flexDirection:"column",
-          boxShadow:"0 30px 80px rgba(0,0,0,.55)"}}
+          boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}
         onClick={e=>e.stopPropagation()}>
-        {/* drag handle on mobile */}
-        {isMobile&&<div style={{width:36,height:4,borderRadius:2,background:th.borderSub,margin:"10px auto 0",flexShrink:0}}/>}
-        {/* scrollable content */}
-        <div style={{overflowY:"auto",flex:1,padding:isMobile?"16px 16px 8px":"26px 26px 0",WebkitOverflowScrolling:"touch"}}>
+        {isMobile&&<div style={{width:40,height:4,borderRadius:2,background:"#e0e0e0",margin:"12px auto 0",flexShrink:0}}/>}
+        <div style={{overflowY:"auto",flex:1,padding:isMobile?"20px 20px 8px":"28px 28px 8px",WebkitOverflowScrolling:"touch"}}>
           {children}
         </div>
-        {/* sticky footer outside scroll */}
         {footer}
       </div>
     </div>
   );
 }
-function ModalHeader({title,icon,onClose}){
+
+function ModalHeader({title,onClose}){
   const th=useTheme();
   return(
-    <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:18}}>
-      {icon&&<span style={{fontSize:16}}>{icon}</span>}
-      <h2 style={{color:th.textPrimary,fontSize:16,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>{title}</h2>
-      <button onClick={onClose} style={{background:"none",border:"none",color:th.textMuted,fontSize:17,cursor:"pointer",padding:"2px 5px",borderRadius:4}} className="btn-ghost">✕</button>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
+      <h2 style={{color:th.textPrimary,fontSize:18,fontWeight:700,margin:0}}>{title}</h2>
+      <button onClick={onClose} style={{background:"none",border:"none",color:th.textMuted,fontSize:20,cursor:"pointer",width:32,height:32,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">✕</button>
     </div>
   );
 }
-function Field({label,children}){
+
+function Field({label,required,children}){
   const th=useTheme();
   return(
-    <label style={{display:"flex",flexDirection:"column",gap:4}}>
-      <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7}}>{label}</span>
+    <div style={{display:"flex",flexDirection:"column",gap:6}}>
+      <label style={{color:th.textPrimary,fontSize:13,fontWeight:500}}>
+        {label}{required&&<span style={{color:"#ef4444",marginLeft:2}}>*</span>}
+      </label>
       {children}
-    </label>
+    </div>
   );
 }
-const mkIS=(th)=>({background:th.inputBg,border:`1px solid ${th.inputBorder}`,borderRadius:7,padding:"8px 10px",color:th.inputColor,fontSize:16,width:"100%"});
-const mkSS=(th)=>({...mkIS(th),cursor:"pointer"});
+
+const mkIS=(th)=>({background:th.inputBg,border:`1px solid ${th.inputBorder}`,borderRadius:8,padding:"10px 12px",color:th.inputColor,fontSize:14,width:"100%",transition:"border-color .15s"});
+const mkSS=(th)=>({...mkIS(th),cursor:"pointer",appearance:"none",WebkitAppearance:"none"});
+
 // fallback for components that haven't been converted yet (dark defaults)
 const IS={background:"#1e2028",border:"1px solid #2a2c38",borderRadius:7,padding:"8px 10px",color:"#FFFFFF",fontSize:13,width:"100%"};
 const SS={...IS,cursor:"pointer"};
@@ -601,50 +702,51 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   const tMeta=typeMeta||TYPE_META;
   const tTypes=taskTypes||TASK_TYPES;
   const isNew=!task?.id;
-  const defaultType=parentType?"Task":"Epic";
   const today=toISO(BASE_DATE);
-  const blank={name:"",type:defaultType,description:"",startDate:today,endDate:addWorkingDays(today,4),priority:"Normal",
-    status:"To Do",assigneeId:"",group:defaultGroup||groups[0]||"General",
+  const blank={name:"",type:parentType?"Task":"Task",description:"",startDate:today,endDate:addWorkingDays(today,4),
+    priority:"Normal",status:"To Do",assigneeId:"",group:defaultGroup||groups[0]||"General",
     dependencies:[],progress:0,milestone:false,children:[]};
   const normTask=(t)=>{
     if(!t)return blank;
-    if(t.startDate&&t.endDate)return {children:[],...t};
-    const start=t.start??0; const dur=t.duration??1;
+    if(t.startDate&&t.endDate)return{children:[],...t};
+    const start=t.start??0,dur=t.duration??1;
     const sd=toISO(new Date(BASE_DATE.getTime()+start*86400000));
     const ed=addWorkingDays(sd,Math.max(1,dur)-1);
-    return {children:[],...t,startDate:sd,endDate:ed,duration:workingDaysBetween(sd,ed)};
+    return{children:[],...t,startDate:sd,endDate:ed,duration:workingDaysBetween(sd,ed)};
   };
   const [form,setForm]=useState(isNew?blank:normTask(task));
   const [tab,setTab]=useState("details");
   const [addCF,setAddCF]=useState(null);
-  useEffect(()=>{if(onFormChange&&form.startDate&&form.endDate)onFormChange({...form,id:task?.id});},[form,onFormChange,task?.id]);
+  useEffect(()=>{if(onFormChange&&form.startDate&&form.endDate)onFormChange({...form,id:task?.id});},[form]);
   const handleClose=()=>{onFormChange?.(null);onClose();};
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
-
   const meta=tMeta[form.type]||tMeta.Task||TYPE_META.Task;
   const childCount=(form.children||[]).length;
-  const TABS=[{id:"details",label:"Details"},{id:"children",label:`Children (${childCount})`}];
 
   const saveChild=(cf)=>{const c={...cf,id:"t"+uid(),children:cf.children||[]};if(c.startDate&&c.endDate)c.duration=workingDaysBetween(c.startDate,c.endDate);s("children",[...(form.children||[]),c]);setAddCF(null);};
   const updateChild=(idx,upd)=>s("children",(form.children||[]).map((c,i)=>i===idx?{...c,...upd}:c));
   const deleteChild=(idx)=>s("children",(form.children||[]).filter((_,i)=>i!==idx));
 
+  const inputStyle={...mkIS(th)};
+  const selectStyle={...mkSS(th)};
+
   const Footer=(
-    <div style={{display:"flex",justifyContent:"space-between",padding:isMobile?"12px 16px 20px":"14px 26px 20px",borderTop:`1px solid ${th.borderSub}`,flexShrink:0,background:th.modalBg,gap:8}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:isMobile?"16px 20px 24px":"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg,gap:8}}>
       {!isNew
         ?<button onClick={()=>{onDelete(task.id);handleClose();}}
-            style={{padding:"10px 14px",borderRadius:9,border:"1px solid #ef444444",background:"#ef444411",color:"#ef4444",cursor:"pointer",fontSize:13,fontWeight:600,minHeight:44}}>
-            🗑 Delete
+            style={{padding:"10px 16px",borderRadius:8,border:"1px solid #fecaca",background:"#fff5f5",color:"#ef4444",cursor:"pointer",fontSize:13,fontWeight:500}}>
+            Delete
           </button>
         :<div/>}
-      <div style={{display:"flex",gap:9,marginLeft:"auto"}}>
+      <div style={{display:"flex",gap:10,marginLeft:"auto"}}>
         <button onClick={handleClose}
-          style={{padding:"10px 16px",borderRadius:9,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,minHeight:44}}>
+          style={{padding:"10px 20px",borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,fontWeight:500}}>
           Cancel
         </button>
-        <button disabled={!form.name.trim()} onClick={()=>{if(form.name.trim()){const f={...form};if(f.startDate){if(!f.endDate&&(f.duration!=null))f.endDate=addWorkingDays(f.startDate,Math.max(1,f.duration)-1);if(f.endDate)f.duration=workingDaysBetween(f.startDate,f.endDate);}onSave(f);handleClose();}}}
-          style={{padding:"10px 22px",borderRadius:9,border:"none",background:form.name.trim()?meta.color:th.borderSub,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700,transition:"background .15s",minHeight:44}}>
+        <button disabled={!form.name.trim()}
+          onClick={()=>{if(form.name.trim()){const f={...form};if(f.startDate){if(!f.endDate&&f.duration!=null)f.endDate=addWorkingDays(f.startDate,Math.max(1,f.duration)-1);if(f.endDate)f.duration=workingDaysBetween(f.startDate,f.endDate);}onSave(f);handleClose();}}}
+          style={{padding:"10px 24px",borderRadius:8,border:"none",background:form.name.trim()?th.accent:th.borderSub,color:"#fff",cursor:form.name.trim()?"pointer":"not-allowed",fontSize:13,fontWeight:600,transition:"background .15s"}}>
           {isNew?"Create":"Save"}
         </button>
       </div>
@@ -652,100 +754,172 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   );
 
   return(
-    <Modal onClose={handleClose} width={660} footer={Footer}>
-      {/* ── Header ── */}
-      <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:14}}>
-        <span style={{fontSize:16}}>{meta.icon}</span>
-        <h2 style={{color:th.textPrimary,fontSize:isMobile?14:16,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-          {isNew?(parentType?`Add child to ${parentType}`:"New Task"):`Edit — ${task.name}`}
-        </h2>
-        <button onClick={handleClose} style={{background:"none",border:"none",color:th.textMuted,fontSize:20,cursor:"pointer",padding:"2px 6px",borderRadius:4,flexShrink:0,minWidth:36,minHeight:36,display:"flex",alignItems:"center",justifyContent:"center"}} className="btn-ghost">✕</button>
-      </div>
+    <Modal onClose={handleClose} width={560} footer={Footer}>
+      <ModalHeader title={isNew?(parentType?`Add child task`:"New Task"):`Edit Task`} onClose={handleClose}/>
 
-      {/* ── Type selector — scrollable row on mobile ── */}
-      <div style={{marginBottom:14}}>
-        <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:7}}>Task Type</span>
-        <div style={{overflowX:"auto",WebkitOverflowScrolling:"touch",paddingBottom:4}}>
-          <TypeSelector value={form.type} onChange={setType} taskTypes={tTypes} typeMeta={tMeta}/>
+      {/* Task type selector */}
+      <div style={{marginBottom:20}}>
+        <div style={{color:th.textMuted,fontSize:12,fontWeight:500,marginBottom:8}}>Task Type</div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",overflowX:"auto",paddingBottom:2}}>
+          {tTypes.map(tp=>{
+            const m=tMeta[tp]||{icon:"✅",color:"#5b5bd6"};
+            const active=form.type===tp;
+            return(
+              <button key={tp} onClick={()=>setType(tp)}
+                style={{padding:"5px 12px",borderRadius:20,border:`1px solid ${active?m.color:th.border}`,
+                  background:active?m.color+"15":"none",color:active?m.color:th.textSub,
+                  cursor:"pointer",fontSize:12,fontWeight:active?600:400,whiteSpace:"nowrap",transition:"all .12s"}}>
+                {m.icon} {tp}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div style={{display:"flex",borderBottom:`1px solid ${th.borderSub}`,marginBottom:14}}>
-        {TABS.map(t=>(
+      {/* Tabs */}
+      <div style={{display:"flex",borderBottom:`1px solid ${th.border}`,marginBottom:20,gap:0}}>
+        {[{id:"details",label:"Details"},{id:"children",label:`Children (${childCount})`}].map(t=>(
           <button key={t.id} onClick={()=>setTab(t.id)}
-            style={{padding:"8px 16px",border:"none",background:"none",cursor:"pointer",fontSize:12,
-              fontWeight:tab===t.id?700:400,color:tab===t.id?th.textPrimary:th.textMuted,
-              borderBottom:tab===t.id?`2px solid ${meta.color}`:"2px solid transparent",
-              marginBottom:-1,transition:"color .12s",minHeight:40}}>
+            style={{padding:"8px 16px",border:"none",background:"none",cursor:"pointer",fontSize:13,
+              fontWeight:tab===t.id?600:400,color:tab===t.id?th.accent:th.textMuted,
+              borderBottom:tab===t.id?`2px solid ${th.accent}`:"2px solid transparent",
+              marginBottom:-1,transition:"color .12s"}}>
             {t.label}
           </button>
         ))}
       </div>
 
       {tab==="details"&&(
-        <TaskFields form={form} s={s} members={members} groups={groups} showGroup={!parentType} typeMeta={tMeta}/>
+        <div style={{display:"flex",flexDirection:"column",gap:16}}>
+          <Field label="Title" required>
+            <input style={inputStyle} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
+          </Field>
+          <Field label="Description">
+            <textarea style={{...inputStyle,height:80,resize:"vertical"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Details..."/>
+          </Field>
+          <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14}}>
+            <Field label="Status">
+              <div style={{position:"relative"}}>
+                <select style={selectStyle} value={form.status} onChange={e=>s("status",e.target.value)}>
+                  {STATUSES.map(x=><option key={x}>{x}</option>)}
+                </select>
+                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+              </div>
+            </Field>
+            <Field label="Priority">
+              <div style={{position:"relative"}}>
+                <select style={selectStyle} value={form.priority} onChange={e=>s("priority",e.target.value)}>
+                  {PRIORITIES.map(x=><option key={x}>{x}</option>)}
+                </select>
+                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+              </div>
+            </Field>
+          </div>
+          <Field label="Assignee">
+            <div style={{position:"relative"}}>
+              <select style={selectStyle} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}>
+                <option value="">Select member</option>
+                {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+              <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+            </div>
+          </Field>
+          {!parentType&&(
+            <Field label="Group / Section">
+              <div style={{position:"relative"}}>
+                <select style={selectStyle} value={form.group||""} onChange={e=>s("group",e.target.value)}>
+                  {groups.map(g=><option key={g}>{g}</option>)}
+                </select>
+                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+              </div>
+            </Field>
+          )}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+            <Field label="Start Date">
+              <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
+                const sd=e.target.value; s("startDate",sd);
+                if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));
+                else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
+              }}/>
+            </Field>
+            <Field label="End Date">
+              <input style={inputStyle} type="date" value={form.endDate||addWorkingDays(today,4)} onChange={e=>{
+                const ed=e.target.value; s("endDate",ed);
+                if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
+              }}/>
+            </Field>
+          </div>
+          <Field label={`Progress (${form.progress||0}%)`}>
+            <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)}
+              style={{width:"100%",accentColor:th.accent,height:4}}/>
+          </Field>
+        </div>
       )}
 
       {tab==="children"&&(
         <div>
-          <div style={{display:"flex",alignItems:"center",marginBottom:12,gap:10}}>
-            <p style={{flex:1,color:th.textMuted,fontSize:12,lineHeight:1.5}}>
-              Add child items of <strong style={{color:meta.color}}>{form.type}</strong>.
-            </p>
-            <button onClick={()=>{const sd=form.startDate||toISO(BASE_DATE);setAddCF({name:"",type:"Task",description:"",startDate:sd,endDate:addWorkingDays(sd,2),priority:"Normal",status:"To Do",assigneeId:"",dependencies:[],progress:0,milestone:false,children:[]});}}
-              style={{padding:"8px 12px",borderRadius:6,border:"1px solid "+meta.color+"44",background:meta.color+"11",color:meta.color,cursor:"pointer",fontSize:11,fontWeight:700,flexShrink:0,minHeight:36}}>
+          <div style={{display:"flex",alignItems:"center",marginBottom:14,gap:10}}>
+            <p style={{flex:1,color:th.textMuted,fontSize:13}}>Child tasks of this {form.type}.</p>
+            <button onClick={()=>{const sd=form.startDate||today;setAddCF({name:"",type:"Task",description:"",startDate:sd,endDate:addWorkingDays(sd,2),priority:"Normal",status:"To Do",assigneeId:"",dependencies:[],progress:0,milestone:false,children:[]});}}
+              style={{padding:"7px 14px",borderRadius:8,border:`1px solid ${th.accent}`,background:th.accentSoftBg,color:th.accent,cursor:"pointer",fontSize:12,fontWeight:600}}>
               + Add Child
             </button>
           </div>
-          <div>
-            {childCount===0&&!addCF&&(
-              <div style={{textAlign:"center",padding:"28px 0",color:th.textFaint}}>
-                <div style={{fontSize:26,marginBottom:6}}>{meta.icon}</div>
-                <div style={{color:th.textMuted,fontSize:12}}>No children yet</div>
-              </div>
-            )}
-            {(form.children||[]).map((child,ci)=>(
-              <ChildRow key={child.id||ci} child={child} members={members}
-                onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
-            ))}
-            {addCF&&(
-              <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
-                onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={meta.color}/>
-            )}
-          </div>
+          {childCount===0&&!addCF&&(
+            <div style={{textAlign:"center",padding:"32px 0",color:th.textFaint}}>
+              <div style={{fontSize:28,marginBottom:8}}>📋</div>
+              <div style={{fontSize:13}}>No children yet</div>
+            </div>
+          )}
+          {(form.children||[]).map((child,ci)=>(
+            <ChildRow key={child.id||ci} child={child} members={members}
+              onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
+          ))}
+          {addCF&&(
+            <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
+              onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={th.accent}/>
+          )}
         </div>
       )}
-
-      {/* bottom padding so content clears the footer */}
       <div style={{height:8}}/>
     </Modal>
   );
 }
 
 // ─── PROJECT MODAL ────────────────────────────────────────────────────────────
-function AddProjectModal({onSave,onClose}){
+function AddProjectModal({onSave,onClose,existing}){
   const th=useTheme();
   const tIS=mkIS(th);
-  const [form,setForm]=useState({name:"",description:"",color:PROJECT_COLORS[0],icon:PROJECT_ICONS[0]});
+  const [form,setForm]=useState(existing||{name:"",description:"",color:PROJECT_COLORS[0],icon:PROJECT_ICONS[0]});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const isEdit=!!existing?.id;
   const footer=(
-    <div style={{display:"flex",gap:9,justifyContent:"flex-end",padding:"12px 16px 20px",borderTop:`1px solid ${th.borderSub}`,flexShrink:0,background:th.modalBg}}>
-      <button onClick={onClose} style={{padding:"10px 16px",borderRadius:9,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,minHeight:44}}>Cancel</button>
-      <button disabled={!form.name.trim()} onClick={()=>{if(form.name.trim()){onSave({id:"p"+uid(),...form,members:["m1"],tasks:[],groups:["General"],taskTypes:[],typeMeta:{},createdAt:new Date().toISOString()});onClose();}}}
-        style={{padding:"10px 20px",borderRadius:9,border:"none",background:form.name.trim()?th.accent:th.borderSub,color:"#fff",cursor:form.name.trim()?"pointer":"not-allowed",fontSize:13,fontWeight:600,minHeight:44}}>
-        Create Project
+    <div style={{display:"flex",gap:10,justifyContent:"flex-end",padding:"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
+      <button onClick={onClose} style={{padding:"10px 20px",borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,fontWeight:500}}>Cancel</button>
+      <button disabled={!form.name.trim()} onClick={()=>{if(form.name.trim()){
+        const p=isEdit?{...existing,...form}:{id:"p"+uid(),...form,members:["m1"],tasks:[],groups:["General"],taskTypes:[],typeMeta:{},createdAt:new Date().toISOString()};
+        onSave(p);onClose();}}}
+        style={{padding:"10px 24px",borderRadius:8,border:"none",background:form.name.trim()?th.accent:th.borderSub,color:"#fff",cursor:form.name.trim()?"pointer":"not-allowed",fontSize:13,fontWeight:600}}>
+        {isEdit?"Save":"Create Project"}
       </button>
     </div>
   );
   return(
-    <Modal onClose={onClose} width={460} footer={footer}>
-      <ModalHeader title="Create New Project" icon="🚀" onClose={onClose}/>
-      <div style={{display:"flex",flexDirection:"column",gap:14,paddingBottom:8}}>
-        <Field label="Project Name"><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="e.g. Project Atlas" autoFocus/></Field>
-        <Field label="Description"><textarea style={{...tIS,height:64,resize:"none"}} value={form.description} onChange={e=>s("description",e.target.value)} placeholder="What is this project about?"/></Field>
-        <Field label="Icon"><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{PROJECT_ICONS.map(ic=><button key={ic} onClick={()=>s("icon",ic)} style={{width:38,height:38,borderRadius:7,border:`2px solid ${form.icon===ic?th.accent:th.borderSub}`,background:form.icon===ic?th.accent+"22":th.inputBg,fontSize:18,cursor:"pointer"}}>{ic}</button>)}</div></Field>
-        <Field label="Color"><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:30,height:30,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,cursor:"pointer"}}/>)}</div></Field>
+    <Modal onClose={onClose} width={500} footer={footer}>
+      <ModalHeader title={isEdit?"Edit Project":"New Project"} onClose={onClose}/>
+      <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
+        <Field label="Project Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="e.g. Website Redesign" autoFocus/></Field>
+        <Field label="Description"><textarea style={{...tIS,height:72,resize:"none"}} value={form.description} onChange={e=>s("description",e.target.value)} placeholder="What is this project about?"/></Field>
+        <Field label="Icon">
+          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+            {PROJECT_ICONS.map(ic=><button key={ic} onClick={()=>s("icon",ic)} style={{width:40,height:40,borderRadius:8,border:`2px solid ${form.icon===ic?th.accent:th.border}`,background:form.icon===ic?th.accentSoftBg:th.inputBg,fontSize:18,cursor:"pointer",transition:"border-color .15s"}}>{ic}</button>)}
+          </div>
+        </Field>
+        <Field label="Color">
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:28,height:28,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
+          </div>
+        </Field>
       </div>
     </Modal>
   );
@@ -754,33 +928,43 @@ function AddProjectModal({onSave,onClose}){
 // ─── MEMBER MODAL ─────────────────────────────────────────────────────────────
 function MemberModal({member,onSave,onClose}){
   const th=useTheme();
-  const tIS=mkIS(th), tSS=mkSS(th);
+  const tIS=mkIS(th);
   const [form,setForm]=useState(member||{id:"m"+uid(),name:"",email:"",role:"Member",avatar:"",color:PROJECT_COLORS[Math.floor(Math.random()*PROJECT_COLORS.length)]});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   useEffect(()=>{if(!member&&form.name)s("avatar",form.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase());},[form.name]);
   const footer=(
-    <div style={{display:"flex",gap:9,justifyContent:"flex-end",padding:"12px 16px 20px",borderTop:`1px solid ${th.borderSub}`,flexShrink:0,background:th.modalBg}}>
-      <button onClick={onClose} style={{padding:"10px 16px",borderRadius:9,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,minHeight:44}}>Cancel</button>
+    <div style={{display:"flex",gap:10,justifyContent:"flex-end",padding:"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
+      <button onClick={onClose} style={{padding:"10px 20px",borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,fontWeight:500}}>Cancel</button>
       <button type="button" disabled={!form.name.trim()||!form.email.trim()} onClick={()=>{if(form.name.trim()&&form.email.trim()){onSave(form);onClose();}}}
-        style={{padding:"10px 20px",borderRadius:9,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700,minHeight:44}}>
-        {member?"Save":"Add"}
+        style={{padding:"10px 24px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600}}>
+        {member?"Save":"Add Member"}
       </button>
     </div>
   );
   return(
-    <Modal onClose={onClose} width={400} footer={footer}>
-      <ModalHeader title={member?"Edit Member":"Add Member"} icon="👤" onClose={onClose}/>
-      <div style={{display:"flex",flexDirection:"column",gap:13,paddingBottom:8}}>
-        <Field label="Full Name"><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Jane Doe" autoFocus/></Field>
-        <Field label="Email"><input style={tIS} type="email" value={form.email} onChange={e=>s("email",e.target.value)} placeholder="jane@company.com"/></Field>
-        <Field label="Role"><select style={tSS} value={form.role} onChange={e=>s("role",e.target.value)}>{["Admin","Member","Viewer"].map(r=><option key={r}>{r}</option>)}</select></Field>
-        <Field label="Color"><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:30,height:30,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,cursor:"pointer"}}/>)}</div></Field>
+    <Modal onClose={onClose} width={420} footer={footer}>
+      <ModalHeader title={member?"Edit Member":"Add Member"} onClose={onClose}/>
+      <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
+        <Field label="Full Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Jane Doe" autoFocus/></Field>
+        <Field label="Email" required><input style={tIS} type="email" value={form.email} onChange={e=>s("email",e.target.value)} placeholder="jane@company.com"/></Field>
+        <Field label="Role">
+          <div style={{position:"relative"}}>
+            <select style={mkSS(th)} value={form.role} onChange={e=>s("role",e.target.value)}>
+              {["Admin","Member","Viewer"].map(r=><option key={r}>{r}</option>)}
+            </select>
+            <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+          </div>
+        </Field>
+        <Field label="Color">
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:28,height:28,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
+          </div>
+        </Field>
       </div>
     </Modal>
   );
 }
 
-// ─── NAV TOOLTIP HOOK ─────────────────────────────────────────────────────────
 function useNavTooltip(){
   const [tip,setTip]=useState(null);
   const show=(e,label)=>{const r=e.currentTarget.getBoundingClientRect();setTip({label,top:r.top+r.height/2,left:r.right+8});};
@@ -790,104 +974,86 @@ function useNavTooltip(){
 }
 
 // ─── SIDEBAR ─────────────────────────────────────────────────────────────────
-function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePage,onAddProject,navCollapsed,setNavCollapsed,onManageGroups,onManageTypes}){
+// ─── SIDEBAR ─────────────────────────────────────────────────────────────────
+function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,night,setNight,zoom,setZoom}){
   const th=useTheme();
   const {isMobile,isTablet}=useBreakpoint();
-  const {show,hide,Tooltip}=useNavTooltip();
   const isSmall=isMobile||isTablet;
-  const c=isSmall?false:navCollapsed; // collapsed icon-only mode (desktop only)
-  const W=isSmall?Math.min(280,window.innerWidth-48):c?52:SIDEBAR_W;
-  const boxShadow=th.night?"4px 0 24px rgba(0,0,0,.35)":"4px 0 24px rgba(0,0,0,.08)";
+  const W=isSmall?Math.min(260,window.innerWidth-48):240;
+  const closeMobile=()=>{if(isSmall)setNavCollapsed(true);};
 
-  // 4 primary view pages shown directly in sidebar
   const NAV=[
-    {id:"tasks",  icon:"☰",  label:"List"},
-    {id:"split",  icon:"⧉",  label:"Split View"},
-    {id:"gantt",  icon:"📊", label:"Gantt"},
-    {id:"members",icon:"👥", label:"Members"},
+    {id:"dashboard",icon:(
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>),label:"Dashboard"},
+    {id:"projects",icon:(
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+      </svg>),label:"Projects"},
   ];
 
-  const closeMobile=()=>{if(isSmall)setNavCollapsed(true);};
-  const go=(pageId)=>{if(activeProject)setActivePage(pageId);closeMobile();};
-
   const sidebarContent=(
-    <div className="sidebar-wrap" style={{width:W,flex:1,minHeight:"100%",background:th.sidebarGradient||th.sidebarBg,display:"flex",flexDirection:"column",flexShrink:0,overflow:"hidden",borderRadius:isSmall?0:14,boxShadow,transition:"border-color .25s"}}>
-
-      {/* ── Header ── */}
-      <div style={{padding:c?"11px 0":"11px 13px",borderBottom:`1px solid ${th.sidebarBorder}`,display:"flex",alignItems:"center",gap:9,justifyContent:c?"center":"flex-start",flexShrink:0,minHeight:50}}>
-        <div style={{width:27,height:27,borderRadius:7,background:`linear-gradient(135deg,${th.accent},#3b82f6)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,cursor:"pointer",flexShrink:0}}
-          onClick={()=>isSmall?closeMobile():setNavCollapsed(v=>!v)}
-          onMouseEnter={e=>c&&show(e,"FlowGantt")} onMouseLeave={hide}>⚡</div>
-        {!c&&<span style={{fontFamily:"'Plus Jakarta Sans',sans-serif",fontWeight:800,fontSize:14,color:th.sidebarText,letterSpacing:-.3,flex:1}}>FlowGantt</span>}
-        {!c&&<button onClick={()=>isSmall?closeMobile():setNavCollapsed(true)} className="collapse-btn"
-          style={{background:"none",border:"none",color:th.sidebarTextMuted,cursor:"pointer",padding:"2px 5px",borderRadius:5,fontSize:isSmall?16:12,lineHeight:1}}>
-          {isSmall?"✕":"«"}
-        </button>}
-      </div>
-
-      {/* ── Project selector ── */}
-      <div style={{padding:c?"6px 5px":"6px 8px",borderBottom:`1px solid ${th.sidebarBorder}`,flexShrink:0}}>
-        {!c&&<div style={{fontSize:9,fontWeight:700,color:th.sidebarTextMuted,textTransform:"uppercase",letterSpacing:1,marginBottom:4,paddingLeft:2}}>Project</div>}
-        <div style={{display:"flex",flexDirection:"column",gap:1}}>
-          {projects.map(p=>{
-            const isAct=activeProject?.id===p.id;
-            return(
-              <div key={p.id} className={`nav-item${isAct?" active":""}`}
-                style={{display:"flex",alignItems:"center",gap:c?0:8,padding:c?"6px 0":"5px 7px",borderRadius:8,cursor:"pointer",justifyContent:c?"center":"flex-start",position:"relative"}}
-                onClick={()=>{setActiveProject(p);closeMobile();}}
-                onMouseEnter={e=>c&&show(e,p.name)} onMouseLeave={hide}>
-                <span style={{fontSize:15,flexShrink:0}}>{p.icon}</span>
-                {!c&&<span style={{flex:1,fontSize:12,fontWeight:600,color:th.sidebarText,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.name}</span>}
-                {c&&isAct&&<span style={{position:"absolute",right:3,top:"50%",transform:"translateY(-50%)",width:3,height:3,borderRadius:"50%",background:th.accent}}/>}
-              </div>
-            );
-          })}
-          <button onClick={()=>{onAddProject();closeMobile();}} className="btn-ghost"
-            style={{display:"flex",alignItems:"center",gap:c?0:7,padding:c?"5px 0":"4px 7px",borderRadius:7,cursor:"pointer",border:"none",background:"none",justifyContent:c?"center":"flex-start",width:"100%"}}
-            onMouseEnter={e=>c&&show(e,"Add Project")} onMouseLeave={hide}>
-            <span style={{width:18,height:18,borderRadius:5,border:`1.5px dashed ${th.sidebarTextMuted}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,color:th.sidebarTextMuted,flexShrink:0}}>+</span>
-            {!c&&<span style={{fontSize:11,color:th.sidebarTextMuted,fontWeight:500}}>Add Project</span>}
-          </button>
+    <div style={{width:W,height:"100%",background:th.sidebarBg,borderRight:`1px solid ${th.sidebarBorder}`,display:"flex",flexDirection:"column",flexShrink:0,overflow:"hidden"}}>
+      {/* Logo */}
+      <div style={{padding:"18px 20px 14px",borderBottom:`1px solid ${th.sidebarBorder}`,display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
+        <div style={{width:32,height:32,borderRadius:8,background:th.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
         </div>
+        <span style={{fontWeight:700,fontSize:16,color:th.sidebarText,letterSpacing:-.3}}>FlowGantt</span>
+        {isSmall&&<button onClick={closeMobile} style={{marginLeft:"auto",background:"none",border:"none",color:th.textMuted,fontSize:18,cursor:"pointer",padding:"2px 4px",borderRadius:4,lineHeight:1}}>✕</button>}
       </div>
 
-      {/* ── Main nav: 4 view pages ── */}
-      <div style={{flex:1,overflowY:"auto",padding:c?"6px 5px":"6px 8px"}}>
-        {!c&&<div style={{fontSize:9,fontWeight:700,color:th.sidebarTextMuted,textTransform:"uppercase",letterSpacing:1,marginBottom:4,paddingLeft:2}}>Views</div>}
-        {c&&<div style={{height:6}}/>}
+      {/* Nav items */}
+      <div style={{flex:1,padding:"12px 10px",overflowY:"auto"}}>
         {NAV.map(pg=>{
-          const active=activePage===pg.id&&!!activeProject;
+          const active=navPage===pg.id;
           return(
             <div key={pg.id} className={`nav-item${active?" active":""}`}
-              style={{display:"flex",alignItems:"center",gap:c?0:9,padding:c?"7px 0":"7px 9px",borderRadius:10,cursor:"pointer",marginBottom:2,justifyContent:c?"center":"flex-start",position:"relative"}}
-              onClick={()=>go(pg.id)}
-              onMouseEnter={e=>c&&show(e,pg.label)} onMouseLeave={hide}>
-              <span style={{fontSize:15,flexShrink:0}}>{pg.icon}</span>
-              {!c&&<span style={{fontSize:12,fontWeight:active?700:500,color:active?th.navItemActiveText:th.sidebarText,flex:1}}>{pg.label}</span>}
-              {!c&&active&&<span style={{width:6,height:6,borderRadius:"50%",background:th.navItemActiveText,flexShrink:0}}/>}
+              style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:8,cursor:"pointer",marginBottom:2,color:active?th.navItemActiveText:th.sidebarText,fontWeight:active?600:400,fontSize:14}}
+              onClick={()=>{setNavPage(pg.id);closeMobile();}}>
+              <span style={{color:active?th.navItemActiveText:th.sidebarTextMuted,display:"flex",alignItems:"center"}}>{pg.icon}</span>
+              {pg.label}
             </div>
           );
         })}
-
-        {/* Divider + utility actions */}
-        {!c&&activeProject&&(
-          <div style={{marginTop:8,paddingTop:8,borderTop:`1px solid ${th.sidebarBorder}33`}}>
-            <div style={{fontSize:9,fontWeight:700,color:th.sidebarTextMuted,textTransform:"uppercase",letterSpacing:1,marginBottom:4,paddingLeft:2}}>Manage</div>
-            {[{label:"📂 Groups",fn:onManageGroups},{label:"🏷️ Types",fn:onManageTypes}].map(({label,fn})=>(
-              <div key={label} className="nav-item"
-                style={{display:"flex",alignItems:"center",gap:9,padding:"6px 9px",borderRadius:8,cursor:"pointer",marginBottom:1}}
-                onClick={()=>{fn&&fn();closeMobile();}}>
-                <span style={{fontSize:11,color:th.sidebarTextMuted,fontWeight:500}}>{label}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* ── Footer user ── */}
-      <div style={{borderTop:`1px solid ${th.sidebarBorder}`,padding:c?"9px 0":"9px 11px",display:"flex",alignItems:"center",gap:c?0:7,justifyContent:c?"center":"flex-start",flexShrink:0}}>
-        <Avatar name="AC" color={th.accent} size={26} {...(c?{onMouseEnter:e=>show(e,"Alice Chen · Admin"),onMouseLeave:hide}:{})}/>
-        {!c&&<><div style={{flex:1,overflow:"hidden"}}><div style={{color:th.sidebarText,fontSize:11,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>Alice Chen</div><div style={{color:th.sidebarTextMuted,fontSize:9}}>Admin</div></div><span style={{color:th.sidebarTextMuted,fontSize:11,cursor:"pointer"}}>⚙</span></>}
+      {/* Bottom controls */}
+      <div style={{padding:"12px 10px",borderTop:`1px solid ${th.sidebarBorder}`,flexShrink:0,display:"flex",flexDirection:"column",gap:6}}>
+
+        {/* Theme + Zoom row */}
+        <div style={{display:"flex",alignItems:"center",gap:8,padding:"4px 4px 6px"}}>
+          {/* Dark mode toggle */}
+          <div style={{display:"flex",alignItems:"center",gap:7,flex:1}}>
+            <button onClick={()=>setNight&&setNight(n=>!n)}
+              style={{width:36,height:20,borderRadius:10,border:`1px solid ${th.sidebarBorder}`,background:night?th.accent+"55":th.inputBg||"rgba(255,255,255,0.08)",cursor:"pointer",padding:0,position:"relative",transition:"background .2s",flexShrink:0}}>
+              <div style={{position:"absolute",top:2,left:night?16:2,width:14,height:14,borderRadius:"50%",background:night?th.accentLight:"#9ca3af",transition:"left .2s",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8}}>{night?"🌙":"☀️"}</div>
+            </button>
+            <span style={{fontSize:12,color:th.sidebarTextMuted}}>{night?"Dark":"Light"}</span>
+          </div>
+          {/* Zoom controls */}
+          <div style={{display:"flex",alignItems:"center",gap:3}}>
+            <button onClick={()=>setZoom&&setZoom(z=>Math.max(75,z-10))}
+              style={{width:22,height:22,borderRadius:5,border:`1px solid ${th.sidebarBorder}`,background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">−</button>
+            <span style={{minWidth:32,textAlign:"center",color:th.sidebarTextMuted,fontSize:11,fontWeight:600}}>{zoom}%</span>
+            <button onClick={()=>setZoom&&setZoom(z=>Math.min(150,z+10))}
+              style={{width:22,height:22,borderRadius:5,border:`1px solid ${th.sidebarBorder}`,background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">+</button>
+          </div>
+        </div>
+
+        <button onClick={()=>{onAddProject();closeMobile();}}
+          style={{width:"100%",padding:"10px 0",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+          + New Project
+        </button>
+        <button style={{width:"100%",padding:"8px 12px",borderRadius:8,border:"none",background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",gap:8}} className="btn-ghost">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -895,15 +1061,14 @@ function Sidebar({projects,activeProject,setActiveProject,activePage,setActivePa
   if(isSmall){
     return(
       <>
-        {Tooltip}
         {!navCollapsed&&<div className="mobile-drawer-overlay" onClick={closeMobile}/>}
-        <div className="mobile-drawer" style={{transform:navCollapsed?"translateX(-100%)":"translateX(0)",width:W}}>
+        <div style={{position:"fixed",left:0,top:0,bottom:0,zIndex:2001,transform:navCollapsed?"translateX(-100%)":"translateX(0)",transition:"transform .25s cubic-bezier(.4,0,.2,1)",width:W}}>
           {sidebarContent}
         </div>
       </>
     );
   }
-  return <div style={{display:"flex",alignSelf:"stretch",flexShrink:0}}>{Tooltip}{sidebarContent}</div>;
+  return <div style={{display:"flex",alignSelf:"stretch",flexShrink:0}}>{sidebarContent}</div>;
 }
 
 // ─── MANAGE GROUPS MODAL ─────────────────────────────────────────────────────
@@ -1178,56 +1343,84 @@ function TaskListView({project,members,onUpdateProject}){
     const m=memberMap[t.assigneeId];
     const hasKids=(t.children||[]).length>0;
     const isExp=expanded[t.id];
-    const pl=14+depth*18;
+    const pl=20+depth*20;
     const doneSubs=(t.children||[]).filter(c=>c.status==="Done").length;
+    const isDone=t.status==="Done";
+
+    // Status badge styles matching screenshot
+    const statusStyle={
+      "To Do":     {bg:"transparent",color:"#9ca3af",border:"none"},
+      "In Progress":{bg:"#dbeafe",   color:"#1d4ed8",border:"none"},
+      "In Review": {bg:"#fef9c3",    color:"#b45309",border:"none"},
+      "Done":      {bg:"#dcfce7",    color:"#15803d",border:"none"},
+      "Blocked":   {bg:"#fee2e2",    color:"#dc2626",border:"none"},
+    };
+    const ss=statusStyle[t.status]||statusStyle["To Do"];
+
     return(
       <div key={t.id}>
         <div className="row-hover"
-          style={{display:"grid",gridTemplateColumns:isMobile?mobileCOL:COL,padding:`0 14px 0 ${pl}px`,minHeight:36,alignItems:"center",
-            borderBottom:`1px solid ${th.border}22`,gap:7,
-            background:depth===0?th.rowBg0:depth===1?th.rowBg1:th.rowBg2}}>
-          {isMobile?(
-            <>
-              <div style={{display:"flex",alignItems:"center",gap:5,overflow:"hidden",cursor:"pointer"}} onClick={()=>setModal({mode:"edit",task:t})}>
-                {hasKids?<span onClick={e=>{e.stopPropagation();toggleExpand(t.id);}} style={{color:meta.color,fontSize:9,cursor:"pointer",userSelect:"none",flexShrink:0}}>{isExp?"▾":"▸"}</span>:<span style={{width:9}}/>}
-                <span style={{fontSize:11,flexShrink:0}}>{meta.icon}</span>
-                <span style={{fontSize:12,color:depth===0?th.textPrimary:th.textSub,fontWeight:depth===0?600:400,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
-              </div>
-              <div><Badge label={t.status} color={COLORS_S[t.status]} bg={!th.night?STATUS_BG[t.status]:undefined}/></div>
-              <button onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})} className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:12,padding:"2px",borderRadius:3,lineHeight:1}}>+</button>
-            </>
-          ):(
-            <>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:2}}>
-                {hasKids?<span onClick={()=>toggleExpand(t.id)} style={{color:meta.color,fontSize:9,cursor:"pointer",userSelect:"none",flexShrink:0}}>{isExp?"▾":"▸"}</span>:<span style={{width:10}}/>}
-                <span style={{fontSize:11,flexShrink:0}}>{meta.icon}</span>
-              </div>
-              <div style={{display:"flex",alignItems:"center",gap:6,overflow:"hidden",cursor:"pointer"}} onClick={()=>setModal({mode:"edit",task:t})}>
-                <span style={{fontSize:12,color:depth===0?th.textPrimary:th.textSub,fontWeight:depth===0?600:400,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
-                {depth===0&&<TypePill type={t.type} typeMeta={typeMeta}/>}
-                {hasKids&&<span style={{color:th.textFaint,fontSize:9,background:th.border,padding:"1px 5px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>{doneSubs}/{(t.children||[]).length}</span>}
-              </div>
-              <div><Badge label={t.status} color={COLORS_S[t.status]} bg={!th.night?STATUS_BG[t.status]:undefined}/></div>
-              <div><Badge label={t.priority} color={COLORS_P[t.priority]}/></div>
-              <div>{m?<div style={{display:"flex",alignItems:"center",gap:5}}><Avatar name={m.avatar} color={m.color} size={18}/><span style={{color:th.textSub,fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:58}}>{m.name.split(" ")[0]}</span></div>:<span style={{color:th.textFaint,fontSize:10}}>—</span>}</div>
-              <div>
-                <div style={{height:3,borderRadius:2,background:th.border,overflow:"hidden",width:60}}>
-                  <div style={{width:`${t.progress}%`,height:"100%",background:meta.color,borderRadius:2}}/>
-                </div>
-                <span style={{color:th.textMuted,fontSize:9}}>{t.progress}%</span>
-              </div>
-              <button title={`Add child to ${t.name}`} onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})} className="btn-ghost"
-                style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:12,padding:"2px",borderRadius:3,lineHeight:1}}>+</button>
-            </>
+          style={{display:"flex",alignItems:"center",padding:`0 20px 0 ${pl}px`,minHeight:42,
+            borderBottom:`1px solid ${th.border}18`,gap:0,
+            background:"transparent",cursor:"pointer"}}
+          onClick={()=>setModal({mode:"edit",task:t})}>
+
+          {/* Expand toggle */}
+          <div style={{width:20,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}} onClick={hasKids?e=>{e.stopPropagation();toggleExpand(t.id);}:undefined}>
+            {hasKids
+              ?<span style={{color:th.textFaint,fontSize:10,cursor:"pointer",userSelect:"none"}}>{isExp?"∨":"›"}</span>
+              :<span/>
+            }
+          </div>
+
+          {/* Dot */}
+          <div style={{width:10,height:10,borderRadius:"50%",background:meta.color,flexShrink:0,marginRight:10}}/>
+
+          {/* Name */}
+          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:8}}>
+            <span style={{
+              fontSize:13,
+              color: depth===0 ? th.textPrimary : th.textSub,
+              fontWeight: depth===0 ? 600 : 400,
+              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+              textDecoration: isDone ? "line-through" : "none",
+            }}>{t.name}</span>
+            {hasKids&&<span style={{color:th.textFaint,fontSize:10,background:th.border,padding:"1px 5px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>{doneSubs}/{(t.children||[]).length}</span>}
+          </div>
+
+          {/* Assignee email */}
+          {!isMobile&&(
+            <div style={{width:160,flexShrink:0,textAlign:"right",paddingRight:16}}>
+              <span style={{color:th.textMuted,fontSize:12}}>{m?m.email:"—"}</span>
+            </div>
           )}
+
+          {/* Status badge */}
+          <div style={{width:100,flexShrink:0,display:"flex",justifyContent:"flex-end"}}>
+            <span style={{
+              display:"inline-flex",alignItems:"center",
+              padding:"3px 10px",borderRadius:20,
+              fontSize:11,fontWeight:500,
+              background:ss.bg,color:ss.color,
+              whiteSpace:"nowrap",
+              border:ss.bg==="transparent"?"none":undefined,
+            }}>{t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="In Review"?"in review":t.status==="Done"?"done":"blocked"}</span>
+          </div>
+
+          {/* Add child */}
+          <button title={`Add child`} onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}} className="btn-ghost"
+            style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:14,padding:"2px 6px",borderRadius:4,lineHeight:1,marginLeft:6,flexShrink:0}}>+</button>
         </div>
+
+        {/* Children connector line */}
         {isExp&&hasKids&&(
-          <div className="slide-in">
+          <div className="slide-in" style={{position:"relative"}}>
+            <div style={{position:"absolute",left:pl+24,top:0,bottom:0,width:1,background:th.border,pointerEvents:"none"}}/>
             {renderRows(t.children||[],depth+1)}
-            <div className="btn-ghost row-hover"
-              style={{padding:`5px 14px 5px ${pl+18}px`,cursor:"pointer",display:"flex",alignItems:"center",gap:5,borderBottom:`1px solid ${th.border}18`}}
+            <div className="btn-ghost"
+              style={{padding:`5px 20px 5px ${pl+30}px`,cursor:"pointer",display:"flex",alignItems:"center",gap:5,borderBottom:`1px solid ${th.border}10`}}
               onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})}>
-              <span style={{color:th.textFaint,fontSize:10}}>+ Add child to <em style={{fontStyle:"normal",color:meta.color}}>{t.name}</em></span>
+              <span style={{color:th.textFaint,fontSize:11}}>+ Add child to <em style={{fontStyle:"normal",color:meta.color}}>{t.name}</em></span>
             </div>
           </div>
         )}
@@ -1250,71 +1443,77 @@ function TaskListView({project,members,onUpdateProject}){
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Search + Add row ── */}
-      <div style={{height:44,padding:"0 12px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:6,flexShrink:0,background:th.barBg}}>
-        <div style={{position:"relative",flex:1,maxWidth:isMobile?"none":200}}>
-          <span style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11,pointerEvents:"none"}}>🔍</span>
+      <div style={{height:52,padding:"0 16px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg}}>
+        <div style={{position:"relative",flex:1,maxWidth:isMobile?"none":240}}>
+          <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:13,pointerEvents:"none"}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks…"
-            style={{...tIS,paddingLeft:26,height:30,fontSize:13,width:"100%"}}/>
+            style={{...tIS,paddingLeft:30,height:34,fontSize:13,width:"100%",borderRadius:8}}/>
         </div>
         {anyFilter&&(
-          <button onClick={clearFilters} style={{height:30,padding:"0 10px",borderRadius:6,border:`1px solid ${th.accent}`,background:th.accent+"22",color:th.accentLight,cursor:"pointer",fontSize:10,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>✕ Clear</button>
+          <button onClick={clearFilters} style={{height:34,padding:"0 12px",borderRadius:8,border:`1px solid ${th.accent}`,background:th.accent+"22",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>✕ Clear</button>
         )}
         {!isMobile&&(
           <>
             <button onClick={()=>{const ids=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);setExpanded(Object.fromEntries(ids.map(id=>[id,true])));}} className="btn-ghost"
-              style={{padding:"3px 9px",height:30,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>↕ Expand</button>
+              style={{padding:"0 12px",height:34,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12,fontWeight:500,whiteSpace:"nowrap"}}>↕ Expand All</button>
             <button onClick={()=>setExpanded({})} className="btn-ghost"
-              style={{padding:"3px 9px",height:30,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>↕ Collapse</button>
+              style={{padding:"0 12px",height:34,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12,fontWeight:500,whiteSpace:"nowrap"}}>↕ Collapse</button>
           </>
         )}
-        <button onClick={()=>setModal({mode:"new"})}
-          style={{padding:"3px 14px",height:30,borderRadius:6,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap",flexShrink:0}}>
-          + Task
-        </button>
       </div>
 
-      {/* ── Filter chips — always visible, scrollable row on mobile ── */}
-      <div style={{height:38,padding:"0 12px",borderBottom:`1px solid ${th.border}`,background:th.barBg,display:"flex",alignItems:"center",gap:5,flexShrink:0,overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
+      {/* ── Filter chips — scrollable row ── */}
+      <div style={{height:40,padding:"0 16px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:6,flexShrink:0,overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
         {filterDefs.map(({label,value,set,opts})=>{
           const active=value!=="All";
           return(
             <div key={label} style={{position:"relative",flexShrink:0}}>
               <select value={value} onChange={e=>set(e.target.value)}
                 style={{appearance:"none",WebkitAppearance:"none",
-                  height:26,padding:"0 20px 0 8px",
-                  borderRadius:5,
+                  height:28,padding:"0 22px 0 10px",
+                  borderRadius:20,
                   border:`1px solid ${active?th.accent:th.border}`,
-                  background:active?th.accent+"22":th.inputBg,
-                  color:active?th.accentLight:th.textMuted,
-                  fontSize:10,fontWeight:600,cursor:"pointer",outline:"none",
-                  minWidth:75}}>
+                  background:active?th.accent+"15":th.inputBg,
+                  color:active?th.accent:th.textMuted,
+                  fontSize:11,fontWeight:active?600:500,cursor:"pointer",outline:"none",
+                  minWidth:80}}>
                 <option value="All">{label}</option>
                 {opts.map(o=>typeof o==="string"?<option key={o} value={o}>{o}</option>:<option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
-              <span style={{position:"absolute",right:5,top:"50%",transform:"translateY(-50%)",fontSize:7,color:active?th.accentLight:th.textFaint,pointerEvents:"none"}}>▼</span>
+              <span style={{position:"absolute",right:7,top:"50%",transform:"translateY(-50%)",fontSize:7,color:active?th.accent:th.textFaint,pointerEvents:"none"}}>▼</span>
             </div>
           );
         })}
       </div>
 
       {/* ── Column headers ── */}
-      <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr 80px 28px":COL,padding:"0 14px",height:30,alignItems:"center",borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:7}}>
-        {(isMobile?["Name","Status",""]:[" ","Name","Status","Priority","Assignee","Progress",""]).map((h,i)=>(
-          <span key={i} style={{color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>{h}</span>
-        ))}
+      <div style={{display:"flex",alignItems:"center",padding:"0 20px",height:32,borderBottom:`1px solid ${th.border}`,background:th.cardBg,flexShrink:0,gap:0}}>
+        <div style={{width:30,flexShrink:0}}/>
+        <div style={{flex:1}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
+        </div>
+        {!isMobile&&<div style={{width:160,flexShrink:0,textAlign:"right",paddingRight:16}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
+        </div>}
+        <div style={{width:100,flexShrink:0,textAlign:"right"}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Status</span>
+        </div>
+        <div style={{width:34,flexShrink:0}}/>
       </div>
 
-      <div style={{flex:1,overflowY:"auto",background:th.cardBg}}>
+      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",background:th.cardBg}}>
         {orderedGroups.map(grp=>{
           const tasks=grouped[grp]||[];
           return(
           <div key={grp}>
-            <div style={{display:"flex",alignItems:"center",gap:7,padding:"6px 14px",background:th.groupBg,cursor:"pointer",borderBottom:`1px solid ${th.border}18`,userSelect:"none"}}
+            <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 20px",background:th.cardBg,cursor:"pointer",borderBottom:`1px solid ${th.border}18`,userSelect:"none"}}
               onClick={()=>setCollapsed(c=>({...c,[grp]:!c[grp]}))}>
-              <span style={{color:th.textFaint,fontSize:8,width:12}}>{collapsed[grp]?"▶":"▼"}</span>
-              <span style={{fontWeight:700,fontSize:10,color:th.textSub,fontFamily:"'Plus Jakarta Sans',sans-serif",textTransform:"uppercase",letterSpacing:.9}}>{grp}</span>
-              <span style={{color:th.textFaint,fontSize:9,marginLeft:2}}>({tasks.length})</span>
-              <div style={{flex:1,height:1,background:th.border,marginLeft:5}}/>
+              <span style={{color:th.textFaint,fontSize:10,width:12,transition:"transform .15s",display:"inline-block",transform:collapsed[grp]?"rotate(-90deg)":"rotate(0deg)"}}>{collapsed[grp]?"▼":"▼"}</span>
+              <span style={{fontWeight:700,fontSize:12,color:th.textSub,textTransform:"uppercase",letterSpacing:.9}}>{grp}</span>
+              <span style={{color:th.textFaint,fontSize:11,marginLeft:2}}>({tasks.length})</span>
+              <div style={{flex:1,height:1,background:th.border,marginLeft:8}}/>
             </div>
             {!collapsed[grp]&&renderRows(tasks)}
             {!collapsed[grp]&&(
@@ -1397,7 +1596,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const th=useTheme();
   const [zoom,setZoom]=useState("Week");
   const [dragging,setDragging]=useState(null);
-  const [tooltip,setTooltip]=useState(null);
   // collapsed = set of ids that ARE collapsed (children hidden). Default = all open.
   const [collapsedInternal,setCollapsedInternal]=useState(new Set());
   const [grpCollapsedInternal,setGrpCollapsedInternal]=useState({});
@@ -1602,14 +1800,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Toolbar ── */}
-      <div style={{minHeight:44,padding:"0 12px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",gap:4,flexShrink:0,background:th.barBg,flexWrap:isSmall?"wrap":"nowrap"}}>
+      <div style={{minHeight:52,padding:"0 16px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:6,flexShrink:0,background:th.cardBg,flexWrap:isSmall?"wrap":"nowrap"}}>
 
         {/* ── Group 1: Panel toggle + Assignee — hide on mobile (SplitView uses tabs instead) ── */}
         {onToggleTaskPanel&&!isMobile&&(<>
-          <button onClick={onToggleTaskPanel} title={taskPanelVisible?"Hide task list":"Show task list"} className="btn-ghost"
-            style={{padding:"4px 10px",borderRadius:6,border:`1px solid ${taskPanelVisible?th.accent:th.border}`,background:taskPanelVisible?th.accent+"22":"none",color:taskPanelVisible?th.accentLight:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:600,display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap"}}>
-            ☰ List{taskPanelVisible?" ✓":""}
-          </button>
           <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th}/>
           <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
         </>)}
@@ -1617,10 +1811,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         {/* ── Group 2: Zoom ── */}
         {!compact&&(<>
           {!isMobile&&<span style={{color:th.textMuted,fontSize:10,fontWeight:600,flexShrink:0}}>Zoom</span>}
-          <div style={{display:"flex",gap:2}}>
+          <div style={{display:"flex",gap:2,background:th.panelBg,borderRadius:20,padding:"3px"}}>
             {["Day","Week","Month"].map(z=>(
               <button key={z} onClick={()=>setZoom(z)} className="chip"
-                style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${zoom===z?th.accent:th.border}`,background:zoom===z?th.accent+"22":"none",color:zoom===z?th.accentLight:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:600,whiteSpace:"nowrap"}}>{z}</button>
+                style={{padding:"4px 12px",borderRadius:16,border:"none",background:zoom===z?(th.night?th.accent+"33":"#fff"):("transparent"),color:zoom===z?th.accent:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:zoom===z?600:500,whiteSpace:"nowrap",boxShadow:zoom===z&&!th.night?"0 1px 3px rgba(0,0,0,.1)":"none",transition:"all .12s"}}>{z}</button>
             ))}
           </div>
           {!isMobile&&<div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>}
@@ -1648,7 +1842,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                 style={{width:32,height:32,borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:15,display:"flex",alignItems:"center",justifyContent:"center"}}>⋯</button>
               {toolbarOpen&&(
                 <div style={{position:"absolute",right:0,top:"100%",marginTop:4,zIndex:50,background:th.modalBg,border:`1px solid ${th.borderSub}`,borderRadius:10,boxShadow:"0 8px 24px rgba(0,0,0,.3)",padding:6,minWidth:160}} onClick={()=>setToolbarOpen(false)}>
-                  {onToggleTaskPanel&&<button onClick={onToggleTaskPanel} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>☰ {taskPanelVisible?"Hide":"Show"} List</button>}
+                  
                   <button onClick={()=>setCollapsed(new Set())} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>↕ Expand All</button>
                   <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>↕ Collapse All</button>
                   {onManageGroups&&<button onClick={onManageGroups} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>📂 Groups</button>}
@@ -1657,10 +1851,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
               )}
             </div>
           )}
-          <button onClick={()=>setModal({mode:"new"})}
-            style={{padding:"5px 14px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,whiteSpace:"nowrap"}}>
-            + Task
-          </button>
         </div>
       </div>
 
@@ -1669,8 +1859,8 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
 
         {/* ── LEFT: frozen label column (hidden in split view) ── */}
         {!hideLabelColumn&&(
-        <div style={{width:LABEL_W,flexShrink:0,display:"flex",flexDirection:"column",borderRight:`1px solid ${th.border}`,background:th.labelBg,borderRadius:"0 0 0 14px",overflow:"hidden"}}>
-          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.labelHeaderBg,display:"flex",alignItems:"center",padding:"0 10px"}}>
+        <div style={{width:LABEL_W,flexShrink:0,display:"flex",flexDirection:"column",borderRight:`1px solid ${th.border}`,background:th.cardBg,borderRadius:"0 0 0 14px",overflow:"hidden"}}>
+          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",padding:"0 10px"}}>
             <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Task Name</span>
           </div>
           <div ref={labelRef} style={{flex:1,overflowY:"scroll",overflowX:"hidden"}}
@@ -1682,7 +1872,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   return(
                     <div key={row.key}
                       style={{height:rh,display:"flex",alignItems:"center",padding:"0 10px",gap:6,
-                        background:th.groupBg,borderBottom:`1px solid ${th.border}33`,cursor:"pointer",userSelect:"none"}}
+                        background:th.cardBg,borderBottom:`1px solid ${th.border}33`,cursor:"pointer",userSelect:"none"}}
                       onClick={()=>setGrpCollapsed(c=>({...c,[row.key]:!c[row.key]}))}>
                       <span style={{color:th.textFaint,fontSize:8}}>{grpCollapsed[row.key]?"▶":"▼"}</span>
                       <span style={{color:th.textSub,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{row.label}</span>
@@ -1725,7 +1915,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         {/* ── RIGHT: scrollable timeline (header frozen outside scroll, body scrolls) ── */}
         <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           {/* ── Frozen date header — outside the scroll container so it never moves ── */}
-          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.labelHeaderBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
+          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
             <div data-header-inner="1" ref={headerMirrorRef} style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}>
               <div style={{display:"flex",alignItems:"center",height:"100%",minWidth:timelineW,flexShrink:0}}>
                 {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
@@ -1765,13 +1955,13 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           </div>{/* end frozen header */}
 
           {/* ── Scrollable body ── */}
-          <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0}}
+          <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0,WebkitOverflowScrolling:"touch",maxHeight:"100%"}}
             onScroll={e=>{
               if(headerMirrorRef.current)headerMirrorRef.current.scrollLeft=e.currentTarget.scrollLeft;
               if(hideLabelColumn)syncScroll(scrollRef,taskPanelScrollRef)(e);
               else syncScroll(scrollRef,labelRef)(e);
             }}>
-            <div style={{width:timelineW,minWidth:"100%",border:`1px solid ${th.border}`,borderRadius:"0 14px 14px 0",overflow:"hidden",background:th.labelHeaderBg}}>
+            <div style={{width:timelineW,minWidth:"100%",overflow:"hidden",background:th.cardBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0,touchAction:dragging?"none":"auto"}}>
                 {/* Vertical grid lines — rendered above row backgrounds (zIndex 4) */}
                 {Array.from({length:totalBlocks+1},(_,i)=>(
@@ -1802,7 +1992,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   if(row.type==="group"){
                     return(
                       <div key={row.key} style={{position:"absolute",top:y,left:0,right:0,height:rh,
-                        background:th.groupBg,borderBottom:`1px solid ${th.border}22`,zIndex:3}}>
+                        background:th.cardBg,borderBottom:`1px solid ${th.border}22`,zIndex:3}}>
                         <div style={{position:"absolute",top:rh/2-0.5,left:0,right:0,height:1,background:th.border}}/>
                       </div>
                     );
@@ -1831,8 +2021,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                             boxShadow:`0 0 8px ${meta.color}77`,zIndex:4,opacity:alpha,userSelect:"none",touchAction:"none"}}
                           onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                          onMouseEnter={e=>setTooltip({x:e.clientX,y:e.clientY,task:tData})}
-                          onMouseLeave={()=>setTooltip(null)}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}/>
                       ):(
                         <div className="task-bar"
@@ -1850,8 +2038,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                           }}
                           onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                          onMouseEnter={e=>setTooltip({x:e.clientX,y:e.clientY,task:tData})}
-                          onMouseLeave={()=>setTooltip(null)}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}>
                           {/* ── Left resize handle — wider on touch ── */}
                           <div style={{position:"absolute",left:0,top:0,width:isMobile?16:6,height:"100%",
@@ -1886,32 +2072,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         </div>
       </div>
       </div>
-
-      {tooltip&&(
-        <div style={{position:"fixed",
-          left:Math.min(tooltip.x+14, window.innerWidth-200),
-          top:Math.max(8, Math.min(tooltip.y-10, window.innerHeight-140)),
-          zIndex:999,
-          background:th.modalBg,border:`1px solid ${th.borderSub}`,borderRadius:9,
-          padding:"9px 13px",boxShadow:"0 8px 30px rgba(0,0,0,.4)",pointerEvents:"none",minWidth:180,maxWidth:240}}>
-          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}>
-            <TypePill type={tooltip.task.type||"Task"} typeMeta={typeMeta}/>
-            <span style={{fontWeight:700,color:th.textPrimary,fontSize:12}}>{tooltip.task.name}</span>
-          </div>
-          <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:5}}>
-            <Badge label={tooltip.task.priority} color={COLORS_P[tooltip.task.priority]}/>
-            <Badge label={tooltip.task.status} color={COLORS_S[tooltip.task.status]} bg={!th.night?STATUS_BG[tooltip.task.status]:undefined}/>
-          </div>
-          <div style={{color:th.textMuted,fontSize:10}}>
-            {tooltip.task.startDate} – {tooltip.task.endDate} · {tooltip.task.duration} working days · {tooltip.task.progress}%
-          </div>
-          {(tooltip.task.children||[]).length>0&&(
-            <div style={{color:th.textMuted,fontSize:10,marginTop:3}}>
-              {(tooltip.task.children||[]).length} child item{(tooltip.task.children||[]).length>1?"s":""}
-            </div>
-          )}
-        </div>
-      )}
 
       {!setModalProp&&modal&&(
         <TaskModal
@@ -2019,7 +2179,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-      <div style={{height:44,padding:"0 10px",borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",flexShrink:0,background:th.barBg}}>
+      <div style={{height:44,padding:"0 10px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",flexShrink:0,background:th.cardBg}}>
         <div style={{position:"relative",flex:1}}>
           <span style={{position:"absolute",left:7,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11,pointerEvents:"none"}}>🔍</span>
           <input value={search} onChange={e=>onSearchChange?.(e.target.value)} placeholder="Search tasks…"
@@ -2027,7 +2187,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
         </div>
       </div>
 
-      <div style={{display:"flex",alignItems:"center",padding:"0 10px",height:HEADER_H,borderBottom:`1px solid ${th.border}`,background:th.panelBg,flexShrink:0,gap:6}}>
+      <div style={{display:"flex",alignItems:"center",padding:"0 10px",height:HEADER_H,borderBottom:`1px solid ${th.border}`,background:th.cardBg,flexShrink:0,gap:6}}>
         <span style={{flex:1,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
         <span style={{width:7,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>S</span>
         <span style={{width:22,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>P</span>
@@ -2051,7 +2211,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
               return(
                 <div key={row.key}
                   style={{height:rh,display:"flex",alignItems:"center",padding:"0 10px",gap:6,
-                    background:th.groupBg,borderBottom:`1px solid ${th.border}33`,cursor:"pointer",userSelect:"none"}}
+                    background:th.cardBg,borderBottom:`1px solid ${th.border}33`,cursor:"pointer",userSelect:"none"}}
                   onClick={()=>setGrpCollapsed(c=>({...c,[row.key]:!c[row.key]}))}>
                   <span style={{color:th.textFaint,fontSize:8}}>{grpCollapsed[row.key]?"▶":"▼"}</span>
                   <span style={{color:th.textSub,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{row.label}</span>
@@ -2170,7 +2330,7 @@ function SplitView({project,members,onUpdateProject}){
   }
 
   return(
-    <div ref={containerRef} style={{display:"flex",height:"100%",overflow:"hidden",userSelect:dragging?"none":"auto"}}>
+    <div ref={containerRef} style={{display:"flex",height:"100%",minHeight:0,overflow:"hidden",WebkitOverflowScrolling:"touch",userSelect:dragging?"none":"auto"}}>
       {/* ── Left: task panel ── */}
       {taskPanelVisible&&(
       <>
@@ -2256,17 +2416,17 @@ function MembersView({project,members,setMembers,onUpdateProject}){
   // ── Member list panel ──
   const MemberList=(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isMobile?"0":"0 0 0 14px"}}>
-      <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.barBg,flexShrink:0}}>
+      <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0}}>
         <span style={{color:th.textPrimary,fontSize:13,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>Members ({projectMembers.length})</span>
         <button onClick={()=>{setEditMember(null);setShowModal(true);}} style={{padding:"5px 11px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Add</button>
       </div>
-      <div style={{flex:1,overflowY:"auto",padding:"7px",background:th.cardBg}}>
+      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"7px",background:th.cardBg}}>
         {projectMembers.map(m=>{
           const cnt=allItems.filter(x=>x.assigneeId===m.id).length;
           const isSel=sel?.id===m.id;
           return(
             <div key={m.id} onClick={()=>setSel(isSel?null:m)}
-              style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",borderRadius:8,marginBottom:3,cursor:"pointer",background:isSel?(th.rowSelectedBg||th.accent+"22"):"transparent",border:`1px solid ${isSel?(th.rowSelectedBorder||th.accent+"33"):"transparent"}`}} className={isSel?"":"row-hover"}>
+              style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",borderRadius:8,marginBottom:3,cursor:"pointer",background:isSel?(th.accent+"0f"):"transparent",border:`1px solid ${isSel?(th.accent+"25"):"transparent"}`}} className={isSel?"":"row-hover"}>
               <Avatar name={m.avatar} color={m.color} size={34}/>
               <div style={{flex:1,overflow:"hidden"}}>
                 <div style={{color:th.textPrimary,fontSize:12,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.name}</div>
@@ -2288,7 +2448,7 @@ function MembersView({project,members,setMembers,onUpdateProject}){
     <div style={{flex:1,overflow:"hidden",display:"flex",flexDirection:"column",background:th.cardBg}}>
       {sel?(
         <>
-          <div style={{padding:"12px 14px",borderBottom:`1px solid ${th.border}`,background:th.barBg,display:"flex",alignItems:"center",gap:10,flexShrink:0,flexWrap:"wrap"}}>
+          <div style={{padding:"12px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:10,flexShrink:0,flexWrap:"wrap"}}>
             {isMobile&&(
               <button onClick={()=>setSel(null)} className="btn-ghost"
                 style={{background:"none",border:`1px solid ${th.border}`,borderRadius:6,color:th.textMuted,cursor:"pointer",fontSize:12,padding:"4px 8px",flexShrink:0}}>← Back</button>
@@ -2303,14 +2463,14 @@ function MembersView({project,members,setMembers,onUpdateProject}){
           </div>
           <div style={{display:"flex",borderBottom:`1px solid ${th.border}`,flexShrink:0}}>
             {[["Total",memberItems.length,th.accent],["Done",memberItems.filter(t=>t.status==="Done").length,"#22c55e"],["Active",memberItems.filter(t=>t.status==="In Progress").length,"#3b82f6"],["Blocked",memberItems.filter(t=>t.status==="Blocked").length,"#ef4444"]].map(([l,v,c])=>(
-              <div key={l} style={{flex:1,padding:isMobile?"8px 6px":"12px 16px",borderRight:`1px solid ${th.border}`,background:th.memberStatBg,textAlign:isMobile?"center":"left"}}>
+              <div key={l} style={{flex:1,padding:isMobile?"8px 6px":"12px 16px",borderRight:`1px solid ${th.border}`,background:th.cardBg,textAlign:isMobile?"center":"left"}}>
                 <div style={{color:c,fontSize:isMobile?16:20,fontWeight:800,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{v}</div>
                 <div style={{color:th.textMuted,fontSize:9,marginTop:1}}>{l}</div>
               </div>
             ))}
           </div>
           <div style={{flex:1,overflowY:"auto"}}>
-            <div style={{padding:"8px 14px",color:th.textMuted,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,borderBottom:`1px solid ${th.border}`,background:th.memberStatBg}}>Assigned Work Items</div>
+            <div style={{padding:"8px 14px",color:th.textMuted,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,borderBottom:`1px solid ${th.border}`,background:th.cardBg}}>Assigned Work Items</div>
             {memberItems.length===0
               ?<div style={{padding:36,textAlign:"center",color:th.textFaint,fontSize:12}}>No items assigned</div>
               :memberItems.map((t,i)=>{
@@ -2367,60 +2527,803 @@ function MembersView({project,members,setMembers,onUpdateProject}){
   );
 }
 
-// ─── EMPTY STATE ──────────────────────────────────────────────────────────────
-function EmptyState({onAddProject}){
+// ─── PROJECT CARD (shared between Dashboard and Projects list) ─────────────
+function ProjectCard({project,members,onClick}){
   const th=useTheme();
+  const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
+  const done=allTasks.filter(t=>t.status==="Done").length;
+  const total=allTasks.length;
+  const pct=total?Math.round((done/total)*100):0;
+  const memberCount=(project.members||[]).length;
+  const validDate=(s)=>s&&typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s));
+  const dates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
+  const dueDate=dates[dates.length-1];
+  const fmtDate=(s)=>{if(!s)return"—";const d=new Date(s);return isNaN(d)?"—":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+  const statusColors={Active:"#22c55e",Planning:"#f59e0b",Completed:"#3b82f6",Paused:"#9ca3af"};
+  const projStatus=project.status||"Active";
   return(
-    <div className="fade-in" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flex:1,gap:18,padding:40,background:th.cardBg}}>
-      <div style={{width:68,height:68,borderRadius:16,background:`linear-gradient(135deg,${th.accent}22,#3b82f622)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:30,border:`1px solid ${th.accent}33`}}>⚡</div>
-      <div style={{textAlign:"center"}}>
-        <div style={{color:th.textPrimary,fontSize:20,fontWeight:800,fontFamily:"'Plus Jakarta Sans',sans-serif",marginBottom:7}}>Welcome to FlowGantt</div>
-        <div style={{color:th.textMuted,fontSize:13,maxWidth:320,lineHeight:1.65}}>Create your first project to start managing tasks with unlimited nesting — any type, any depth.</div>
+    <div className="proj-card" onClick={onClick}
+      style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",cursor:"pointer",transition:"all .18s",display:"flex",flexDirection:"column",gap:10}}>
+      {/* Header */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
+        <div style={{display:"flex",alignItems:"center",gap:7,flex:1,minWidth:0}}>
+          <span style={{width:9,height:9,borderRadius:"50%",background:project.color||th.accent,flexShrink:0,display:"inline-block"}}/>
+          <span style={{fontWeight:600,fontSize:13,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{project.name}</span>
+        </div>
+        <span style={{background:statusColors[projStatus]+"18",color:statusColors[projStatus],fontSize:10,fontWeight:500,padding:"2px 8px",borderRadius:20,flexShrink:0,whiteSpace:"nowrap"}}>
+          {projStatus}
+        </span>
       </div>
-      <button onClick={onAddProject} style={{padding:"11px 26px",borderRadius:9,border:"none",background:`linear-gradient(135deg,${th.accent},#6366f1)`,color:"#fff",cursor:"pointer",fontSize:14,fontWeight:700,boxShadow:`0 4px 18px ${th.accent}44`}}>
-        + Create First Project
-      </button>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginTop:4,maxWidth:440}}>
-        {[["☰","List View","Infinitely nested tasks — any type"],["⧉","Split View","List + Gantt timeline side by side"],["👥","Members","Assign & track work across all levels"]].map(([ic,t,d])=>(
-          <div key={t} style={{padding:"12px 14px",borderRadius:9,border:`1px solid ${th.border}`,background:th.barBg,textAlign:"center"}}>
-            <div style={{fontSize:18,marginBottom:4}}>{ic}</div>
-            <div style={{color:th.textSub,fontSize:11,fontWeight:600,marginBottom:3}}>{t}</div>
-            <div style={{color:th.textFaint,fontSize:10,lineHeight:1.5}}>{d}</div>
-          </div>
-        ))}
+      {/* Description — single line, cropped */}
+      <p style={{color:th.textMuted,fontSize:12,lineHeight:1.4,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+        {project.description||"No description"}
+      </p>
+      {/* Progress */}
+      <div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
+          <span style={{color:th.textMuted,fontSize:11}}>{done}/{total} tasks</span>
+          <span style={{fontWeight:700,fontSize:12,color:th.textPrimary}}>{pct}%</span>
+        </div>
+        <div style={{height:3,borderRadius:2,background:th.border,overflow:"hidden"}}>
+          <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:2,transition:"width .3s"}}/>
+        </div>
+      </div>
+      {/* Footer */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:3}}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            {memberCount}
+          </span>
+          {dueDate&&(
+            <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:3}}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              {fmtDate(dueDate)}
+            </span>
+          )}
+        </div>
+        <span style={{color:th.textMuted,fontSize:13}}>→</span>
       </div>
     </div>
   );
 }
 
-// ─── TOP BAR ─────────────────────────────────────────────────────────────────
-function TopBar({night,setNight,zoom,setZoom,onMenuOpen}){
+function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllProjects}){
   const th=useTheme();
-  const {isMobile,isTablet}=useBreakpoint();
-  const isSmall=isMobile||isTablet;
-  const zoomIn =()=>setZoom(z=>Math.min(150,z+10));
-  const zoomOut=()=>setZoom(z=>Math.max(75, z-10));
+  const allTasks=useMemo(()=>projects.flatMap(p=>collectAll(p.tasks||[])),[projects]);
+  const inProgress=allTasks.filter(t=>t.status==="In Progress").length;
+  const today=new Date();
+  const overdue=allTasks.filter(t=>t.endDate&&new Date(t.endDate)<today&&t.status!=="Done").length;
+  const toDo=allTasks.filter(t=>t.status==="To Do").length;
+  const done=allTasks.filter(t=>t.status==="Done").length;
+  const totalPie=toDo+inProgress+done||1;
+  const DONUT_R=60,DONUT_C=80,STROKE=18;
+  const circ=2*Math.PI*DONUT_R;
+  const seg=(n)=>(n/totalPie)*circ;
+  const donutSegs=[
+    {color:"#9ca3af",val:toDo,label:"To Do"},
+    {color:th.accent,val:inProgress,label:"In Progress"},
+    {color:"#f59e0b",val:done,label:"Done"},
+  ];
+  let offset=0;
+  const recentTasks=allTasks.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,8);
+  const taskProj=(t)=>projects.find(p=>collectAll(p.tasks||[]).some(x=>x.id===t.id));
+  const latestProjects=[...projects].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,4);
+
+  const STATS=[
+    {label:"Projects",value:projects.length,iconBg:"#eef2ff",iconColor:"#5b5bd6",
+      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>},
+    {label:"Total Tasks",value:allTasks.length,iconBg:"#f3f0ff",iconColor:"#7c3aed",
+      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>},
+    {label:"In Progress",value:inProgress,iconBg:"#eff6ff",iconColor:"#3b82f6",
+      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>},
+    {label:"Overdue",value:overdue,iconBg:"#fef2f2",iconColor:"#ef4444",
+      icon:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>},
+  ];
+
   return(
-    <div style={{height:44,background:th.barBg,borderBottom:`1px solid ${th.barBorder}`,display:"flex",alignItems:"center",padding:"0 12px",gap:8,flexShrink:0,borderRadius:isSmall?"0":"14px 14px 0 0"}}>
-      {isSmall&&(
-        <button onClick={onMenuOpen} className="btn-ghost"
-          style={{width:36,height:36,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:18,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-          ☰
-        </button>
-      )}
-      {isSmall&&<span style={{fontFamily:"'Plus Jakarta Sans',sans-serif",fontWeight:800,fontSize:13,color:th.textPrimary,flex:1}}>FlowGantt</span>}
-      {!isSmall&&<div style={{flex:1}}/>}
-      <div style={{display:"flex",gap:3,alignItems:"center"}}>
-        <div style={{display:"flex",alignItems:"center",gap:2,borderRight:`1px solid ${th.border}`,paddingRight:8}}>
-          <button onClick={zoomOut} className="btn-ghost" style={{width:28,height:28,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:15,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
-          {!isMobile&&<span style={{minWidth:36,textAlign:"center",color:th.textMuted,fontSize:11,fontWeight:600}}>{zoom}%</span>}
-          <button onClick={zoomIn}  className="btn-ghost" style={{width:28,height:28,borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:15,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+    <div style={{flex:1,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",padding:"24px 28px",boxSizing:"border-box"}}>
+      <div style={{marginBottom:20}}>
+        <h1 style={{fontSize:22,fontWeight:700,color:th.textPrimary,margin:0}}>Dashboard</h1>
+        <p style={{color:th.textMuted,fontSize:13,marginTop:3}}>Overview of your projects and tasks</p>
+      </div>
+
+      <div style={{
+        display:"grid",
+        gridTemplateColumns:"minmax(0,1fr) 260px",
+        gridTemplateRows:"auto auto auto",
+        gridTemplateAreas:`"stats stats" "projects donut" "recent recent"`,
+        gap:"18px",
+        alignItems:"stretch",
+        minWidth:0,
+      }}>
+
+        {/* ── Stat cards — full width ── */}
+        <div style={{gridArea:"stats",display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:12,minWidth:0,alignSelf:"start"}}>
+          {STATS.map(s=>(
+            <div key={s.label} className="stat-card" style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",transition:"box-shadow .18s",minWidth:0,overflow:"hidden"}}>
+              <div style={{minWidth:0}}>
+                <div style={{color:th.textMuted,fontSize:11,fontWeight:400,marginBottom:6}}>{s.label}</div>
+                <div style={{color:th.textPrimary,fontSize:26,fontWeight:700,lineHeight:1}}>{s.value}</div>
+              </div>
+              <div style={{width:42,height:42,borderRadius:11,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",color:s.iconColor,flexShrink:0}}>
+                {s.icon}
+              </div>
+            </div>
+          ))}
         </div>
-        <button onClick={()=>setNight(n=>!n)}
-          style={{marginLeft:4,width:34,height:20,borderRadius:10,border:`1px solid ${th.border}`,background:night?th.accent+"33":th.inputBg,cursor:"pointer",padding:0,position:"relative",flexShrink:0,transition:"background .2s"}}>
-          <div style={{position:"absolute",top:2,left:night?16:2,width:14,height:14,borderRadius:"50%",background:night?th.accentLight:th.textMuted,transition:"left .2s,background .2s",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8}}>
-            {night?"🌙":"☀️"}
+
+        {/* ── Projects 2-col ── */}
+        <div style={{gridArea:"projects",minWidth:0,alignSelf:"start"}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+            <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:0}}>Projects</h2>
+            {projects.length>4&&(
+              <button onClick={onViewAllProjects}
+                style={{background:"none",border:"none",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500,padding:0}}>
+                View all {projects.length} →
+              </button>
+            )}
           </div>
+          {projects.length===0?(
+            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted}}>
+              <div style={{fontSize:28,marginBottom:8}}>📁</div>
+              <div style={{marginBottom:12,fontSize:13}}>No projects yet</div>
+              <button onClick={onAddProject} style={{padding:"7px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ New Project</button>
+            </div>
+          ):(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
+              {latestProjects.map(p=><ProjectCard key={p.id} project={p} members={members} onClick={()=>onSelectProject(p)}/>)}
+            </div>
+          )}
+        </div>
+
+        {/* ── Task Distribution — label outside card like Projects/Recent Tasks ── */}
+        <div style={{gridArea:"donut",display:"flex",flexDirection:"column",alignSelf:"stretch"}}>
+          <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:"0 0 12px"}}>Task Distribution</h2>
+          <div style={{
+            background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"18px",
+            display:"flex",flexDirection:"column",gap:14,
+            flex:1,
+          }}>
+          <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <svg width={DONUT_C*2} height={DONUT_C*2} viewBox={`0 0 ${DONUT_C*2} ${DONUT_C*2}`}>
+              {donutSegs.map((seg_,i)=>{
+                const dash=seg(seg_.val);
+                const gap=circ-dash;
+                const el=<circle key={i} cx={DONUT_C} cy={DONUT_C} r={DONUT_R}
+                  fill="none" stroke={seg_.color} strokeWidth={STROKE}
+                  strokeDasharray={`${dash} ${gap}`}
+                  strokeDashoffset={-offset}
+                  transform={`rotate(-90 ${DONUT_C} ${DONUT_C})`}/>;
+                offset+=dash;
+                return el;
+              })}
+            </svg>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {donutSegs.map(s=>(
+              <div key={s.label} style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:th.textMuted}}>
+                <span style={{width:9,height:9,borderRadius:"50%",background:s.color,flexShrink:0,display:"inline-block"}}/>
+                <span style={{flex:1}}>{s.label}</span>
+                <span style={{fontWeight:600,color:th.textPrimary,fontSize:11}}>({s.val})</span>
+              </div>
+            ))}
+          </div>
+          </div>
+        </div>
+
+        {/* ── Recent Tasks — spans both columns ── */}
+        <div style={{gridArea:"recent",minWidth:0,alignSelf:"start"}}>
+          <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:12}}>Recent Tasks</h2>
+          <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
+            {recentTasks.length===0?(
+              <div style={{padding:28,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+            ):recentTasks.map((t,i)=>{
+              const p=taskProj(t);
+              const sc=COLORS_S[t.status]||"#6b7280";
+              return(
+                <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:i<recentTasks.length-1?`1px solid ${th.border}`:"none"}}>
+                  <span style={{width:7,height:7,borderRadius:"50%",background:p?.color||sc,flexShrink:0,display:"inline-block"}}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:12,fontWeight:500,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
+                    <div style={{fontSize:11,color:th.textMuted}}>{p?.name||""}</div>
+                  </div>
+                  <span style={{fontSize:11,whiteSpace:"nowrap",background:sc+"15",padding:"2px 9px",borderRadius:20,fontWeight:500,color:sc}}>
+                    {t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="In Review"?"in review":t.status==="Done"?"done":"blocked"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+// ─── CSV HELPERS ─────────────────────────────────────────────────────────────
+function tasksToCSV(tasks,members){
+  const memberMap={};(members||[]).forEach(m=>memberMap[m.id]=m);
+  const rows=[];
+  const walk=(items,parentName="")=>{
+    items.forEach(t=>{
+      const assignee=memberMap[t.assigneeId];
+      const assigneeName=assignee?assignee.name:"";
+      const group=parentName?"":t.group||"";
+      rows.push([
+        `"${(t.name||"").replace(/"/g,'""')}"`,
+        t.type||"Task",
+        group,
+        t.status||"To Do",
+        t.priority||"Normal",
+        toDisplay(t.startDate||""),
+        toDisplay(t.endDate||""),
+        t.progress||0,
+        `"${(t.description||"").replace(/"/g,'""')}"`,
+        `"${assigneeName.replace(/"/g,'""')}"`,
+        `"${parentName.replace(/"/g,'""')}"`,
+      ]);
+      if(t.children&&t.children.length)walk(t.children,t.name||"");
+    });
+  };
+  walk(tasks);
+  const header=["Task Name","Type","Group","Status","Priority","Start Date (DD/MM/YYYY)","End Date (DD/MM/YYYY)","Progress","Description","Assignee","Parent Task Name"];
+  return[header.join(","),...rows.map(r=>r.join(","))].join("\n");
+}
+
+function membersToCSV(members){
+  const header=["Name","Email","Role"];
+  const rows=(members||[]).map(m=>[
+    `"${(m.name||"").replace(/"/g,'""')}"`,
+    `"${(m.email||"").replace(/"/g,'""')}"`,
+    m.role||"Member",
+  ]);
+  return[header.join(","),...rows.map(r=>r.join(","))].join("\n");
+}
+
+const CSV_TEMPLATE_TASKS=[
+  "Task Name,Type,Group,Status,Priority,Start Date (DD/MM/YYYY),End Date (DD/MM/YYYY),Progress,Description,Assignee,Parent Task Name",
+  "Website Redesign,Epic,Design,In Progress,High,01/01/2026,31/03/2026,40,Full redesign of company website,,",
+  "Create wireframes,Task,,To Do,Normal,01/01/2026,10/01/2026,0,Initial wireframes,Alice Chen,Website Redesign",
+  "Design mockups,Task,,To Do,Normal,11/01/2026,20/01/2026,0,Hi-fi mockups,Bob Martin,Website Redesign",
+].join("\n");
+
+const CSV_TEMPLATE_MEMBERS=[
+  "Name,Email,Role",
+  "Alice Chen,alice@company.com,Admin",
+  "Bob Martin,bob@company.com,Member",
+  "Carol Singh,carol@company.com,Member",
+].join("\n");
+
+function downloadCSV(filename,csv){
+  const blob=new Blob([csv],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=filename;a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── PROJECTS LIST VIEW ───────────────────────────────────────────────────────
+function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdateProject,onUpdateMembers}){
+  const th=useTheme();
+  const [search,setSearch]=useState("");
+  const [page,setPage]=useState(1);
+  const [importError,setImportError]=useState(null);
+  const [importSuccess,setImportSuccess]=useState(null);
+  const importRefs=useRef({});
+  const PER_PAGE=6;
+
+  const filtered=projects.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())||
+    (p.description||"").toLowerCase().includes(search.toLowerCase()));
+
+  const totalPages=Math.max(1,Math.ceil(filtered.length/PER_PAGE));
+  const currentPage=Math.min(page,totalPages);
+  const paginated=filtered.slice((currentPage-1)*PER_PAGE,currentPage*PER_PAGE);
+  const handleSearch=(v)=>{setSearch(v);setPage(1);};
+
+  const handleExport=(project)=>{
+    const tasksCsv=tasksToCSV(project.tasks||[],members);
+    downloadCSV(`${project.name.replace(/\s+/g,"-")}-tasks.csv`,tasksCsv);
+    if(members&&members.length){
+      setTimeout(()=>{
+        const membersCsv=membersToCSV(members);
+        downloadCSV(`${project.name.replace(/\s+/g,"-")}-members.csv`,membersCsv);
+      },300);
+    }
+  };
+
+  const handleTemplate=()=>{
+    downloadCSV("tasks-template.csv",CSV_TEMPLATE_TASKS);
+    setTimeout(()=>downloadCSV("members-template.csv",CSV_TEMPLATE_MEMBERS),300);
+  };
+
+  const parseCsvRows=(text)=>{
+    // Strip BOM if present
+    const clean=text.replace(/^\ufeff/,"");
+    const lines=clean.split(/\r?\n/).filter(Boolean);
+    if(lines.length<2)return{headers:[],rows:[]};
+    const headers=lines[0].split(",").map(h=>h.trim().toLowerCase().replace(/^"|"$/g,""));
+    const parseRow=(line)=>{
+      const cols=[];let cur="",inQ=false;
+      for(let i=0;i<line.length;i++){
+        const c=line[i];
+        if(c==='"'){inQ=!inQ;}
+        else if(c===","&&!inQ){cols.push(cur.trim());cur="";}
+        else cur+=c;
+      }
+      cols.push(cur.trim());
+      return cols;
+    };
+    const get=(cols,i)=>i>=0?(cols[i]||"").replace(/^"|"$/g,"").trim():"";
+    const rows=lines.slice(1).map(line=>{
+      const cols=parseRow(line);
+      const obj={};
+      headers.forEach((h,i)=>obj[h]=get(cols,i));
+      return obj;
+    }).filter(r=>Object.values(r).some(v=>v));
+    return{headers,rows};
+  };
+
+  const handleImport=(project,e)=>{
+    const file=e.target.files?.[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const{rows,headers}=parseCsvRows(ev.target.result);
+        if(!rows.length){setImportError("CSV has no data rows");e.target.value="";return;}
+        // Detect file type from headers
+        const firstRow=rows[0];
+        const isMembersFile=headers.includes("email")&&headers.includes("name")&&!headers.includes("task name");
+        if(isMembersFile){
+          const newMembers=rows.filter(r=>r.name).map(r=>({
+            id:"m"+uid(),
+            name:r.name,
+            email:r.email||"",
+            role:r.role||"Member",
+            avatar:r.name.split(" ").filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase(),
+            color:["#4f6ee8","#3b82f6","#22c55e","#f97316","#ec4899","#8b5cf6","#14b8a6"][Math.floor(Math.random()*7)],
+          }));
+          if(!newMembers.length){setImportError("No valid members found in CSV");e.target.value="";return;}
+          // Merge into global members (dedupe by email, add new)
+          let mergedMembers;
+          if(onUpdateMembers){
+            onUpdateMembers(prev=>{
+              const byEmail={};prev.forEach(m=>{byEmail[m.email||m.id]=m;});
+              const added=[];
+              newMembers.forEach(m=>{
+                const key=m.email||m.id;
+                if(!byEmail[key]){byEmail[key]=m;added.push(m);}
+              });
+              mergedMembers=[...Object.values(byEmail)];
+              return mergedMembers;
+            });
+          }
+          // Also add member IDs to this project
+          const existingIds=new Set(project.members||[]);
+          const allCurrentMembers=[...(members||[]),...newMembers.filter(m=>!(members||[]).some(e=>e.email===m.email))];
+          const memberByEmail={};allCurrentMembers.forEach(m=>{if(m.email)memberByEmail[m.email]=m;});
+          const newIds=newMembers.map(m=>memberByEmail[m.email]?.id||m.id).filter(id=>!existingIds.has(id));
+          if(newIds.length){
+            onUpdateProject({...project,members:[...(project.members||[]),...newIds]});
+          }
+          setImportError(null);
+          setImportSuccess(`✓ ${newMembers.length} member${newMembers.length!==1?"s":""} imported`);
+          setTimeout(()=>setImportSuccess(null),3500);
+        } else {
+          // Import tasks
+          if(!("task name" in firstRow)){setImportError("CSV must have a 'Task Name' column");e.target.value="";return;}
+          // Build member lookup by name for assignee resolution
+          const memberByName={};(members||[]).forEach(m=>memberByName[m.name.toLowerCase()]=m);
+          // Support both header formats: "start date" and "start date (dd/mm/yyyy)"
+          const getDate=(r,key)=>r[key]||r[key+" (dd/mm/yyyy)"]||"";
+          const flat=rows.filter(r=>r["task name"]).map(r=>{
+            const sanitizeDate=(s)=>{
+              if(!s||typeof s!=="string")return null;
+              const t=s.trim();
+              // ISO format
+              if(/^\d{4}-\d{2}-\d{2}$/.test(t)&&!isNaN(new Date(t)))return t;
+              // DD/MM/YYYY format (Excel default)
+              const dm=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+              if(dm){const iso=fromDisplay(t);if(!isNaN(new Date(iso)))return iso;}
+              // Any other parseable format
+              const d=new Date(t);
+              if(!isNaN(d)){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0");return`${y}-${m}-${dd}`;}
+              return null;
+            };
+            const sd=sanitizeDate(getDate(r,"start date"))||toISO(BASE_DATE);
+            const ed=sanitizeDate(getDate(r,"end date"))||addWorkingDays(sd,4);
+            const assigneeName=(r["assignee"]||"").toLowerCase();
+            const assignee=assigneeName?memberByName[assigneeName]:null;
+            return{
+              id:"t"+uid(),
+              name:r["task name"],
+              type:r["type"]||"Task",
+              group:r["group"]||"General",
+              status:r["status"]||"To Do",
+              priority:r["priority"]||"Normal",
+              startDate:sd,endDate:ed,
+              progress:parseInt(r["progress"])||0,
+              description:r["description"]||"",
+              assigneeId:assignee?assignee.id:"",
+              parentName:r["parent task name"]||"",
+              children:[],
+              createdAt:new Date().toISOString(),
+            };
+          });
+          // Build tree from parent names
+          const byName={};flat.forEach(t=>byName[t.name]=t);
+          const roots=[];
+          flat.forEach(t=>{
+            if(t.parentName&&byName[t.parentName])byName[t.parentName].children.push(t);
+            else roots.push(t);
+            delete t.parentName;
+          });
+          onUpdateProject({...project,tasks:[...(project.tasks||[]),...roots]});
+          setImportError(null);
+          setImportSuccess(`✓ ${flat.length} task${flat.length!==1?"s":""} imported successfully`);
+          setTimeout(()=>setImportSuccess(null),3500);
+        }
+      }catch(err){setImportError("Failed to parse CSV: "+err.message);}
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  };
+
+  return(
+    <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"28px 32px"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+        <div>
+          <h1 style={{fontSize:24,fontWeight:700,color:th.textPrimary,margin:0}}>Projects</h1>
+          <p style={{color:th.textMuted,fontSize:14,marginTop:4}}>{filtered.length} project{filtered.length!==1?"s":""}</p>
+        </div>
+        <button onClick={onAddProject} style={{padding:"10px 18px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+          + New Project
+        </button>
+      </div>
+
+      {/* Search */}
+      <div style={{position:"relative",maxWidth:320,marginBottom:22}}>
+        <span style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:14,pointerEvents:"none"}}>🔍</span>
+        <input value={search} onChange={e=>handleSearch(e.target.value)} placeholder="Search projects..."
+          style={{...mkIS(th),paddingLeft:36,height:38,fontSize:13}}/>
+      </div>
+
+      {importError&&(
+        <div style={{marginBottom:16,padding:"10px 14px",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",color:"#dc2626",fontSize:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <span>⚠ {importError}</span>
+          <button onClick={()=>setImportError(null)} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:14,lineHeight:1}}>✕</button>
+        </div>
+      )}
+      {importSuccess&&(
+        <div style={{marginBottom:16,padding:"10px 14px",borderRadius:8,background:"#f0fdf4",border:"1px solid #bbf7d0",color:"#16a34a",fontSize:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <span>{importSuccess}</span>
+          <button onClick={()=>setImportSuccess(null)} style={{background:"none",border:"none",color:"#16a34a",cursor:"pointer",fontSize:14,lineHeight:1}}>✕</button>
+        </div>
+      )}
+
+      {/* Grid */}
+      {filtered.length===0?(
+        <div style={{textAlign:"center",padding:"60px 0",color:th.textMuted}}>
+          <div style={{fontSize:40,marginBottom:12}}>📁</div>
+          <div style={{fontSize:14}}>{search?"No projects match your search":"No projects yet"}</div>
+          {!search&&<button onClick={onAddProject} style={{marginTop:16,padding:"9px 18px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600}}>+ New Project</button>}
+        </div>
+      ):(
+        <>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16,marginBottom:24}}>
+            {paginated.map(p=>(
+              <div key={p.id} style={{display:"flex",flexDirection:"column",gap:0}}>
+                <ProjectCard project={p} members={members} onClick={()=>onSelectProject(p)}/>
+                {/* CSV action buttons */}
+                <div style={{display:"flex",gap:6,padding:"8px 4px 0"}}>
+                  {/* Import */}
+                  <label title="Import tasks from CSV"
+                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Import
+                    <input type="file" accept=".csv" style={{display:"none"}} onChange={e=>handleImport(p,e)}/>
+                  </label>
+                  {/* Export */}
+                  <button title="Export tasks to CSV" onClick={()=>handleExport(p)}
+                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export
+                  </button>
+                  {/* Template */}
+                  <button title="Download blank CSV template" onClick={handleTemplate}
+                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Template
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages>1&&(
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <span style={{color:th.textMuted,fontSize:13}}>
+                Showing {(currentPage-1)*PER_PAGE+1}–{Math.min(currentPage*PER_PAGE,filtered.length)} of {filtered.length}
+              </span>
+              <div style={{display:"flex",alignItems:"center",gap:4}}>
+                <button onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={currentPage===1}
+                  style={{height:32,padding:"0 12px",borderRadius:7,border:`1px solid ${th.border}`,background:"none",color:currentPage===1?th.textFaint:th.textPrimary,cursor:currentPage===1?"not-allowed":"pointer",fontSize:13,fontWeight:500}}>
+                  ← Prev
+                </button>
+                {Array.from({length:totalPages},(_,i)=>i+1).map(n=>(
+                  <button key={n} onClick={()=>setPage(n)}
+                    style={{width:32,height:32,borderRadius:7,border:`1px solid ${n===currentPage?th.accent:th.border}`,background:n===currentPage?th.accent:"none",color:n===currentPage?"#fff":th.textPrimary,cursor:"pointer",fontSize:13,fontWeight:n===currentPage?600:400}}>
+                    {n}
+                  </button>
+                ))}
+                <button onClick={()=>setPage(p=>Math.min(totalPages,p+1))} disabled={currentPage===totalPages}
+                  style={{height:32,padding:"0 12px",borderRadius:7,border:`1px solid ${th.border}`,background:"none",color:currentPage===totalPages?th.textFaint:th.textPrimary,cursor:currentPage===totalPages?"not-allowed":"pointer",fontSize:13,fontWeight:500}}>
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── PROJECT DASHBOARD (per-project stats + recent tasks) ─────────────────────
+function ProjectDashboardView({project,members}){
+  const th=useTheme();
+  const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
+  const total=allTasks.length;
+  const completed=allTasks.filter(t=>t.status==="Done").length;
+  const inProgress=allTasks.filter(t=>t.status==="In Progress").length;
+  const today=new Date();
+  const overdue=allTasks.filter(t=>t.endDate&&new Date(t.endDate)<today&&t.status!=="Done").length;
+  const pct=total?Math.round((completed/total)*100):0;
+  const memberMap={};members.forEach(m=>memberMap[m.id]=m);
+  const fmtDate=(s)=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+  const STATS=[
+    {label:"TOTAL TASKS",value:total,icon:"📋",iconBg:"#eef2ff",iconColor:th.accent,sub:null},
+    {label:"COMPLETED",value:completed,icon:"✅",iconBg:"#f0fdf4",iconColor:"#22c55e",sub:total?`${pct}% of total`:null},
+    {label:"IN PROGRESS",value:inProgress,icon:"⏱",iconBg:"#eff6ff",iconColor:"#f59e0b",sub:null},
+    {label:"OVERDUE",value:overdue,icon:"⚠",iconBg:"#fef2f2",iconColor:"#ef4444",sub:null},
+  ];
+  const recent=allTasks.slice(0,8);
+  return(
+    <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",minHeight:0,padding:"20px 24px",background:th.cardBg}}>
+      {/* Stat cards */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14,marginBottom:22}}>
+        {STATS.map(s=>(
+          <div key={s.label} className="stat-card" style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"16px 18px",transition:"box-shadow .18s"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+              <span style={{color:th.textMuted,fontSize:11,fontWeight:600,letterSpacing:.5}}>{s.label}</span>
+              <div style={{width:36,height:36,borderRadius:8,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>{s.icon}</div>
+            </div>
+            <div style={{color:th.textPrimary,fontSize:26,fontWeight:700,lineHeight:1}}>{s.value}</div>
+            {s.sub&&<div style={{color:th.textMuted,fontSize:11,marginTop:4}}>{s.sub}</div>}
+          </div>
+        ))}
+      </div>
+      {/* Overall progress */}
+      <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"16px 20px",marginBottom:22}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+          <span style={{fontWeight:600,fontSize:14,color:th.textPrimary,display:"flex",alignItems:"center",gap:6}}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            Overall Progress
+          </span>
+          <span style={{fontWeight:700,fontSize:16,color:th.accent}}>{pct}%</span>
+        </div>
+        <div style={{height:8,borderRadius:4,background:th.border,overflow:"hidden"}}>
+          <div style={{width:`${pct}%`,height:"100%",background:`linear-gradient(90deg,${th.accent},#818cf8)`,borderRadius:4,transition:"width .4s"}}/>
+        </div>
+      </div>
+      {/* Recent tasks */}
+      <h2 style={{fontSize:15,fontWeight:600,color:th.textPrimary,marginBottom:14}}>Recent Tasks</h2>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {recent.length===0?(
+          <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+        ):recent.map((t,i)=>{
+          const m=memberMap[t.assigneeId];
+          const sc=COLORS_S[t.status]||"#6b7280";
+          const isDone=t.status==="Done";
+          const circPct=t.progress||0;
+          const r=16,c2=2*Math.PI*r;
+          return(
+            <div key={t.id+i} style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 18px",display:"flex",alignItems:"center",gap:12}}>
+              <span style={{width:8,height:8,borderRadius:"50%",background:sc,flexShrink:0,display:"inline-block"}}/>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:13,fontWeight:500,color:th.textPrimary,textDecoration:isDone?"line-through":"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:5}}>{t.name}</div>
+                {t.description&&<div style={{fontSize:12,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:5}}>{t.description}</div>}
+                <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                  <span className="status-badge" style={{background:sc+"18",color:sc,fontSize:11,padding:"2px 8px",borderRadius:20}}>{t.status}</span>
+                  {t.endDate&&<span style={{color:th.textFaint,fontSize:11,display:"flex",alignItems:"center",gap:3}}>📅 {fmtDate(t.endDate)}</span>}
+                  {m&&<span style={{color:th.textFaint,fontSize:11,display:"flex",alignItems:"center",gap:3}}>👤 {m.name.split(" ")[0]}</span>}
+                </div>
+              </div>
+              {/* Circular progress */}
+              <svg width={40} height={40} style={{flexShrink:0}}>
+                <circle cx={20} cy={20} r={r} fill="none" stroke={th.border} strokeWidth={3}/>
+                <circle cx={20} cy={20} r={r} fill="none" stroke={sc} strokeWidth={3}
+                  strokeDasharray={`${(circPct/100)*c2} ${c2}`}
+                  strokeDashoffset={c2/4}
+                  transform="rotate(-90 20 20)"
+                  style={{transition:"stroke-dasharray .3s"}}/>
+                <text x={20} y={24} textAnchor="middle" fontSize={9} fontWeight="600" fill={th.textMuted}>{circPct}</text>
+              </svg>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── TAB ICONS ────────────────────────────────────────────────────────────────
+const TAB_ICONS = {
+  "project-dashboard": (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+    </svg>
+  ),
+  tasks: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+      <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+  ),
+  gantt: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="8" height="3" rx="1"/><rect x="8" y="10" width="10" height="3" rx="1"/><rect x="5" y="15" width="13" height="3" rx="1"/>
+    </svg>
+  ),
+  split: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/>
+    </svg>
+  ),
+  members: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>
+  ),
+  groups: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+    </svg>
+  ),
+  types: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+    </svg>
+  ),
+};
+
+// ─── PROJECT HEADER + TAB BAR ─────────────────────────────────────────────────
+function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,onDelete,onManageGroups,onManageTypes,onAddTask}){
+  const th=useTheme();
+  const {isMobile}=useBreakpoint();
+  const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
+  const done=allTasks.filter(t=>t.status==="Done").length;
+  const total=allTasks.length;
+  const pct=total?Math.round((done/total)*100):0;
+  const validDate=(s)=>s&&typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s));
+  const dates=allTasks.filter(t=>validDate(t.startDate)).map(t=>t.startDate).sort();
+  const endDates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
+  const startD=dates[0],endD=endDates[endDates.length-1];
+  const fmtDate=(s)=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"2-digit"});};
+  const memberCount=(project.members||[]).length;
+  const statusColors={Active:"#22c55e",Planning:"#f59e0b",Completed:"#3b82f6",Paused:"#9ca3af"};
+  const projStatus=project.status||"Active";
+
+  const TABS=[
+    {id:"project-dashboard",label:"Project Dashboard"},
+    {id:"tasks",label:"Tasks"},
+    {id:"gantt",label:"Gantt Chart"},
+    {id:"split",label:"Split View"},
+    {id:"members",label:"Members"},
+    {id:"groups",label:"Group"},
+    {id:"types",label:"Task Types"},
+  ];
+
+  return(
+    <div style={{flexShrink:0,background:"transparent"}}>
+
+      {/* ── Row 1: Back + Edit/Delete ── */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"18px 24px 0"}}>
+        <button onClick={onBack} style={{display:"flex",alignItems:"center",gap:5,background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,padding:"4px 0"}} className="btn-ghost">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          Projects
+        </button>
+        <div style={{display:"flex",gap:6,alignItems:"center"}}>
+          <button onClick={onEdit} style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12,fontWeight:500}} className="btn-ghost">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit
+          </button>
+          <button onClick={onDelete} style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,border:"1px solid #fecaca",background:"none",color:"#ef4444",cursor:"pointer",fontSize:12,fontWeight:500}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {/* ── Row 2: Project name + status badge ── */}
+      <div style={{padding:"16px 24px 0",display:"flex",alignItems:"center",gap:10}}>
+        <span style={{width:13,height:13,borderRadius:"50%",background:project.color||th.accent,display:"inline-block",flexShrink:0}}/>
+        <h1 style={{fontSize:22,fontWeight:700,color:th.textPrimary,margin:0,lineHeight:1.2}}>{project.name}</h1>
+        <span style={{background:statusColors[projStatus]+"18",color:statusColors[projStatus],fontSize:11,padding:"3px 10px",borderRadius:20,flexShrink:0,fontWeight:500,display:"inline-flex",alignItems:"center"}}>{projStatus}</span>
+      </div>
+
+      {/* ── Row 3: Description ── */}
+      {project.description&&(
+        <p style={{color:th.textMuted,fontSize:13,margin:"10px 24px 0",lineHeight:1.5}}>{project.description}</p>
+      )}
+
+      {/* ── Row 4: Meta stats ── */}
+      <div style={{display:"flex",alignItems:"center",gap:20,padding:"14px 24px 16px",flexWrap:"wrap"}}>
+        <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:5}}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          {memberCount} member{memberCount!==1?"s":""}
+        </span>
+        {startD&&endD&&(
+          <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:5}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            {fmtDate(startD)} – {fmtDate(endD)}
+          </span>
+        )}
+        <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:8}}>
+          {done}/{total} tasks
+          <div style={{width:110,height:5,borderRadius:3,background:th.border,overflow:"hidden",display:"inline-block"}}>
+            <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:3,transition:"width .3s"}}/>
+          </div>
+          <strong style={{color:th.textPrimary,fontWeight:600,fontSize:13}}>{pct}%</strong>
+        </span>
+      </div>
+
+      {/* ── Row 5: Tab bar — flat text tabs, no track background ── */}
+      <div style={{display:"flex",alignItems:"center",padding:"4px 16px",marginTop:0,gap:0}}>
+        {/* Tabs — flat links, active gets a subtle rounded highlight */}
+        <div className="tab-scroll-row" style={{display:"flex",alignItems:"center",flex:1,minWidth:0,gap:2,overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
+          {TABS.map(tab=>{
+            const active=activePage===tab.id;
+            const icon=TAB_ICONS[tab.id];
+            return(
+              <button key={tab.id}
+                onClick={()=>setActivePage(tab.id)}
+                style={{
+                  display:"inline-flex",alignItems:"center",gap:4,
+                  padding:"9px 10px",
+                  border:"none",
+                  borderRadius:active?7:0,
+                  background:active?(th.night?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)"):"none",
+                  cursor:"pointer",
+                  fontSize:11.5,
+                  fontWeight:active?600:500,
+                  color:active?th.textPrimary:th.textMuted,
+                  whiteSpace:"nowrap",
+                  flexShrink:0,
+                  transition:"background .12s,color .12s",
+                  letterSpacing:"0.01em",
+                }}>
+                <span style={{color:active?th.accent:th.textMuted,display:"flex",alignItems:"center",opacity:active?1:0.7}}>{icon}</span>
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        {/* + Add Task button */}
+        <button onClick={onAddTask}
+          style={{padding:"7px 16px",borderRadius:20,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5,whiteSpace:"nowrap",flexShrink:0,marginLeft:8}}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Task
         </button>
       </div>
     </div>
@@ -2429,21 +3332,25 @@ function TopBar({night,setNight,zoom,setZoom,onMenuOpen}){
 
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 export default function App(){
-  const [projects,setProjects]=useState([SEED_PROJECT]);
+  const [projects,setProjects]=useState([SEED_PROJECT,SEED_PROJECT2,SEED_PROJECT3,SEED_PROJECT4,SEED_PROJECT5]);
   const [members,setMembers]=useState(SEED_MEMBERS);
-  const [activeProject,setActiveProject]=useState(SEED_PROJECT);
-  const [activePage,setActivePage]=useState("split");
+  // Navigation state
+  const [navPage,setNavPage]=useState("dashboard"); // "dashboard" | "projects" | "project"
+  const [activeProject,setActiveProject]=useState(null);
+  const [activePage,setActivePage]=useState("project-dashboard");
+  // Modals
   const [showAddProject,setShowAddProject]=useState(false);
+  const [editProjectData,setEditProjectData]=useState(null);
   const [showManageGroups,setShowManageGroups]=useState(false);
   const [showManageTypes,setShowManageTypes]=useState(false);
-  const [navCollapsed,setNavCollapsed]=useState(false);
+  const [showAddTask,setShowAddTask]=useState(false);
+  const [navCollapsed,setNavCollapsed]=useState(true);
   const [night,setNight]=useState(false);
   const [zoom,setZoom]=useState(100);
   const th=night?DARK:LIGHT;
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
 
-  // On mobile/tablet start with drawer closed
   useEffect(()=>{if(isSmall)setNavCollapsed(true);},[isSmall]);
 
   const updateProject=useCallback((updated)=>{
@@ -2451,7 +3358,7 @@ export default function App(){
     if(activeProject?.id===updated.id)setActiveProject(updated);
   },[activeProject]);
 
-  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setActivePage("tasks");};
+  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
 
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
@@ -2466,79 +3373,114 @@ export default function App(){
     return()=>window.removeEventListener("keydown",onKey);
   },[]);
 
-  // 4 primary views — same on both bottom tabs and sidebar
-  const VIEWS=[
-    {id:"tasks",  icon:"☰",  label:"List"},
-    {id:"split",  icon:"⧉",  label:"Split"},
-    {id:"gantt",  icon:"📊", label:"Gantt"},
-    {id:"members",icon:"👥", label:"Members"},
-  ];
+  const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
+  const deleteProject=(id)=>{
+    setProjects(prev=>prev.filter(p=>p.id!==id));
+    setNavPage("projects");setActiveProject(null);
+  };
 
-  // bottom nav shown on mobile AND tablet
-  const showBottomNav=isSmall&&!!activeProject;
-  const bottomNavH=56;
+  const VIEWS_WITH_LABEL={
+    tasks:"tasks",split:"split",gantt:"gantt",members:"members",
+    "project-dashboard":"project-dashboard",groups:"groups",types:"types"
+  };
+
+  // Mobile bottom tabs (only when inside a project)
+  const MOBILE_TABS=[
+    {id:"project-dashboard",icon:"📊",label:"Overview"},
+    {id:"tasks",icon:"☰",label:"Tasks"},
+    {id:"gantt",icon:"📈",label:"Gantt"},
+    {id:"split",icon:"⧉",label:"Split"},
+    {id:"members",icon:"👥",label:"Members"},
+  ];
+  const showBottomNav=isSmall&&navPage==="project"&&!!activeProject;
 
   return(
     <ThemeCtx.Provider value={th}>
-    <div style={{fontFamily:"'Inter','Plus Jakarta Sans',sans-serif",background:th.rootBg,width:"100%",height:"100%",minHeight:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:isSmall?0:"8px",transition:"background .25s"}}>
+    <div style={{fontFamily:"'Inter',sans-serif",background:th.rootBg,width:"100%",height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",transition:"background .25s"}}>
       <G th={th}/>
 
-      <div style={{display:"flex",flex:1,overflow:"hidden",gap:isSmall?0:8,minHeight:0,height:"100%",zoom:isSmall?1:(zoom/100)*1.2}}>
+      <div data-zoom-wrapper="1" style={{display:"flex",flex:1,overflow:"hidden",height:"100%",zoom:isSmall?1:(zoom/100)*1.2}}>
 
-        {/* Sidebar — drawer on mobile/tablet, inline on desktop */}
+        {/* Sidebar */}
         <Sidebar
-          projects={projects} activeProject={activeProject}
-          setActiveProject={p=>{setActiveProject(p);}}
-          activePage={activePage} setActivePage={setActivePage}
+          navPage={navPage==="project"?"projects":navPage}
+          setNavPage={(p)=>{setNavPage(p);if(p!=="project")setActiveProject(null);}}
           onAddProject={()=>setShowAddProject(true)}
           navCollapsed={navCollapsed} setNavCollapsed={setNavCollapsed}
-          onManageGroups={()=>activeProject&&setShowManageGroups(true)}
-          onManageTypes={()=>activeProject&&setShowManageTypes(true)}/>
+          night={night} setNight={setNight}
+          zoom={zoom} setZoom={setZoom}/>
 
         {/* Main content */}
-        <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",
-          borderRadius:isSmall?0:14,
-          border:isSmall?"none":`1px solid ${th.cardBorder}`,
-          background:th.cardBg,
-          boxShadow:night?"0 4px 32px rgba(0,0,0,.4)":"0 4px 32px rgba(100,100,150,.1)",
-          minHeight:0,
-          paddingBottom:showBottomNav?bottomNavH:0}}>
+        <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,paddingBottom:showBottomNav?56:0,background:th.rootBg}}>
 
-          <TopBar night={night} setNight={setNight} zoom={zoom} setZoom={setZoom} onMenuOpen={()=>setNavCollapsed(false)}/>
+          {/* Mobile topbar — always visible on small screens */}
+          {isSmall&&(
+            <div style={{height:48,background:th.cardBg,borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",padding:"0 16px",gap:12,flexShrink:0,zIndex:50}}>
+              <button onClick={()=>setNavCollapsed(false)}
+                style={{width:36,height:36,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+              </button>
+              <span style={{fontWeight:700,fontSize:15,color:th.textPrimary,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                {navPage==="project"&&activeProject?activeProject.name:navPage==="projects"?"Projects":"Dashboard"}
+              </span>
+            </div>
+          )}
 
-          <div style={{flex:1,overflow:"hidden"}} className="fade-in">
-            {!activeProject
-              ?<EmptyState onAddProject={()=>setShowAddProject(true)}/>
-              :activePage==="tasks"
-                ?<TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
-                :activePage==="split"
-                  ?<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>
-                  :activePage==="gantt"
-                    ?<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>
-                    :activePage==="members"
-                      ?<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>
-                      :null}
+          {/* Page content */}
+          <div style={{flex:1,overflow:"hidden",display:"flex",flexDirection:"column"}} className="fade-in">
+            {navPage==="dashboard"&&(
+              <DashboardView projects={projects} members={members}
+                onSelectProject={selectProject} onAddProject={()=>setShowAddProject(true)}
+                onViewAllProjects={()=>setNavPage("projects")}/>
+            )}
+            {navPage==="projects"&&(
+              <ProjectsListView projects={projects} members={members}
+                onSelectProject={selectProject} onAddProject={()=>setShowAddProject(true)}
+                onUpdateProject={updateProject} onUpdateMembers={setMembers}/>
+            )}
+            {navPage==="project"&&activeProject&&(
+              <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",background:th.rootBg}}>
+                {/* Header — transparent, sits on grey background */}
+                <ProjectHeader
+                  project={activeProject} members={members}
+                  activePage={activePage} setActivePage={setActivePage}
+                  onBack={()=>{setNavPage("projects");setActiveProject(null);}}
+                  onEdit={()=>setEditProjectData(activeProject)}
+                  onDelete={()=>deleteProject(activeProject.id)}
+                  onManageGroups={()=>setShowManageGroups(true)}
+                  onManageTypes={()=>setShowManageTypes(true)}
+                  onAddTask={()=>setShowAddTask(true)}
+/>
+                {/* White content card with padding on all sides */}
+                <div style={{flex:1,overflow:"hidden",padding:isSmall?0:"16px 16px 16px"}} className="fade-in">
+                  <div style={{height:"100%",background:th.cardBg,borderRadius:isSmall?0:12,border:isSmall?"none":`1px solid ${th.border}`,overflow:"hidden",display:"flex",flexDirection:"column"}}>
+                    {activePage==="project-dashboard"&&<ProjectDashboardView project={activeProject} members={members}/>}
+                    {activePage==="tasks"&&<TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>}
+                    {activePage==="split"&&<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>}
+                    {activePage==="gantt"&&<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>}
+                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
+                    {activePage==="groups"&&<ManageGroupsInline project={activeProject} onUpdateProject={updateProject}/>}
+                    {activePage==="types"&&<ManageTypesInline project={activeProject} onUpdateProject={updateProject}/>}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── Bottom nav — mobile AND tablet ── */}
+      {/* Mobile bottom nav */}
       {showBottomNav&&(
-        <div style={{position:"fixed",bottom:0,left:0,right:0,height:bottomNavH,
-          background:th.barBg,borderTop:`1px solid ${th.border}`,
-          display:"flex",alignItems:"stretch",justifyContent:"space-around",
-          zIndex:100,paddingBottom:"env(safe-area-inset-bottom)"}}>
-          {VIEWS.map(v=>{
+        <div style={{position:"fixed",bottom:0,left:0,right:0,height:56,background:th.cardBg,borderTop:`1px solid ${th.border}`,display:"flex",alignItems:"stretch",justifyContent:"space-around",zIndex:100}}>
+          {MOBILE_TABS.map(v=>{
             const act=activePage===v.id;
             return(
               <button key={v.id} onClick={()=>setActivePage(v.id)}
-                style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-                  gap:3,background:"none",border:"none",cursor:"pointer",
-                  color:act?th.accent:th.textMuted,
-                  borderTop:act?`2px solid ${th.accent}`:"2px solid transparent",
-                  transition:"color .15s,border-color .15s"}}>
-                <span style={{fontSize:20,lineHeight:1}}>{v.icon}</span>
-                <span style={{fontSize:10,fontWeight:act?700:500,letterSpacing:.2}}>{v.label}</span>
+                style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,background:"none",border:"none",cursor:"pointer",color:act?th.accent:th.textMuted,borderTop:act?`2px solid ${th.accent}`:"2px solid transparent"}}>
+                <span style={{fontSize:18}}>{v.icon}</span>
+                <span style={{fontSize:9,fontWeight:act?700:500}}>{v.label}</span>
               </button>
             );
           })}
@@ -2546,9 +3488,214 @@ export default function App(){
       )}
 
       {showAddProject&&<AddProjectModal onSave={addProject} onClose={()=>setShowAddProject(false)}/>}
+      {editProjectData&&<AddProjectModal existing={editProjectData} onSave={(updated)=>{updateProject(updated);setEditProjectData(null);}} onClose={()=>setEditProjectData(null)}/>}
       {activeProject&&showManageGroups&&<ManageGroupsModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageGroups(false)}/>}
       {activeProject&&showManageTypes&&<ManageTypesModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageTypes(false)}/>}
+      {activeProject&&showAddTask&&(
+        <TaskModal
+          task={null} parentType={null}
+          members={members}
+          groups={activeProject.groups||["General"]}
+          taskTypes={activeProject.taskTypes||TASK_TYPES}
+          typeMeta={activeProject.typeMeta||TYPE_META}
+          onSave={(form)=>{
+            const newTask={...form,id:"t"+uid()};
+            updateProject({...activeProject,tasks:[...activeProject.tasks,newTask]});
+            setShowAddTask(false);
+          }}
+          onDelete={()=>{}}
+          onClose={()=>setShowAddTask(false)}
+        />
+      )}
     </div>
     </ThemeCtx.Provider>
+  );
+}
+
+// ─── INLINE GROUP/TYPE VIEWS (for tab routing) ────────────────────────────────
+function ManageGroupsInline({project,onUpdateProject}){
+  const th=useTheme();
+  const tIS=mkIS(th);
+  const [groups,setGroups]=useState(project.groups||["General"]);
+  const [newName,setNewName]=useState("");
+  const [editing,setEditing]=useState(null);
+  const [saved,setSaved]=useState(false);
+  const renamesRef=useRef({});
+  useEffect(()=>{renamesRef.current={};},[]);
+
+  const showToast=()=>{setSaved(true);setTimeout(()=>setSaved(false),2200);};
+
+  const save=(grpsOverride)=>{
+    const grps=grpsOverride||groups;
+    let finalGroups=grps;
+    if(editing!==null){const newVal=editing.value.trim();if(newVal)finalGroups=grps.map((g,i)=>i===editing.idx?newVal:g);}
+    const renames={...renamesRef.current};
+    if(editing!==null){const oldName=grps[editing.idx];const newVal=editing.value.trim();if(oldName&&newVal&&oldName!==newVal)renames[oldName]=newVal;}
+    const applyRenames=(ts)=>ts.map(t=>{const newGroup=renames[t.group]!=null?renames[t.group]:t.group;return{...t,group:newGroup,children:applyRenames(t.children||[])};});
+    const tasks=Object.keys(renames).length>0?applyRenames(project.tasks):project.tasks;
+    onUpdateProject({...project,groups:finalGroups,tasks});
+    showToast();
+  };
+  const commitEdit=(idx)=>{
+    if(!editing||editing.idx!==idx)return;
+    const val=editing.value.trim();const oldName=groups[idx];
+    if(oldName&&val&&oldName!==val)renamesRef.current[oldName]=val;
+    if(val)setGroups(g=>g.map((x,i)=>i===idx?val:x));
+    setEditing(null);
+  };
+  const addGroup=()=>{const n=newName.trim();if(!n||groups.includes(n))return;setGroups(g=>[...g,n]);setNewName("");};
+  const removeGroup=(idx)=>{if(groups.length<=1)return;setGroups(g=>g.filter((_,i)=>i!==idx));};
+  const move=(idx,dir)=>{const next=[...groups];const swap=idx+dir;if(swap<0||swap>=next.length)return;[next[idx],next[swap]]=[next[swap],next[idx]];setGroups(next);};
+
+  return(
+    <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
+      {/* Toast */}
+      {saved&&(
+        <div style={{position:"fixed",bottom:28,right:28,zIndex:999,background:"#22c55e",color:"#fff",padding:"8px 18px",borderRadius:10,fontSize:13,fontWeight:600,boxShadow:"0 4px 20px rgba(0,0,0,.15)",display:"flex",alignItems:"center",gap:7,animation:"fadeIn .2s ease"}}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Groups saved
+        </div>
+      )}
+      <div style={{maxWidth:480}}>
+        {/* Header row */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
+          <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Manage Groups</h2>
+          <button onClick={()=>save()}
+            style={{padding:"6px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Save
+          </button>
+        </div>
+        <p style={{fontSize:13,color:th.textMuted,marginBottom:20}}>Reorder, rename or remove task groups for this project.</p>
+        <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
+          {groups.map((g,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
+              <div style={{display:"flex",flexDirection:"column",gap:1}}>
+                <button onClick={()=>move(i,-1)} className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 4px",lineHeight:1}}>▲</button>
+                <button onClick={()=>move(i,1)}  className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 4px",lineHeight:1}}>▼</button>
+              </div>
+              <span style={{width:8,height:8,borderRadius:"50%",background:th.accent,display:"inline-block",flexShrink:0,opacity:.5}}/>
+              {editing?.idx===i
+                ?<input autoFocus value={editing.value} onChange={e=>setEditing(v=>({...v,value:e.target.value}))}
+                    onBlur={()=>commitEdit(i)} onKeyDown={e=>{if(e.key==="Enter")commitEdit(i);if(e.key==="Escape")setEditing(null);}}
+                    style={{...tIS,flex:1,height:28,fontSize:13,padding:"4px 8px"}}/>
+                :<span style={{flex:1,fontSize:13,color:th.textPrimary,fontWeight:500,cursor:"text"}} onClick={()=>setEditing({idx:i,value:g})}>{g}</span>
+              }
+              <button onClick={()=>setEditing({idx:i,value:g})} className="btn-ghost" style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,padding:"3px 6px",borderRadius:5}}>✏️</button>
+              <button onClick={()=>removeGroup(i)} className="btn-ghost" disabled={groups.length<=1}
+                style={{background:"none",border:"none",color:groups.length<=1?th.textFaint:"#ef4444",cursor:groups.length<=1?"not-allowed":"pointer",fontSize:13,padding:"3px 6px",borderRadius:5}}>✕</button>
+            </div>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:8}}>
+          <input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="New group name…"
+            onKeyDown={e=>e.key==="Enter"&&addGroup()}
+            style={{...tIS,flex:1,height:36,fontSize:13}}/>
+          <button onClick={addGroup} disabled={!newName.trim()||groups.includes(newName.trim())}
+            style={{padding:"0 16px",height:36,borderRadius:8,border:"none",background:newName.trim()&&!groups.includes(newName.trim())?th.accent:th.border,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0}}>
+            + Add
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ManageTypesInline({project,onUpdateProject}){
+  const th=useTheme();
+  const tIS=mkIS(th);
+  const [types,setTypes]=useState(project.taskTypes||["Epic","Story","Task","Subtask","Bug","Spike","Milestone"]);
+  const [meta,setMeta]=useState(project.typeMeta||TYPE_META);
+  const [newType,setNewType]=useState({name:"",icon:"🔧",color:"#4f46e5"});
+  const [saved,setSaved]=useState(false);
+  const updateMeta=(name,key,val)=>setMeta(m=>({...m,[name]:{...m[name],[key]:val}}));
+  const addType=()=>{const n=newType.name.trim();if(!n||types.includes(n))return;setTypes(t=>[...t,n]);setMeta(m=>({...m,[n]:{icon:newType.icon,color:newType.color}}));setNewType({name:"",icon:"🔧",color:"#4f46e5"});};
+  const removeType=(idx)=>{const name=types[idx];if(["Task","Epic","Story","Bug","Milestone"].includes(name))return;setTypes(t=>t.filter((_,i)=>i!==idx));setMeta(m=>{const next={...m};delete next[name];return next;});};
+  const save=()=>{onUpdateProject({...project,taskTypes:types,typeMeta:meta});setSaved(true);setTimeout(()=>setSaved(false),2200);};
+
+  return(
+    <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
+      {/* Toast */}
+      {saved&&(
+        <div style={{position:"fixed",bottom:28,right:28,zIndex:999,background:"#22c55e",color:"#fff",padding:"8px 18px",borderRadius:10,fontSize:13,fontWeight:600,boxShadow:"0 4px 20px rgba(0,0,0,.15)",display:"flex",alignItems:"center",gap:7,animation:"fadeIn .2s ease"}}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Task types saved
+        </div>
+      )}
+      <div style={{maxWidth:560}}>
+        {/* Header row */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
+          <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Task Types</h2>
+          <button onClick={save}
+            style={{padding:"6px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Save
+          </button>
+        </div>
+        <p style={{fontSize:13,color:th.textMuted,marginBottom:20}}>Customise the icon and colour for each task type.</p>
+
+        {/* Existing types */}
+        <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:20}}>
+          {types.map((name,i)=>{
+            const m=meta[name]||{icon:"✅",color:"#047857"};
+            const isCore=["Task","Epic","Story","Bug","Milestone"].includes(name);
+            return(
+              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
+                <select value={m.icon} onChange={e=>updateMeta(name,"icon",e.target.value)}
+                  style={{...tIS,width:52,height:32,fontSize:15,padding:"2px",textAlign:"center",flexShrink:0}}>
+                  {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
+                </select>
+                <div style={{flex:1,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
+                  <span style={{width:10,height:10,borderRadius:"50%",background:m.color,flexShrink:0,display:"inline-block"}}/>
+                  <span style={{fontSize:13,color:th.textPrimary,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{name}</span>
+                  {isCore&&<span style={{fontSize:10,color:th.textFaint,background:th.border,padding:"1px 6px",borderRadius:10,flexShrink:0}}>core</span>}
+                </div>
+                <div style={{display:"flex",gap:4,flexWrap:"wrap",maxWidth:140,flexShrink:0}}>
+                  {TYPE_COLORS.map(c=>(
+                    <button key={c} onClick={()=>updateMeta(name,"color",c)}
+                      style={{width:16,height:16,borderRadius:4,background:c,
+                        border:`2px solid ${m.color===c?"#fff":"transparent"}`,
+                        outline:m.color===c?`2px solid ${c}`:"none",
+                        outlineOffset:1,cursor:"pointer",flexShrink:0}}/>
+                  ))}
+                </div>
+                <button onClick={()=>removeType(i)} disabled={isCore} title={isCore?"Core type":"Remove"}
+                  className="btn-ghost"
+                  style={{background:"none",border:"none",color:isCore?th.textFaint:"#ef4444",cursor:isCore?"not-allowed":"pointer",fontSize:14,padding:"2px 6px",borderRadius:4,flexShrink:0}}>✕</button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Add new type */}
+        <div style={{padding:"14px 16px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
+          <div style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",letterSpacing:.7,marginBottom:12}}>Add New Type</div>
+          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+            <select value={newType.icon} onChange={e=>setNewType(v=>({...v,icon:e.target.value}))}
+              style={{...tIS,width:52,height:36,fontSize:15,padding:"2px",textAlign:"center",flexShrink:0}}>
+              {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
+            </select>
+            <input value={newType.name} onChange={e=>setNewType(v=>({...v,name:e.target.value}))}
+              placeholder="Type name…" onKeyDown={e=>e.key==="Enter"&&addType()}
+              style={{...tIS,flex:1,minWidth:100,height:36,fontSize:13}}/>
+            <div style={{display:"flex",gap:4,flexWrap:"wrap",maxWidth:120}}>
+              {TYPE_COLORS.map(c=>(
+                <button key={c} onClick={()=>setNewType(v=>({...v,color:c}))}
+                  style={{width:16,height:16,borderRadius:4,background:c,
+                    border:`2px solid ${newType.color===c?"#fff":"transparent"}`,
+                    outline:newType.color===c?`2px solid ${c}`:"none",
+                    outlineOffset:1,cursor:"pointer"}}/>
+              ))}
+            </div>
+            <button onClick={addType} disabled={!newType.name.trim()||types.includes(newType.name.trim())}
+              style={{padding:"0 16px",height:36,borderRadius:8,border:"none",
+                background:newType.name.trim()&&!types.includes(newType.name.trim())?th.accent:th.border,
+                color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>
+              + Add
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
