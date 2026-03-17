@@ -887,37 +887,101 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 }
 
 // ─── PROJECT MODAL ────────────────────────────────────────────────────────────
+const DEFAULT_GROUPS=["Planning","Design","Development","QA","Release"];
+
 function AddProjectModal({onSave,onClose,existing}){
   const th=useTheme();
   const tIS=mkIS(th);
-  const [form,setForm]=useState(existing||{name:"",description:"",color:PROJECT_COLORS[0],icon:PROJECT_ICONS[0]});
+  const defaultNew={name:"",description:"",color:PROJECT_COLORS[0],icon:PROJECT_ICONS[0],
+    groups:[...DEFAULT_GROUPS],taskTypes:[...TASK_TYPES],typeMeta:{...TYPE_META}};
+  const [form,setForm]=useState(existing||defaultNew);
+  const [newGroup,setNewGroup]=useState("");
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const isEdit=!!existing?.id;
+
+  const addGroup=()=>{const g=newGroup.trim();if(g&&!(form.groups||[]).includes(g)){s("groups",[...(form.groups||[]),g]);setNewGroup("");}};
+  const removeGroup=(g)=>s("groups",(form.groups||[]).filter(x=>x!==g));
+  const toggleType=(t)=>{
+    const cur=form.taskTypes||[];
+    if(cur.includes(t))s("taskTypes",cur.filter(x=>x!==t));
+    else s("taskTypes",[...cur,t]);
+  };
+
   const footer=(
     <div style={{display:"flex",gap:10,justifyContent:"flex-end",padding:"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
       <button onClick={onClose} style={{padding:"10px 20px",borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,fontWeight:500}}>Cancel</button>
       <button disabled={!form.name.trim()} onClick={()=>{if(form.name.trim()){
-        const p=isEdit?{...existing,...form}:{id:"p"+uid(),...form,members:["m1"],tasks:[],groups:["General"],taskTypes:[],typeMeta:{},createdAt:new Date().toISOString()};
+        const groups=(form.groups||[]).length?form.groups:DEFAULT_GROUPS;
+        const taskTypes=(form.taskTypes||[]).length?form.taskTypes:TASK_TYPES;
+        // Build typeMeta only for selected types
+        const typeMeta={};taskTypes.forEach(t=>{typeMeta[t]=TYPE_META[t]||{icon:"✅",color:"#3b82f6"};});
+        const p=isEdit
+          ?{...existing,...form,groups,taskTypes,typeMeta}
+          :{id:"p"+uid(),...form,groups,taskTypes,typeMeta,members:[],tasks:[],status:"Planning",createdAt:new Date().toISOString()};
         onSave(p);onClose();}}}
         style={{padding:"10px 24px",borderRadius:8,border:"none",background:form.name.trim()?th.accent:th.borderSub,color:"#fff",cursor:form.name.trim()?"pointer":"not-allowed",fontSize:13,fontWeight:600}}>
-        {isEdit?"Save":"Create Project"}
+        {isEdit?"Save Changes":"Create Project"}
       </button>
     </div>
   );
   return(
-    <Modal onClose={onClose} width={500} footer={footer}>
+    <Modal onClose={onClose} width={520} footer={footer}>
       <ModalHeader title={isEdit?"Edit Project":"New Project"} onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
-        <Field label="Project Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="e.g. Website Redesign" autoFocus/></Field>
-        <Field label="Description"><textarea style={{...tIS,height:72,resize:"none"}} value={form.description} onChange={e=>s("description",e.target.value)} placeholder="What is this project about?"/></Field>
-        <Field label="Icon">
-          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-            {PROJECT_ICONS.map(ic=><button key={ic} onClick={()=>s("icon",ic)} style={{width:40,height:40,borderRadius:8,border:`2px solid ${form.icon===ic?th.accent:th.border}`,background:form.icon===ic?th.accentSoftBg:th.inputBg,fontSize:18,cursor:"pointer",transition:"border-color .15s"}}>{ic}</button>)}
+        <Field label="Project Name" required>
+          <input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="e.g. Website Redesign" autoFocus/>
+        </Field>
+        <Field label="Description">
+          <textarea style={{...tIS,height:64,resize:"none"}} value={form.description} onChange={e=>s("description",e.target.value)} placeholder="What is this project about?"/>
+        </Field>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+          <Field label="Icon">
+            <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+              {PROJECT_ICONS.map(ic=><button key={ic} onClick={()=>s("icon",ic)} style={{width:36,height:36,borderRadius:7,border:`2px solid ${form.icon===ic?th.accent:th.border}`,background:form.icon===ic?th.accentSoftBg:th.inputBg,fontSize:16,cursor:"pointer"}}>{ic}</button>)}
+            </div>
+          </Field>
+          <Field label="Color">
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",paddingTop:4}}>
+              {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:26,height:26,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
+            </div>
+          </Field>
+        </div>
+
+        {/* Groups */}
+        <Field label="Groups">
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
+            {(form.groups||[]).map(g=>(
+              <span key={g} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",borderRadius:20,background:th.accentSoftBg,color:th.accent,fontSize:12,fontWeight:500}}>
+                {g}
+                <button onClick={()=>removeGroup(g)} style={{background:"none",border:"none",color:th.accent,cursor:"pointer",fontSize:13,lineHeight:1,padding:0,marginLeft:2,opacity:.7}}>×</button>
+              </span>
+            ))}
+          </div>
+          <div style={{display:"flex",gap:6}}>
+            <input value={newGroup} onChange={e=>setNewGroup(e.target.value)}
+              onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addGroup();}}}
+              placeholder="Add group..." style={{...tIS,flex:1,height:32,fontSize:12}}/>
+            <button onClick={addGroup} style={{padding:"0 12px",height:32,borderRadius:7,border:`1px solid ${th.border}`,background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0}}>+ Add</button>
           </div>
         </Field>
-        <Field label="Color">
-          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:28,height:28,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
+
+        {/* Task Types */}
+        <Field label="Task Types">
+          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+            {TASK_TYPES.map(t=>{
+              const sel=(form.taskTypes||[]).includes(t);
+              const meta=TYPE_META[t]||{icon:"✅",color:"#3b82f6"};
+              return(
+                <button key={t} onClick={()=>toggleType(t)}
+                  style={{display:"inline-flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:20,
+                    border:`1.5px solid ${sel?meta.color:th.border}`,
+                    background:sel?meta.color+"18":th.inputBg,
+                    color:sel?meta.color:th.textMuted,
+                    cursor:"pointer",fontSize:12,fontWeight:sel?600:400,transition:"all .15s"}}>
+                  <span>{meta.icon}</span>{t}
+                </button>
+              );
+            })}
           </div>
         </Field>
       </div>

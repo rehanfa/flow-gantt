@@ -337,6 +337,61 @@ server {
 
 Save as `/etc/nginx/sites-available/flow-gantt`, enable the site, run `sudo nginx -t && sudo systemctl reload nginx`, and open the firewall for port 80.
 
+### Two apps on the same server (demo + app)
+
+You can run both the **demo** app (this FlowGantt) and another **app** on the same server by using different domains and ports:
+
+| App   | Domains                      | Backend port (localhost) | Nginx config file              |
+|-------|------------------------------|---------------------------|---------------------------------|
+| Demo  | demo.ganttflow.io, demo.ganttflow.app | 8080                      | `flow-gantt` (this repo’s examples) |
+| App   | app.ganttflow.io, app.ganttflow.app   | 8081                      | `flow-gantt-app` (see below)   |
+
+**What you need:**
+
+1. **Demo (current)**  
+   - This FlowGantt runs in production mode: `docker compose -f docker-compose.prod.yml up -d` → bound to `127.0.0.1:8080`.  
+   - Nginx site: `flow-gantt` (from `nginx-https.conf.example` / `nginx-https-bootstrap.conf.example`) with `server_name demo.ganttflow.io demo.ganttflow.app` and `proxy_pass http://127.0.0.1:8080`.  
+   - Cert: `demo.ganttflow.io` (covers demo.ganttflow.io + demo.ganttflow.app).
+
+2. **Other app**  
+   - The other application must listen on **127.0.0.1:8081** (e.g. its own Docker with `ports: - "127.0.0.1:8081:80"` or equivalent).  
+   - Nginx site: **flow-gantt-app** (separate file so both can be enabled).  
+   - Cert: **app.ganttflow.io** (must include app.ganttflow.io and app.ganttflow.app).
+
+**Steps for the “app” (other application):**
+
+1. **DNS**  
+   Ensure **app.ganttflow.io** and **app.ganttflow.app** have A records pointing to this server.
+
+2. **Run the other app** so it listens on `127.0.0.1:8081` (e.g. different `docker-compose` with port 8081, or another process on 8081).
+
+3. **Get certificate for app domains** (if not already done).  
+   Use the bootstrap so Nginx can start without the 443 block:
+   ```bash
+   sudo cp nginx-https-app-bootstrap.conf.example /etc/nginx/sites-available/flow-gantt-app
+   sudo ln -sf /etc/nginx/sites-available/flow-gantt-app /etc/nginx/sites-enabled/flow-gantt-app
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot certonly --webroot -w /var/www/certbot -d app.ganttflow.io -d app.ganttflow.app
+   ```
+   If you already have a cert for **app.ganttflow.io** only, add the second domain:
+   ```bash
+   sudo certbot certonly --webroot -w /var/www/certbot -d app.ganttflow.io -d app.ganttflow.app --expand
+   ```
+
+4. **Switch to full HTTPS for app:**
+   ```bash
+   sudo cp nginx-https-app.conf.example /etc/nginx/sites-available/flow-gantt-app
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+5. **Keep demo config as-is**  
+   Do not change `flow-gantt`; it already serves demo.ganttflow.io and demo.ganttflow.app on port 8080.
+
+**Summary:**  
+- **demo.ganttflow.io** / **demo.ganttflow.app** → Nginx `flow-gantt` → `127.0.0.1:8080` (this app).  
+- **app.ganttflow.io** / **app.ganttflow.app** → Nginx `flow-gantt-app` → `127.0.0.1:8081` (other app).  
+Both Nginx configs can be enabled at the same time; Nginx chooses by `server_name`.
+
 ---
 
 ## 7. Configuration
@@ -382,4 +437,5 @@ If the build fails on `mirror.gcr.io` (e.g. network or region), try Option A wit
 - **Dockerfile:** Multi-stage (Node build → Nginx serve).
 - **Dev mode:** `docker compose up -d` → app on `http://<server>:8080`.
 - **Production mode:** `docker compose -f docker-compose.prod.yml up -d` + Nginx + Certbot (Section 6) → app on `https://demo.ganttflow.io` or `https://demo.ganttflow.app` (ports 80/443).
+- **Two apps on one server:** Demo (this app) on 8080 → demo.*; other app on 8081 → app.ganttflow.io / app.ganttflow.app. Use `nginx-https-app.conf.example` and `nginx-https-app-bootstrap.conf.example` for the app; see Section 6 “Two apps on the same server”.
 - **Server:** Install Docker + Compose, open firewall, clone/upload app, build and run with the compose file(s) for the mode you want.
