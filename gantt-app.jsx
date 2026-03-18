@@ -3542,108 +3542,135 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
   const memberCount=(project.members||[]).length;
   const statusColors={Active:"#22c55e",Planning:"#f59e0b",Completed:"#3b82f6",Paused:"#9ca3af"};
   const projStatus=project.status||"Active";
+  const statusColor=statusColors[projStatus]||"#9ca3af";
 
   const TABS=[
-    {id:"project-dashboard",label:"Project Dashboard"},
+    {id:"project-dashboard",label:"Dashboard"},
     {id:"tasks",label:"Tasks"},
-    {id:"gantt",label:"Gantt Chart"},
-    {id:"split",label:"Split View"},
+    {id:"gantt",label:"Gantt"},
+    {id:"split",label:"Split"},
     {id:"members",label:"Members"},
-    {id:"groups",label:"Group"},
-    {id:"types",label:"Task Types"},
+    {id:"groups",label:"Groups"},
+    {id:"types",label:"Types"},
   ];
 
   return(
-    <div style={{flexShrink:0,background:"transparent"}}>
+    <div style={{flexShrink:0,background:th.rootBg,borderBottom:`1px solid ${th.border}`}}>
 
-      {/* ── Row 1: Back + Edit/Delete ── */}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"18px 24px 0"}}>
-        <button onClick={onBack} style={{display:"flex",alignItems:"center",gap:5,background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,padding:"4px 0"}} className="btn-ghost">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      {/* ── Row 1: breadcrumb + project info + actions ── */}
+      <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",minWidth:0}}>
+
+        {/* Back breadcrumb */}
+        <button onClick={onBack}
+          style={{display:"flex",alignItems:"center",gap:4,background:"none",border:"none",
+            color:th.textMuted,cursor:"pointer",fontSize:12,padding:"4px 6px",
+            borderRadius:6,flexShrink:0,whiteSpace:"nowrap"}}
+          className="btn-ghost">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           Projects
         </button>
-        <div style={{display:"flex",gap:6,alignItems:"center"}}>
-          <button onClick={onEdit} style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12,fontWeight:500}} className="btn-ghost">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            Edit
-          </button>
-          <button onClick={onDelete} style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,border:"1px solid #fecaca",background:"none",color:"#ef4444",cursor:"pointer",fontSize:12,fontWeight:500}}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-            Delete
-          </button>
-        </div>
-      </div>
 
-      {/* ── Row 2: Project name + status badge ── */}
-      <div style={{padding:"16px 24px 0",display:"flex",alignItems:"center",gap:10}}>
-        <span style={{width:13,height:13,borderRadius:"50%",background:project.color||th.accent,display:"inline-block",flexShrink:0}}/>
-        <h1 style={{fontSize:22,fontWeight:700,color:th.textPrimary,margin:0,lineHeight:1.2}}>{project.name}</h1>
-        <span style={{background:statusColors[projStatus]+"18",color:statusColors[projStatus],fontSize:11,padding:"3px 10px",borderRadius:20,flexShrink:0,fontWeight:500,display:"inline-flex",alignItems:"center"}}>{projStatus}</span>
-      </div>
+        <span style={{color:th.border,fontSize:14,flexShrink:0}}>/</span>
 
-      {/* ── Row 3: Description ── */}
-      {project.description&&(
-        <p style={{color:th.textMuted,fontSize:13,margin:"10px 24px 0",lineHeight:1.5}}>{project.description}</p>
-      )}
-
-      {/* ── Row 4: Meta stats ── */}
-      <div style={{display:"flex",alignItems:"center",gap:20,padding:"14px 24px 16px",flexWrap:"wrap"}}>
-        <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:5}}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-          {memberCount} member{memberCount!==1?"s":""}
-        </span>
-        {startD&&endD&&(
-          <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:5}}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            {fmtDate(startD)} – {fmtDate(endD)}
+        {/* Project colour dot + name */}
+        <div style={{display:"flex",alignItems:"center",gap:7,flex:1,minWidth:0}}>
+          <span style={{width:10,height:10,borderRadius:"50%",background:project.color||th.accent,flexShrink:0,display:"inline-block"}}/>
+          <span style={{fontSize:15,fontWeight:700,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{project.name}</span>
+          {/* Status pill */}
+          <span style={{background:statusColor+"18",color:statusColor,fontSize:10,padding:"2px 8px",
+            borderRadius:20,flexShrink:0,fontWeight:600,border:`1px solid ${statusColor}30`,
+            display:isMobile?"none":"inline-flex",alignItems:"center"}}>
+            {projStatus}
           </span>
-        )}
-        <span style={{color:th.textMuted,fontSize:13,display:"flex",alignItems:"center",gap:8}}>
-          {done}/{total} tasks
-          <div style={{width:110,height:5,borderRadius:3,background:th.border,overflow:"hidden",display:"inline-block"}}>
-            <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:3,transition:"width .3s"}}/>
+        </div>
+
+        {/* Meta: dates + progress — hidden on mobile */}
+        {!isMobile&&(
+          <div style={{display:"flex",alignItems:"center",gap:14,flexShrink:0}}>
+            {startD&&endD&&(
+              <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap"}}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                {fmtDate(startD)} – {fmtDate(endD)}
+              </span>
+            )}
+            <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:6,whiteSpace:"nowrap"}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              {memberCount}
+            </span>
+            {/* Progress bar */}
+            <div style={{display:"flex",alignItems:"center",gap:6}}>
+              <div style={{width:80,height:4,borderRadius:2,background:th.border,overflow:"hidden"}}>
+                <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:2,transition:"width .3s"}}/>
+              </div>
+              <span style={{fontSize:11,fontWeight:600,color:th.textPrimary,minWidth:28}}>{pct}%</span>
+            </div>
           </div>
-          <strong style={{color:th.textPrimary,fontWeight:600,fontSize:13}}>{pct}%</strong>
-        </span>
+        )}
+
+        {/* Actions */}
+        <div style={{display:"flex",gap:5,alignItems:"center",flexShrink:0}}>
+          <button onClick={onEdit}
+            style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
+              border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
+              cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap"}}
+            className="btn-ghost">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            {!isMobile&&"Edit"}
+          </button>
+          <button onClick={onDelete}
+            style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
+              border:"1px solid #fecaca",background:"none",color:"#ef4444",
+              cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap"}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            {!isMobile&&"Delete"}
+          </button>
+          {!isMobile&&(
+            <button onClick={onAddTask}
+              style={{display:"flex",alignItems:"center",gap:5,padding:"5px 14px",borderRadius:20,
+                border:"none",background:th.accent,color:"#fff",cursor:"pointer",
+                fontSize:12,fontWeight:600,whiteSpace:"nowrap",marginLeft:4}}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Task
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* ── Row 5: Tab bar — hidden on mobile (bottom nav handles navigation) ── */}
+      {/* ── Row 2: Tab bar — desktop only ── */}
       {!isMobile&&(
-      <div style={{display:"flex",alignItems:"center",padding:"4px 16px",marginTop:0,gap:0}}>
-        <div className="tab-scroll-row" style={{display:"flex",alignItems:"center",flex:1,minWidth:0,gap:2,overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
-          {TABS.map(tab=>{
-            const active=activePage===tab.id;
-            const icon=TAB_ICONS[tab.id];
-            return(
-              <button key={tab.id}
-                onClick={()=>setActivePage(tab.id)}
-                style={{
-                  display:"inline-flex",alignItems:"center",gap:4,
-                  padding:"9px 10px",
-                  border:"none",
-                  borderRadius:active?7:0,
-                  background:active?(th.night?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)"):"none",
-                  cursor:"pointer",
-                  fontSize:11.5,
-                  fontWeight:active?600:500,
-                  color:active?th.textPrimary:th.textMuted,
-                  whiteSpace:"nowrap",
-                  flexShrink:0,
-                  transition:"background .12s,color .12s",
-                  letterSpacing:"0.01em",
-                }}>
-                <span style={{color:active?th.accent:th.textMuted,display:"flex",alignItems:"center",opacity:active?1:0.7}}>{icon}</span>
-                {tab.label}
-              </button>
-            );
-          })}
+        <div style={{display:"flex",alignItems:"center",padding:"0 12px 0 16px",gap:0,borderTop:`1px solid ${th.border}22`}}>
+          <div className="tab-scroll-row" style={{display:"flex",alignItems:"center",flex:1,minWidth:0,
+            overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
+            {TABS.map(tab=>{
+              const active=activePage===tab.id;
+              const icon=TAB_ICONS[tab.id];
+              return(
+                <button key={tab.id} onClick={()=>setActivePage(tab.id)}
+                  style={{
+                    display:"inline-flex",alignItems:"center",gap:5,
+                    padding:"10px 12px",
+                    border:"none",
+                    borderBottom:active?`2px solid ${th.accent}`:"2px solid transparent",
+                    borderTop:"2px solid transparent",
+                    background:"none",
+                    cursor:"pointer",
+                    fontSize:12,
+                    fontWeight:active?600:400,
+                    color:active?th.accent:th.textMuted,
+                    whiteSpace:"nowrap",
+                    flexShrink:0,
+                    transition:"color .12s, border-color .12s",
+                    marginBottom:-1,
+                  }}>
+                  <span style={{display:"flex",alignItems:"center",opacity:active?1:0.6}}>
+                    {icon}
+                  </span>
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <button onClick={onAddTask}
-          style={{padding:"7px 16px",borderRadius:20,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5,whiteSpace:"nowrap",flexShrink:0,marginLeft:8}}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add Task
-        </button>
-      </div>
       )}
     </div>
   );
