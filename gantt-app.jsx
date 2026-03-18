@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from "react";
+import React from "react";
 
 // ─── BREAKPOINT HOOK ─────────────────────────────────────────────────────────
 function useBreakpoint(){
@@ -3492,9 +3493,9 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
         </span>
       </div>
 
-      {/* ── Row 5: Tab bar — flat text tabs, no track background ── */}
+      {/* ── Row 5: Tab bar — hidden on mobile (bottom nav handles navigation) ── */}
+      {!isMobile&&(
       <div style={{display:"flex",alignItems:"center",padding:"4px 16px",marginTop:0,gap:0}}>
-        {/* Tabs — flat links, active gets a subtle rounded highlight */}
         <div className="tab-scroll-row" style={{display:"flex",alignItems:"center",flex:1,minWidth:0,gap:2,overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
           {TABS.map(tab=>{
             const active=activePage===tab.id;
@@ -3523,13 +3524,13 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
             );
           })}
         </div>
-        {/* + Add Task button */}
         <button onClick={onAddTask}
           style={{padding:"7px 16px",borderRadius:20,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5,whiteSpace:"nowrap",flexShrink:0,marginLeft:8}}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Add Task
         </button>
       </div>
+      )}
     </div>
   );
 }
@@ -3591,11 +3592,11 @@ export default function App(){
 
   // Mobile bottom tabs (only when inside a project)
   const MOBILE_TABS=[
-    {id:"project-dashboard",icon:"📊",label:"Overview"},
-    {id:"tasks",icon:"☰",label:"Tasks"},
-    {id:"gantt",icon:"📈",label:"Gantt"},
-    {id:"split",icon:"⧉",label:"Split"},
-    {id:"members",icon:"👥",label:"Members"},
+    {id:"project-dashboard",label:"Overview"},
+    {id:"tasks",label:"Tasks"},
+    {id:"gantt",label:"Gantt"},
+    {id:"split",label:"Split"},
+    {id:"members",label:"Members"},
   ];
   const showBottomNav=isSmall&&navPage==="project"&&!!activeProject;
 
@@ -3685,11 +3686,14 @@ export default function App(){
         <div style={{position:"fixed",bottom:0,left:0,right:0,height:56,background:th.cardBg,borderTop:`1px solid ${th.border}`,display:"flex",alignItems:"stretch",justifyContent:"space-around",zIndex:100}}>
           {MOBILE_TABS.map(v=>{
             const act=activePage===v.id;
+            const icon=TAB_ICONS[v.id];
             return(
               <button key={v.id} onClick={()=>setActivePage(v.id)}
-                style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,background:"none",border:"none",cursor:"pointer",color:act?th.accent:th.textMuted,borderTop:act?`2px solid ${th.accent}`:"2px solid transparent"}}>
-                <span style={{fontSize:18}}>{v.icon}</span>
-                <span style={{fontSize:9,fontWeight:act?700:500}}>{v.label}</span>
+                style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,background:"none",border:"none",cursor:"pointer",color:act?th.accent:th.textMuted,borderTop:act?`2px solid ${th.accent}`:"2px solid transparent",transition:"color .15s"}}>
+                <span style={{display:"flex",alignItems:"center",justifyContent:"center",width:22,height:22}}>
+                  {icon&&React.cloneElement(icon,{width:18,height:18})}
+                </span>
+                <span style={{fontSize:9,fontWeight:act?700:500,letterSpacing:"0.01em"}}>{v.label}</span>
               </button>
             );
           })}
