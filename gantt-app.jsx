@@ -1073,9 +1073,11 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
     <div style={{width:W,height:"100%",background:th.sidebarBg,borderRight:`1px solid ${th.sidebarBorder}`,display:"flex",flexDirection:"column",flexShrink:0,overflow:"hidden"}}>
       {/* Logo */}
       <div style={{padding:"18px 20px 14px",borderBottom:`1px solid ${th.sidebarBorder}`,display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
-        <div style={{width:32,height:32,borderRadius:8,background:th.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0}}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        <div style={{width:32,height:32,borderRadius:8,background:"#4f6ee8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5" y="9" width="10" height="3" rx="1.5" fill="white" opacity="0.9"/>
+            <rect x="10" y="15" width="13" height="3" rx="1.5" fill="white" opacity="0.9"/>
+            <rect x="7" y="21" width="16" height="3" rx="1.5" fill="white" opacity="0.9"/>
           </svg>
         </div>
         <span style={{fontWeight:700,fontSize:16,color:th.sidebarText,letterSpacing:-.3}}>GanttFlow</span>
