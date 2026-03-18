@@ -492,6 +492,99 @@ function TypePill({type,typeMeta}){
   return <span className="type-pill" style={{color:m.color,borderColor:m.color+"44",background:m.color+"11"}}>{m.icon} {type}</span>;
 }
 
+// ─── EMPTY STATE ─────────────────────────────────────────────────────────────
+const EMPTY_ILLUSTRATIONS={
+  tasks:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <rect x="8" y="6" width="36" height="40" rx="5" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
+      <rect x="15" y="16" width="22" height="3" rx="1.5" fill={color+"60"}/>
+      <rect x="15" y="23" width="16" height="3" rx="1.5" fill={color+"40"}/>
+      <rect x="15" y="30" width="19" height="3" rx="1.5" fill={color+"40"}/>
+      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
+      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  ),
+  members:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <circle cx="20" cy="18" r="8" fill={color+"20"} stroke={color+"50"} strokeWidth="1.5"/>
+      <path d="M6 42c0-7.732 6.268-14 14-14s14 6.268 14 14" stroke={color+"50"} strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+      <circle cx="36" cy="18" r="6" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
+      <path d="M28 42c0-5.523 3.582-10 8-10" stroke={color+"40"} strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
+      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  ),
+  gantt:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <rect x="6" y="8" width="40" height="36" rx="5" fill={color+"10"} stroke={color+"30"} strokeWidth="1.5"/>
+      <rect x="12" y="17" width="14" height="4" rx="2" fill={color+"60"}/>
+      <rect x="18" y="25" width="18" height="4" rx="2" fill={color+"45"}/>
+      <rect x="14" y="33" width="20" height="4" rx="2" fill={color+"30"}/>
+      <line x1="12" y1="13" x2="12" y2="42" stroke={color+"30"} strokeWidth="1" strokeDasharray="2 2"/>
+    </svg>
+  ),
+  projects:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <path d="M8 16a4 4 0 0 1 4-4h8l4 5h16a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V16z" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
+      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
+      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  ),
+  search:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <circle cx="22" cy="22" r="13" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
+      <line x1="31" y1="31" x2="44" y2="44" stroke={color+"50"} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="17" y1="22" x2="27" y2="22" stroke={color+"60"} strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  ),
+  assigned:(color)=>(
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+      <rect x="10" y="8" width="32" height="36" rx="4" fill={color+"10"} stroke={color+"30"} strokeWidth="1.5"/>
+      <path d="M20 26l4 4 8-8" stroke={color+"70"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+      <rect x="16" y="16" width="20" height="2.5" rx="1.25" fill={color+"30"}/>
+      <rect x="16" y="36" width="12" height="2.5" rx="1.25" fill={color+"20"}/>
+    </svg>
+  ),
+};
+
+function EmptyState({type="tasks",title,subtitle,action,actionLabel,compact=false}){
+  const th=useTheme();
+  const color=th.accent;
+  const illus=EMPTY_ILLUSTRATIONS[type]||EMPTY_ILLUSTRATIONS.tasks;
+  return(
+    <div style={{
+      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
+      padding:compact?"24px 16px":"44px 24px",
+      gap:compact?8:12,
+      flex:1,textAlign:"center",
+    }}>
+      <div style={{
+        width:compact?56:72,height:compact?56:72,
+        borderRadius:compact?16:20,
+        background:color+"0d",
+        display:"flex",alignItems:"center",justifyContent:"center",
+        marginBottom:compact?2:4,
+      }}>
+        {illus(color)}
+      </div>
+      <div style={{fontSize:compact?13:15,fontWeight:700,color:th.textPrimary,lineHeight:1.3}}>{title}</div>
+      {subtitle&&<div style={{fontSize:compact?11:12,color:th.textMuted,maxWidth:220,lineHeight:1.5}}>{subtitle}</div>}
+      {action&&actionLabel&&(
+        <button onClick={action}
+          style={{marginTop:4,padding:compact?"5px 14px":"7px 18px",borderRadius:8,border:"none",
+            background:color,color:"#fff",cursor:"pointer",
+            fontSize:compact?11:12,fontWeight:600,
+            boxShadow:`0 2px 8px ${color}44`,transition:"opacity .15s"}}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ─── MODAL WRAPPER ────────────────────────────────────────────────────────────
 // ─── PORTAL ──────────────────────────────────────────────────────────────────
 function Modal({onClose,children,footer,width=540}){
@@ -1938,11 +2031,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           </div>
           );})}
         {filteredTop.length===0&&(
-          <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:60,color:th.textFaint,gap:10}}>
-            <div style={{fontSize:30}}>⚡</div>
-            <div style={{fontSize:13,color:th.textMuted}}>No tasks yet</div>
-            <button onClick={()=>setModal({mode:"new"})} style={{padding:"7px 16px",borderRadius:7,border:`1px solid ${th.accent}`,background:th.accent+"22",color:th.accentLight,cursor:"pointer",fontSize:12}}>+ Create first task</button>
-          </div>
+<EmptyState type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={()=>setModal({mode:"new"})} actionLabel="+ New Task"/>
         )}
       </div>
 
@@ -2900,11 +2989,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
       <div ref={taskPanelScrollRef} style={{flex:1,overflowY:"auto",background:th.cardBg,position:"relative"}}
         onScroll={e=>onScrollSync?.(e.currentTarget.scrollTop)}>
         {flatRows.length===0?(
-          <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:40,gap:8,minHeight:120}}>
-            <div style={{fontSize:24}}>⚡</div>
-            <div style={{fontSize:12,color:th.textMuted}}>No tasks yet</div>
-            <button onClick={()=>setModal({mode:"new"})} style={{padding:"6px 14px",borderRadius:6,border:`1px solid ${th.accent}`,background:th.accent+"22",color:th.accentLight,cursor:"pointer",fontSize:11}}>+ Create first task</button>
-          </div>
+<EmptyState type="tasks" title="No tasks yet" subtitle="Add your first task" action={()=>setModal({mode:"new"})} actionLabel="+ New Task" compact/>
         ):(
         <div style={{height:totalH}}>
           {flatRows.map((row,ri)=>{
@@ -3149,15 +3234,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
       {/* Member list */}
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px"}}>
         {projectMembers.length===0?(
-          <div style={{padding:"40px 20px",textAlign:"center"}}>
-            <div style={{fontSize:32,marginBottom:8}}>👤</div>
-            <div style={{fontSize:12,color:th.textMuted,marginBottom:12}}>No members yet</div>
-            <button onClick={()=>openMemberModal(null)}
-              style={{padding:"6px 14px",borderRadius:7,border:`1px solid ${th.accent}`,
-                background:th.accent+"12",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500}}>
-              Add first member
-            </button>
-          </div>
+<EmptyState type="members" title="No members yet" subtitle="Add your first team member" action={()=>openMemberModal(null)} actionLabel="Add Member" compact/>
         ):projectMembers.map(m=>{
           const cnt=allItems.filter(x=>x.assigneeId===m.id).length;
           const doneC=allItems.filter(x=>x.assigneeId===m.id&&x.status==="Done").length;
@@ -3294,10 +3371,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                 padding:"1px 7px",borderRadius:10,fontWeight:600}}>{memberItems.length}</span>
             </div>
             {memberItems.length===0?(
-              <div style={{padding:"32px 24px",textAlign:"center"}}>
-                <div style={{fontSize:28,marginBottom:8}}>📭</div>
-                <div style={{fontSize:12,color:th.textMuted}}>No tasks assigned</div>
-              </div>
+<EmptyState type="assigned" title="No tasks assigned" subtitle="This member has no tasks yet" compact/>
             ):memberItems.map((t,i)=>{
               const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
               const sc=COLORS_S[t.status]||"#9ca3af";
@@ -3337,20 +3411,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
           </div>
         </>
       ):(
-        /* Empty state — no member selected */
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flex:1,gap:12,padding:40}}>
-          <div style={{width:64,height:64,borderRadius:20,background:th.accent+"12",
-            display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-          </div>
-          <div style={{textAlign:"center"}}>
-            <div style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:4}}>Select a member</div>
-            <div style={{fontSize:12,color:th.textMuted}}>Click on any team member to view their assigned tasks and progress</div>
-          </div>
-        </div>
+<EmptyState type="members" title="Select a member" subtitle="Click any team member to view their assigned tasks and progress"/>
       )}
     </div>
   );
@@ -3556,7 +3617,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
             <h2 style={{fontSize:13,fontWeight:600,color:th.textPrimary,marginBottom:10}}>Recent Tasks</h2>
             <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
               {recentTasks.length===0?(
-                <div style={{padding:20,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+<EmptyState type="tasks" title="No tasks yet" subtitle="Tasks will appear here once created" compact/>
               ):recentTasks.map((t,i)=>{
                 const p=taskProj(t);
                 const sc=COLORS_S[t.status]||"#6b7280";
@@ -3615,7 +3676,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
             {projects.length===0?(
               <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted}}>
                 <div style={{fontSize:28,marginBottom:8}}>📁</div>
-                <div style={{marginBottom:12,fontSize:13}}>No projects yet</div>
+
                 <button onClick={onAddProject} style={{padding:"7px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ New Project</button>
               </div>
             ):(
@@ -3661,7 +3722,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
             <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:12}}>Recent Tasks</h2>
             <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
               {recentTasks.length===0?(
-                <div style={{padding:28,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+                <EmptyState type="gantt" title="No tasks yet" subtitle="Add tasks to see them on the timeline" compact/>
               ):recentTasks.map((t,i)=>{
                 const p=taskProj(t);
                 const sc=COLORS_S[t.status]||"#6b7280";
@@ -3804,11 +3865,13 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
 
       {/* Grid */}
       {filtered.length===0?(
-        <div style={{textAlign:"center",padding:"60px 0",color:th.textMuted}}>
-          <div style={{fontSize:40,marginBottom:12}}>📁</div>
-          <div style={{fontSize:14}}>{search?"No projects match your search":"No projects yet"}</div>
-          {!search&&<button onClick={onAddProject} style={{marginTop:16,padding:"9px 18px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600}}>+ New Project</button>}
-        </div>
+        <EmptyState
+          type={search?"search":"projects"}
+          title={search?`No results for "${search}"`:"No projects yet"}
+          subtitle={search?"Try a different search term":"Create your first project to get started"}
+          action={!search?onAddProject:undefined}
+          actionLabel="+ New Project"
+        />
       ):(
         <>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16,marginBottom:24}}>
@@ -3906,7 +3969,7 @@ function ProjectDashboardView({project,members,onNavigateTasks}){
       <h2 style={{fontSize:15,fontWeight:600,color:th.textPrimary,marginBottom:14}}>Recent Tasks</h2>
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
         {recent.length===0?(
-          <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+<div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}><EmptyState type="tasks" title="No tasks yet" subtitle="Add tasks to start tracking project progress" compact/></div>
         ):recent.map((t,i)=>{
           const m=memberMap[t.assigneeId];
           const sc=COLORS_S[t.status]||"#6b7280";
