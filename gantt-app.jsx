@@ -2414,26 +2414,35 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         {/* ── RIGHT: scrollable timeline (header frozen outside scroll, body scrolls) ── */}
         <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           {/* ── Frozen date header — outside the scroll container so it never moves ── */}
-          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
+          <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.night?"#0f1117":th.cardBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
             <div data-header-inner="1" ref={headerMirrorRef} style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}>
               <div style={{display:"flex",alignItems:"center",height:"100%",minWidth:timelineW,flexShrink:0}}>
                 {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
                   const d=dateAt(dayViewStartDay+i);
                   const isToday=(dayViewStartDay+i)===today;
+                  const isWeekend=d.getDay()===0||d.getDay()===6;
                   return(
-                    <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>{MONTHS[d.getMonth()]} {d.getDate()}</span>
+                    <div key={i} style={{width:blockW,flexShrink:0,height:"100%",position:"relative",
+                      borderRight:`1px solid ${th.border}44`,
+                      background:isToday?th.accent+"18":isWeekend?(th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)"):"transparent",
+                      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}}>
+                      <span style={{fontSize:9,fontWeight:600,color:isToday?th.accent:(th.night?"rgba(255,255,255,0.3)":"rgba(0,0,0,0.3)"),textTransform:"uppercase",letterSpacing:.4}}>{["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]}</span>
+                      <span style={{fontSize:10,fontWeight:isToday?700:500,color:isToday?th.accent:th.textMuted,
+                        ...(isToday?{background:th.accent,color:"#fff",borderRadius:12,padding:"0 5px",lineHeight:"16px"}:{})}}>{d.getDate()}</span>
                     </div>
                   );
                 })}
                 {unit==="week"&&Array.from({length:totalBlocks},(_,i)=>{
                   const startDay=WEEK_START_OFFSET+i*7;
                   const d=dateAt(startDay);
-                  const weekNum=i+1;
                   const isToday=today>=startDay&&today<startDay+7;
                   return(
-                    <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>W{weekNum}, {MONTHS[d.getMonth()]}</span>
+                    <div key={i} style={{width:blockW,flexShrink:0,height:"100%",position:"relative",
+                      borderRight:`1px solid ${th.border}44`,
+                      background:isToday?th.accent+"15":"transparent",
+                      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}}>
+                      <span style={{fontSize:9,fontWeight:600,color:isToday?th.accent:(th.night?"rgba(255,255,255,0.35)":"rgba(0,0,0,0.35)"),textTransform:"uppercase",letterSpacing:.5}}>W{String(i+1).padStart(2,"0")}</span>
+                      <span style={{fontSize:10,fontWeight:isToday?700:400,color:isToday?th.accent:th.textMuted}}>{MONTHS[d.getMonth()]} {d.getDate()}</span>
                     </div>
                   );
                 })}
@@ -2443,15 +2452,19 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   const monthEndDay=daysFromBase(new Date(BASE_DATE.getFullYear(),BASE_DATE.getMonth()+i+1,0));
                   const isToday=today>=monthStartDay&&today<=monthEndDay;
                   return(
-                    <div key={i} style={{width:blockW,flexShrink:0,borderRight:`1px solid ${th.border}`,display:"flex",alignItems:"center",justifyContent:"center",height:"100%"}}>
-                      <span style={{color:isToday?th.accent:th.textMuted,fontSize:9,fontWeight:isToday?700:500}}>{MONTHS[d.getMonth()]}, {d.getFullYear()}</span>
+                    <div key={i} style={{width:blockW,flexShrink:0,height:"100%",position:"relative",
+                      borderRight:`1px solid ${th.border}44`,
+                      background:isToday?th.accent+"15":"transparent",
+                      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}}>
+                      <span style={{fontSize:9,fontWeight:600,color:isToday?th.accent:(th.night?"rgba(255,255,255,0.35)":"rgba(0,0,0,0.35)"),textTransform:"uppercase",letterSpacing:.5}}>{d.getFullYear()}</span>
+                      <span style={{fontSize:11,fontWeight:isToday?700:500,color:isToday?th.accent:th.textMuted}}>{MONTHS[d.getMonth()]}</span>
                     </div>
                   );
                 })}
                 {todayLineLeft>=0&&<div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",background:th.accent+"66",zIndex:3,pointerEvents:"none"}}/>}
-              </div>{/* end minWidth inner */}
-            </div>{/* end scrollLeft mirror */}
-          </div>{/* end frozen header */}
+              </div>
+            </div>
+          </div>
 
           {/* ── Scrollable body ── */}
           <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0,WebkitOverflowScrolling:"touch",maxHeight:"100%"}}
@@ -2462,24 +2475,47 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
             }}>
             <div style={{width:timelineW,minWidth:"100%",overflow:"hidden",background:th.cardBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0,touchAction:dragging?"none":"auto"}}>
-                {/* Vertical grid lines — rendered above row backgrounds (zIndex 4) */}
+
+                {/* Weekend column shading (Day view only) */}
+                {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
+                  const d=dateAt(dayViewStartDay+i);
+                  const isWeekend=d.getDay()===0||d.getDay()===6;
+                  if(!isWeekend)return null;
+                  return <div key={"wk"+i} style={{position:"absolute",left:i*blockW,top:0,width:blockW,height:"100%",
+                    background:th.night?"rgba(255,255,255,0.025)":"rgba(0,0,0,0.025)",pointerEvents:"none",zIndex:1}}/>;
+                })}
+
+                {/* Today column highlight */}
+                {todayLineLeft>=0&&<div style={{position:"absolute",left:Math.max(0,todayLineLeft),top:0,
+                  width:blockW,height:"100%",
+                  background:th.accent+(th.night?"0f":"0a"),pointerEvents:"none",zIndex:1}}/>}
+
+                {/* Vertical grid lines */}
                 {Array.from({length:totalBlocks+1},(_,i)=>(
                   <div key={"v"+i} style={{position:"absolute",left:i*blockW,top:0,width:1,height:"100%",
                     background:th.night
-                      ?(i===totalBlocks?th.border:"rgba(255,255,255,0.07)")
-                      :(i===totalBlocks?th.border:"rgba(0,0,0,0.08)"),
-                    pointerEvents:"none",zIndex:4}}/>
+                      ?(i===totalBlocks?th.border:"rgba(255,255,255,0.06)")
+                      :(i===totalBlocks?th.border:"rgba(0,0,0,0.06)"),
+                    pointerEvents:"none",zIndex:2}}/>
                 ))}
-                {/* Horizontal grid lines at row boundaries — above row backgrounds */}
+
+                {/* Horizontal row lines */}
                 {flatRows.reduce((acc,r,i)=>{const y=(i?acc[i-1]:0)+rowH(r);return[...acc,y];},[]).map((y,i)=>(
                   <div key={"h"+i} style={{position:"absolute",left:0,top:y,width:"100%",height:1,
-                    background:th.night?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.07)",
-                    pointerEvents:"none",zIndex:4}}/>
+                    background:th.night?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)",
+                    pointerEvents:"none",zIndex:2}}/>
                 ))}
-              {/* Today line — solid, above all rows and grid lines */}
-              {todayLineLeft>=0&&<div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",background:th.accent,zIndex:6,pointerEvents:"none"}}>
-                <div style={{position:"absolute",top:0,left:-12,background:th.accent,color:"#fff",fontSize:7,padding:"1px 4px",borderRadius:3,fontWeight:700,whiteSpace:"nowrap"}}>TODAY</div>
-              </div>}
+
+                {/* Today line — sharp with dot cap */}
+                {todayLineLeft>=0&&(
+                  <div style={{position:"absolute",left:todayLineLeft,top:0,width:2,height:"100%",
+                    background:th.accent,zIndex:6,pointerEvents:"none",opacity:.9}}>
+                    <div style={{position:"absolute",top:-1,left:-4,width:10,height:10,borderRadius:"50%",
+                      background:th.accent,boxShadow:`0 0 6px ${th.accent}`}}/>
+                    <div style={{position:"absolute",top:6,left:-14,background:th.accent,color:"#fff",
+                      fontSize:7,padding:"1px 4px",borderRadius:3,fontWeight:700,whiteSpace:"nowrap",letterSpacing:.3}}>TODAY</div>
+                  </div>
+                )}
 
               {(()=>{
                 let yOffset=0;
@@ -2491,8 +2527,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   if(row.type==="group"){
                     return(
                       <div key={row.key} style={{position:"absolute",top:y,left:0,right:0,height:rh,
-                        background:th.cardBg,borderBottom:`1px solid ${th.border}22`,zIndex:3}}>
-                        <div style={{position:"absolute",top:rh/2-0.5,left:0,right:0,height:1,background:th.border}}/>
+                        background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.03)",
+                        borderBottom:`1px solid ${th.border}33`,zIndex:3,
+                        display:"flex",alignItems:"center",paddingLeft:10,gap:6}}>
+                        <div style={{flex:1,height:1,background:th.night?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)"}}/>
                       </div>
                     );
                   }
@@ -2503,63 +2541,92 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   const isMilestone=tData.type==="Milestone"||tData.milestone;
                   const barL=barLeft(tData);
                   const barW=isMilestone?0:Math.max(barWidth(tData),4);
-                  const barH=Math.max(24-depth*4,10);
-                  const alpha=depth===0?1:depth===1?0.82:0.65;
+                  const barH=depth===0?22:depth===1?18:14;
+                  const progress=tData.progress||0;
+                  const rowBg=ri%2===0?"transparent":(th.night?"rgba(255,255,255,0.015)":"rgba(0,0,0,0.015)");
 
                   return(
                     <div key={t.id+"_row"}
                       style={{position:"absolute",top:y,left:0,right:0,height:rh,zIndex:3,
-                        background:depth===0?th.rowBg0:depth===1?th.rowBg1:th.rowBg2,
-                        borderBottom:`1px solid ${th.border}11`}}>
+                        background:rowBg,
+                        borderBottom:`1px solid ${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)"}`}}>
+
                       {isMilestone?(
+                        // ── Milestone diamond ──
                         <div className="task-bar"
-                          style={{position:"absolute",left:barL-7,top:(rh-14)/2,
-                            width:Math.max(14,isMobile?24:14),height:Math.max(14,isMobile?24:14),
+                          style={{position:"absolute",left:barL-9,top:(rh-18)/2,
+                            width:18,height:18,
                             background:meta.color,transform:"rotate(45deg)",
+                            borderRadius:3,
                             cursor:dragging?.id===tData.id?"grabbing":"grab",
-                            boxShadow:`0 0 8px ${meta.color}77`,zIndex:4,opacity:alpha,userSelect:"none",touchAction:"none"}}
+                            boxShadow:`0 0 0 2px ${th.cardBg}, 0 0 0 3px ${meta.color}88, 0 2px 8px ${meta.color}66`,
+                            zIndex:4,userSelect:"none",touchAction:"none"}}
                           onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}/>
                       ):(
+                        // ── Task bar ──
                         <div className="task-bar"
                           style={{
                             position:"absolute",left:barL,top:(rh-barH)/2,width:barW,height:barH,
-                            borderRadius:depth===0?5:3,
+                            borderRadius:barH/2,
                             cursor:dragging?.id===tData.id?"grabbing":"grab",
                             background:depth===0
-                              ?meta.color
-                              :`${meta.color}${depth===1?"99":"77"}`,
-                            border:`1px solid ${meta.color}${depth===0?"cc":"99"}`,
-                            boxShadow:depth===0?`0 2px 8px ${meta.color}44`:"none",
+                              ?`linear-gradient(135deg, ${meta.color}99 0%, ${meta.color}88 100%)`
+                              :`linear-gradient(135deg, ${meta.color}66 0%, ${meta.color}55 100%)`,
+                            boxShadow:depth===0
+                              ?`0 2px 6px ${meta.color}33`
+                              :"none",
                             display:"flex",alignItems:"center",overflow:"hidden",
-                            userSelect:"none",zIndex:4,opacity:alpha,touchAction:"none",
+                            userSelect:"none",zIndex:4,touchAction:"none",
                           }}
                           onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}>
-                          {/* ── Left resize handle — wider on touch ── */}
-                          <div style={{position:"absolute",left:0,top:0,width:isMobile?16:6,height:"100%",
-                            cursor:"ew-resize",background:"transparent",borderRadius:`${depth===0?5:3}px 0 0 ${depth===0?5:3}px`,zIndex:5,flexShrink:0,touchAction:"none"}}
+
+                          {/* Left resize handle */}
+                          <div style={{position:"absolute",left:0,top:0,width:isMobile?16:8,height:"100%",
+                            cursor:"ew-resize",zIndex:5,flexShrink:0,touchAction:"none",
+                            display:"flex",alignItems:"center",justifyContent:"center"}}
                             onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-start",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-start",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
-                          {/* ── Progress fill ── */}
-                          {(tData.progress||0)<100&&(
-                            <div style={{position:"absolute",right:0,top:0,height:"100%",width:`${100-(tData.progress||0)}%`,
-                              background:"rgba(255,255,255,0.45)",borderRadius:`0 ${depth===0?5:3}px ${depth===0?5:3}px 0`,pointerEvents:"none"}}/>
-                          )}
-                          {barW>36&&(
-                            <span style={{position:"relative",paddingLeft:10,fontSize:10,fontWeight:500,
-                              color:"#f8fafc",textShadow:"0 1px 2px rgba(0,0,0,.35)",letterSpacing:"0.02em",
-                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:barW-20,pointerEvents:"none"}}>
+                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-start",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
+                            {!isMobile&&barW>20&&<div style={{width:2,height:barH*0.5,borderRadius:1,background:"rgba(255,255,255,0.5)"}}/>}
+                          </div>
+
+                          {/* Progress — solid fill for completed portion */}
+                          <div style={{position:"absolute",left:0,top:0,height:"100%",
+                            width:`${progress}%`,
+                            background:depth===0
+                              ?`linear-gradient(135deg, ${meta.color} 0%, ${meta.color}dd 100%)`
+                              :`linear-gradient(135deg, ${meta.color}cc 0%, ${meta.color}aa 100%)`,
+                            borderRadius:`${barH/2}px ${progress===100?barH/2:0}px ${progress===100?barH/2:0}px ${barH/2}px`,
+                            boxShadow:progress>0&&depth===0?`inset 0 1px 0 rgba(255,255,255,0.25)`:"none",
+                            pointerEvents:"none",transition:"width .3s"}}/>
+
+                          {/* Label */}
+                          {barW>40&&(
+                            <span style={{position:"relative",zIndex:1,
+                              paddingLeft:12,paddingRight:8,
+                              fontSize:depth===0?10:9,
+                              fontWeight:depth===0?600:500,
+                              color:"#fff",
+                              textShadow:"0 1px 3px rgba(0,0,0,.4)",
+                              letterSpacing:.2,
+                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                              maxWidth:barW-20,pointerEvents:"none",userSelect:"none"}}>
                               {tData.name}
                             </span>
                           )}
-                          {/* ── Right resize handle — wider on touch ── */}
-                          <div style={{position:"absolute",right:0,top:0,width:isMobile?16:6,height:"100%",
-                            cursor:"ew-resize",background:"transparent",borderRadius:`0 ${depth===0?5:3}px ${depth===0?5:3}px 0`,zIndex:5,touchAction:"none"}}
+
+                          {/* Right resize handle */}
+                          <div style={{position:"absolute",right:0,top:0,width:isMobile?16:8,height:"100%",
+                            cursor:"ew-resize",zIndex:5,touchAction:"none",
+                            display:"flex",alignItems:"center",justifyContent:"center"}}
                             onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-end",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-end",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}/>
+                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-end",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
+                            {!isMobile&&barW>20&&<div style={{width:2,height:barH*0.5,borderRadius:1,background:"rgba(255,255,255,0.5)"}}/>}
+                          </div>
+
                         </div>
                       )}
                     </div>
