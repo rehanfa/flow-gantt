@@ -586,7 +586,6 @@ function EmptyState({type="tasks",title,subtitle,action,actionLabel,compact=fals
 }
 
 // ─── MODAL WRAPPER ────────────────────────────────────────────────────────────
-// ─── PORTAL ──────────────────────────────────────────────────────────────────
 function Modal({onClose,children,footer,width=540}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
@@ -606,6 +605,63 @@ function Modal({onClose,children,footer,width=540}){
         {footer}
       </div>
     </div>
+  );
+}
+
+// ─── TASK SIDE PANEL ─────────────────────────────────────────────────────────
+function TaskPanel({onClose,children,footer,title,isNew}){
+  const th=useTheme();
+  const {isMobile,isTablet}=useBreakpoint();
+  const isSmall=isMobile||isTablet;
+  // On small screens fall back to bottom sheet
+  if(isSmall){
+    return(
+      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:9000}} onClick={onClose}>
+        <div style={{background:th.modalBg,borderRadius:"20px 20px 0 0",width:"100%",maxHeight:"92dvh",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}
+          onClick={e=>e.stopPropagation()}>
+          <div style={{width:40,height:4,borderRadius:2,background:"#e0e0e0",margin:"12px auto 0",flexShrink:0}}/>
+          <div style={{overflowY:"auto",flex:1,padding:"16px 16px 8px",WebkitOverflowScrolling:"touch"}}>{children}</div>
+          {footer}
+        </div>
+      </div>
+    );
+  }
+  return(
+    <>
+      {/* Subtle backdrop — doesn't block interaction */}
+      <div style={{position:"fixed",inset:0,zIndex:8999,pointerEvents:"none",
+        background:"rgba(0,0,0,0)"}}/>
+      {/* Panel */}
+      <div style={{
+        position:"fixed",top:0,right:0,bottom:0,
+        width:Math.min(480,window.innerWidth-60),
+        zIndex:9000,
+        background:th.modalBg,
+        borderLeft:`1px solid ${th.border}`,
+        display:"flex",flexDirection:"column",
+        boxShadow:"-8px 0 40px rgba(0,0,0,.15)",
+        animation:"slideInRight .2s cubic-bezier(.4,0,.2,1)",
+      }}>
+        {/* Panel header */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
+          padding:"16px 20px",borderBottom:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{width:4,height:20,borderRadius:2,background:th.accent,flexShrink:0}}/>
+            <h2 style={{color:th.textPrimary,fontSize:15,fontWeight:700,margin:0}}>{title}</h2>
+          </div>
+          <button onClick={onClose}
+            style={{background:"none",border:`1px solid ${th.border}`,color:th.textMuted,
+              fontSize:14,cursor:"pointer",width:28,height:28,borderRadius:7,
+              display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}
+            className="btn-ghost">✕</button>
+        </div>
+        {/* Scrollable content */}
+        <div style={{overflowY:"auto",flex:1,padding:"16px 20px 0",WebkitOverflowScrolling:"touch"}}>
+          {children}
+        </div>
+        {footer}
+      </div>
+    </>
   );
 }
 
@@ -912,8 +968,9 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   );
 
   return(
-    <Modal onClose={handleClose} width={580} footer={Footer}>
-      <ModalHeader title={isNew?(parentType?`Add Child Task`:"New Task"):`Edit Task`} onClose={handleClose}/>
+    <TaskPanel onClose={handleClose} footer={Footer}
+      title={isNew?(parentType?`Add Child Task`:"New Task"):`Edit: ${form.name||"Task"}`}
+      isNew={isNew}>
 
       {/* Task type pills */}
       <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:14}}>
@@ -1143,12 +1200,10 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
         </label>
 
       </div>
-      <div style={{height:4}}/>
-    </Modal>
+      <div style={{height:16}}/>
+    </TaskPanel>
   );
 }
-
-// ─── PROJECT MODAL ────────────────────────────────────────────────────────────
 const DEFAULT_GROUPS=["Planning","Design","Development","QA","Release"];
 
 function AddProjectModal({onSave,onClose,existing}){
@@ -3606,56 +3661,130 @@ function ProjectCard({project,members,onClick}){
   const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
   const done=allTasks.filter(t=>t.status==="Done").length;
   const total=allTasks.length;
+  const inProgress=allTasks.filter(t=>t.status==="In Progress").length;
   const pct=total?Math.round(allTasks.reduce((s,t)=>s+(t.progress||0),0)/total):0;
-  const memberCount=(project.members||[]).length;
+  const projectMembers=(project.members||[]).map(id=>members.find(m=>m.id===id)).filter(Boolean);
   const validDate=(s)=>s&&typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s));
-  const dates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
-  const dueDate=dates[dates.length-1];
-  const fmtDate=(s)=>{if(!s)return"—";const d=new Date(s);return isNaN(d)?"—":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+  const endDates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
+  const dueDate=endDates[endDates.length-1];
   const statusColors={Active:"#22c55e",Planning:"#f59e0b",Completed:"#3b82f6",Paused:"#9ca3af"};
   const projStatus=project.status||"Active";
+  const color=project.color||th.accent;
+
+  // Deadline badge
+  const deadlineBadge=()=>{
+    if(!dueDate)return null;
+    const end=new Date(dueDate); end.setHours(0,0,0,0);
+    const now=new Date(); now.setHours(0,0,0,0);
+    const diff=Math.round((end-now)/86400000);
+    if(pct>=100)return null;
+    if(diff<0)return{label:`${Math.abs(diff)}d overdue`,color:"#ef4444",bg:"#ef444418"};
+    if(diff===0)return{label:"Due today",color:"#f97316",bg:"#f9731618"};
+    if(diff<=7)return{label:`${diff}d left`,color:"#f97316",bg:"#f9731618"};
+    if(diff<=30)return{label:`${diff}d left`,color:th.textMuted,bg:th.night?"rgba(255,255,255,0.06)":th.border};
+    return null;
+  };
+  const badge=deadlineBadge();
+
+  // Progress ring
+  const R=22, C=2*Math.PI*R;
+  const stroke=pct===100?"#22c55e":color;
+
   return(
     <div className="proj-card" onClick={onClick}
-      style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",cursor:"pointer",transition:"all .18s",display:"flex",flexDirection:"column",gap:10}}>
-      {/* Header */}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-        <div style={{display:"flex",alignItems:"center",gap:7,flex:1,minWidth:0}}>
-          <span style={{width:9,height:9,borderRadius:"50%",background:project.color||th.accent,flexShrink:0,display:"inline-block"}}/>
-          <span style={{fontWeight:600,fontSize:13,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{project.name}</span>
-        </div>
-        <span style={{background:statusColors[projStatus]+"18",color:statusColors[projStatus],fontSize:10,fontWeight:500,padding:"2px 8px",borderRadius:20,flexShrink:0,whiteSpace:"nowrap"}}>
-          {projStatus}
-        </span>
-      </div>
-      {/* Description — single line, cropped */}
-      <p style={{color:th.textMuted,fontSize:12,lineHeight:1.4,margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-        {project.description||"No description"}
-      </p>
-      {/* Progress */}
-      <div>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
-          <span style={{color:th.textMuted,fontSize:11}}>{done}/{total} tasks</span>
-          <span style={{fontWeight:700,fontSize:12,color:th.textPrimary}}>{pct}%</span>
-        </div>
-        <div style={{height:3,borderRadius:2,background:th.border,overflow:"hidden"}}>
-          <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:2,transition:"width .3s"}}/>
-        </div>
-      </div>
-      {/* Footer */}
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-        <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:3}}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            {memberCount}
+      style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:14,
+        cursor:"pointer",transition:"all .18s",display:"flex",flexDirection:"column",
+        overflow:"hidden",position:"relative"}}>
+
+      {/* Color accent strip */}
+      <div style={{height:4,background:color,flexShrink:0,
+        opacity: projStatus==="Paused"?0.4:0.85}}/>
+
+      <div style={{padding:"14px 16px 16px",display:"flex",flexDirection:"column",gap:11,flex:1}}>
+
+        {/* Header: name + status */}
+        <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8}}>
+          <span style={{fontWeight:700,fontSize:14,color:th.textPrimary,
+            overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1,lineHeight:1.3}}>
+            {project.name}
           </span>
-          {dueDate&&(
-            <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:3}}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              {fmtDate(dueDate)}
-            </span>
-          )}
+          <span style={{
+            fontSize:10,fontWeight:600,padding:"2px 8px",borderRadius:20,flexShrink:0,whiteSpace:"nowrap",
+            background:statusColors[projStatus]+"18",color:statusColors[projStatus],
+            border:`1px solid ${statusColors[projStatus]}30`}}>
+            {projStatus}
+          </span>
         </div>
-        <span style={{color:th.textMuted,fontSize:13}}>→</span>
+
+        {/* Description */}
+        <p style={{color:th.textMuted,fontSize:12,lineHeight:1.45,margin:0,
+          overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>
+          {project.description||"No description"}
+        </p>
+
+        {/* Progress ring + stats */}
+        <div style={{display:"flex",alignItems:"center",gap:14}}>
+          {/* Ring */}
+          <div style={{position:"relative",flexShrink:0,width:52,height:52}}>
+            <svg width={52} height={52} style={{transform:"rotate(-90deg)"}}>
+              <circle cx={26} cy={26} r={R} fill="none"
+                stroke={th.night?"rgba(255,255,255,0.08)":th.border} strokeWidth={4}/>
+              <circle cx={26} cy={26} r={R} fill="none"
+                stroke={stroke} strokeWidth={4}
+                strokeDasharray={`${(pct/100)*C} ${C}`}
+                strokeLinecap="round"
+                style={{transition:"stroke-dasharray .4s"}}/>
+            </svg>
+            <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <span style={{fontSize:11,fontWeight:800,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{pct}%</span>
+            </div>
+          </div>
+          {/* Task counts */}
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:12,color:th.textPrimary,fontWeight:600,marginBottom:3}}>{done}/{total} tasks done</div>
+            {inProgress>0&&(
+              <div style={{fontSize:11,color:"#3b82f6"}}>{inProgress} in progress</div>
+            )}
+            {badge&&(
+              <div style={{marginTop:4,display:"inline-flex",alignItems:"center",
+                fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:8,
+                background:badge.bg,color:badge.color}}>
+                {badge.label}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer: avatar stack + member count */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:"auto"}}>
+          {/* Avatar stack */}
+          <div style={{display:"flex",alignItems:"center"}}>
+            {projectMembers.slice(0,4).map((m,i)=>(
+              <div key={m.id} title={m.name}
+                style={{marginLeft:i===0?0:-8,zIndex:4-i,position:"relative",
+                  border:`2px solid ${th.cardBg}`,borderRadius:"50%"}}>
+                <Avatar name={m.avatar} color={m.color} size={24}/>
+              </div>
+            ))}
+            {projectMembers.length>4&&(
+              <div style={{marginLeft:-8,width:24,height:24,borderRadius:"50%",
+                background:th.border,border:`2px solid ${th.cardBg}`,
+                display:"flex",alignItems:"center",justifyContent:"center",
+                fontSize:9,fontWeight:700,color:th.textMuted,zIndex:0}}>
+                +{projectMembers.length-4}
+              </div>
+            )}
+            {projectMembers.length===0&&(
+              <span style={{fontSize:11,color:th.textFaint}}>No members</span>
+            )}
+          </div>
+          <span style={{color:th.accent,fontSize:12,fontWeight:600,
+            display:"flex",alignItems:"center",gap:3}}>
+            Open
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </span>
+        </div>
+
       </div>
     </div>
   );
@@ -5169,8 +5298,8 @@ export default function App(){
       />
     )}
     {showShortcuts&&<ShortcutsHelp onClose={()=>setShowShortcuts(false)}/>}
-    {/* ? help button */}
-    {!isSmall&&(
+    {/* ? help button — hidden when task panel is open */}
+    {!isSmall&&!projectModal&&(
       <button onClick={()=>setShowShortcuts(v=>!v)}
         title="Keyboard shortcuts (?)"
         style={{position:"fixed",bottom:20,right:20,zIndex:9000,
