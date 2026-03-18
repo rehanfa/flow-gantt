@@ -1619,11 +1619,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           );
         })()}
 
-        {/* CSV menu */}
-        {csvHandlers&&<CsvMenu th={th}
-          onImport={csvHandlers.importTasks}
-          onExport={csvHandlers.exportTasks}
-          onTemplate={csvHandlers.templateTasks}/>}
+        {/* CSV menu — handled by project header More button */}
       </div>
 
       {/* ── Column headers ── */}
@@ -2712,11 +2708,6 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
       <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0,gap:6}}>
         <span style={{color:th.textPrimary,fontSize:13,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>Members ({projectMembers.length})</span>
         <button onClick={()=>openMemberModal(null)} style={{padding:"5px 11px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Add</button>
-        {csvHandlers&&<CsvMenu th={th}
-          onImport={csvHandlers.importMembers}
-          onExport={csvHandlers.exportMembers}
-          onTemplate={csvHandlers.templateMembers}
-          align="right"/>}
       </div>
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"7px",background:th.cardBg}}>
         {projectMembers.map(m=>{
@@ -3408,9 +3399,17 @@ const TAB_ICONS = {
 };
 
 // ─── PROJECT HEADER + TAB BAR ─────────────────────────────────────────────────
-function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,onDelete,onManageGroups,onManageTypes,onAddTask}){
+function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,onDelete,onManageGroups,onManageTypes,onAddTask,csvHandlers}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
+  const [moreOpen,setMoreOpen]=useState(false);
+  const moreRef=useRef(null);
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const h=(e)=>{if(moreRef.current&&!moreRef.current.contains(e.target))setMoreOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[moreOpen]);
+
   const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
   const done=allTasks.filter(t=>t.status==="Done").length;
   const total=allTasks.length;
@@ -3435,6 +3434,23 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
     {id:"types",label:"Types"},
   ];
 
+  const BtnRow=({icon,label,onClick,isImport,onChange,color})=>(
+    isImport
+      ?<label style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",fontSize:12,
+          color:color||th.textPrimary,cursor:"pointer",width:"100%",boxSizing:"border-box",borderRadius:7}}
+          className="row-hover">
+          <span style={{color:color||th.textMuted,display:"flex",flexShrink:0}}>{icon}</span>{label}
+          <input type="file" accept=".csv" style={{display:"none"}} onChange={(e)=>{onChange(e);setMoreOpen(false);}}/>
+        </label>
+      :<button onClick={()=>{onClick();setMoreOpen(false);}}
+          style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",fontSize:12,
+            color:color||th.textPrimary,background:"none",border:"none",cursor:"pointer",
+            width:"100%",textAlign:"left",borderRadius:7}}
+          className="row-hover">
+          <span style={{color:color||th.textMuted,display:"flex",flexShrink:0}}>{icon}</span>{label}
+        </button>
+  );
+
   return(
     <div style={{flexShrink:0,background:th.rootBg,borderBottom:`1px solid ${th.border}`}}>
 
@@ -3457,7 +3473,6 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
         <div style={{display:"flex",alignItems:"center",gap:7,flex:1,minWidth:0}}>
           <span style={{width:10,height:10,borderRadius:"50%",background:project.color||th.accent,flexShrink:0,display:"inline-block"}}/>
           <span style={{fontSize:15,fontWeight:700,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{project.name}</span>
-          {/* Status pill */}
           <span style={{background:statusColor+"18",color:statusColor,fontSize:10,padding:"2px 8px",
             borderRadius:20,flexShrink:0,fontWeight:600,border:`1px solid ${statusColor}30`,
             display:isMobile?"none":"inline-flex",alignItems:"center"}}>
@@ -3478,7 +3493,6 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
               {memberCount}
             </span>
-            {/* Progress bar */}
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               <div style={{width:80,height:4,borderRadius:2,background:th.border,overflow:"hidden"}}>
                 <div style={{width:`${pct}%`,height:"100%",background:project.color||th.accent,borderRadius:2,transition:"width .3s"}}/>
@@ -3505,6 +3519,48 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
             {!isMobile&&"Delete"}
           </button>
+
+          {/* ⋯ More — CSV import/export */}
+          {csvHandlers&&(
+            <div ref={moreRef} style={{position:"relative"}}>
+              <button onClick={()=>setMoreOpen(v=>!v)}
+                style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
+                  border:`1px solid ${moreOpen?th.accent:th.border}`,
+                  background:moreOpen?th.accent+"12":"none",
+                  color:moreOpen?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap",
+                  transition:"all .15s"}}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                </svg>
+                {!isMobile&&"More"}
+              </button>
+              {moreOpen&&(
+                <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",
+                  zIndex:9000,width:220,
+                  background:th.cardBg,border:`1px solid ${th.border}`,
+                  borderRadius:12,boxShadow:"0 8px 30px rgba(0,0,0,.12)",
+                  padding:"6px",animation:"fadeIn .12s ease",
+                  overflow:"hidden"}}>
+
+                  {/* Tasks section */}
+                  <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
+                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Tasks" onChange={csvHandlers.importTasks}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Tasks" onClick={csvHandlers.exportTasks}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Tasks Template" onClick={csvHandlers.templateTasks}/>
+
+                  <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
+
+                  {/* Members section */}
+                  <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#8b5cf6",textTransform:"uppercase",letterSpacing:.7}}>Members</div>
+                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Members" onChange={csvHandlers.importMembers}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Members" onClick={csvHandlers.exportMembers}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Members Template" onClick={csvHandlers.templateMembers}/>
+                </div>
+              )}
+            </div>
+          )}
+
           {!isMobile&&(
             <button onClick={onAddTask}
               style={{display:"flex",alignItems:"center",gap:5,padding:"5px 14px",borderRadius:20,
@@ -3755,7 +3811,14 @@ export default function App(){
                   onManageGroups={()=>setShowManageGroups(true)}
                   onManageTypes={()=>setShowManageTypes(true)}
                   onAddTask={()=>setShowAddTask(true)}
-
+                  csvHandlers={{
+                    importTasks:(e)=>csvHandleImport(activeProject,e,"tasks"),
+                    exportTasks:()=>csvHandleExportTasks(activeProject),
+                    templateTasks:csvHandleTemplateTasks,
+                    importMembers:(e)=>csvHandleImport(activeProject,e,"members"),
+                    exportMembers:()=>csvHandleExportMembers(activeProject),
+                    templateMembers:csvHandleTemplateMembers,
+                  }}
 />
                 {/* White content card with padding on all sides */}
                 <div style={{flex:1,overflow:"hidden",padding:isSmall?0:"16px 16px 16px"}} className="fade-in">
@@ -3764,22 +3827,12 @@ export default function App(){
                       onNavigateTasks={(filter)=>{setTaskFilter(filter);setActivePage("tasks");}}/>}
                     {activePage==="tasks"&&(
                       <TaskFilterCtx.Provider value={taskFilter}>
-                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}
-                          csvHandlers={{
-                            importTasks:(e)=>csvHandleImport(activeProject,e,"tasks"),
-                            exportTasks:()=>csvHandleExportTasks(activeProject),
-                            templateTasks:csvHandleTemplateTasks,
-                          }}/>
+                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
                       </TaskFilterCtx.Provider>
                     )}
                     {activePage==="split"&&<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>}
                     {activePage==="gantt"&&<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>}
-                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}
-                      csvHandlers={{
-                        importMembers:(e)=>csvHandleImport(activeProject,e,"members"),
-                        exportMembers:()=>csvHandleExportMembers(activeProject),
-                        templateMembers:csvHandleTemplateMembers,
-                      }}/>}
+                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
                     {activePage==="groups"&&<ManageGroupsInline project={activeProject} onUpdateProject={updateProject}/>}
                     {activePage==="types"&&<ManageTypesInline project={activeProject} onUpdateProject={updateProject}/>}
                   </div>
