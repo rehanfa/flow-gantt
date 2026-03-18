@@ -1078,7 +1078,7 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
             <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
           </svg>
         </div>
-        <span style={{fontWeight:700,fontSize:16,color:th.sidebarText,letterSpacing:-.3}}>FlowGantt</span>
+        <span style={{fontWeight:700,fontSize:16,color:th.sidebarText,letterSpacing:-.3}}>GanttFlow</span>
         {isSmall&&<button onClick={closeMobile} style={{marginLeft:"auto",background:"none",border:"none",color:th.textMuted,fontSize:18,cursor:"pointer",padding:"2px 4px",borderRadius:4,lineHeight:1}}>✕</button>}
       </div>
 
@@ -3790,6 +3790,21 @@ export default function App(){
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
   },[projects]);
+
+  useEffect(()=>{
+    // Set page title and favicon
+    document.title="GanttFlow";
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="8" fill="#4f6ee8"/>
+      <rect x="5" y="9" width="10" height="3" rx="1.5" fill="white" opacity="0.9"/>
+      <rect x="10" y="15" width="13" height="3" rx="1.5" fill="white" opacity="0.9"/>
+      <rect x="7" y="21" width="16" height="3" rx="1.5" fill="white" opacity="0.9"/>
+    </svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+    let link=document.querySelector("link[rel~='icon']");
+    if(!link){link=document.createElement("link");link.rel="icon";document.head.appendChild(link);}
+    link.href=url;
+  },[]);
 
   useEffect(()=>{
     const onKey=(e)=>{
