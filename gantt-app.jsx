@@ -294,38 +294,38 @@ const SEED_TASKS=[
       mkItemFromLegacy("t1s2c","Stakeholder sign-off","Milestone",6,1,"Urgent","Done","m1","",[],100),
     ]),
   ]),
-  mkItemFromLegacy("t2","Design","Epic",7,9,"High","In Progress","m3","Design",["t1"],55,"UI/UX design phase",[
+  mkItemFromLegacy("t2","Design","Epic",7,9,"High","In Progress","m3","Design",[],55,"UI/UX design phase",[
     mkItemFromLegacy("t2s1","UI/UX Design","Story",7,8,"High","In Progress","m3","Design",[],55,"",[
       mkItemFromLegacy("t2s1a","Wireframes — core screens","Task",7,3,"High","Done","m3","",[],100),
       mkItemFromLegacy("t2s1b","High-fidelity mockups","Task",10,3,"High","In Progress","m3","",[],60),
       mkItemFromLegacy("t2s1c","Prototype & user testing","Subtask",13,2,"Normal","To Do","m3","",[],0),
     ]),
-    mkItemFromLegacy("t2s2","Design Review","Milestone",15,1,"Normal","To Do","m1","Design",["t2s1"],0),
+    mkItemFromLegacy("t2s2","Design Review","Milestone",15,1,"Normal","To Do","m1","Design",[],0),
   ]),
-  mkItemFromLegacy("t3","Development","Epic",7,20,"Urgent","In Progress","m2","Development",["t1"],30,"",[
+  mkItemFromLegacy("t3","Development","Epic",7,20,"Urgent","In Progress","m2","Development",[],30,"",[
     mkItemFromLegacy("t3s1","Backend Architecture","Story",7,6,"Urgent","In Progress","m2","Development",[],40,"",[
       mkItemFromLegacy("t3s1a","Define DB schema","Task",7,2,"Urgent","Done","m2","",[],100),
       mkItemFromLegacy("t3s1b","Set up microservices","Task",9,2,"High","In Progress","m2","",[],50),
       mkItemFromLegacy("t3s1c","Auth service (JWT)","Subtask",11,2,"High","To Do","m2","",[],0),
     ]),
-    mkItemFromLegacy("t3s2","Frontend Development","Story",13,10,"High","To Do","m3","Development",["t2s1"],0,"",[
+    mkItemFromLegacy("t3s2","Frontend Development","Story",13,10,"High","To Do","m3","Development",[],0,"",[
       mkItemFromLegacy("t3s2a","Component library setup","Task",13,2,"Normal","To Do","m3","",[],0),
       mkItemFromLegacy("t3s2b","Dashboard screens","Task",15,4,"High","To Do","m3","",[],0),
       mkItemFromLegacy("t3s2c","Gantt chart UI","Spike",19,4,"High","To Do","m3","",[],0),
     ]),
     mkItemFromLegacy("t3s3","Login bug on Safari","Bug",20,2,"Urgent","To Do","m4","Development",[],0),
   ]),
-  mkItemFromLegacy("t4","QA & Release","Epic",25,15,"Urgent","To Do","m4","QA",["t3"],0,"",[
+  mkItemFromLegacy("t4","QA & Release","Epic",25,15,"Urgent","To Do","m4","QA",[],0,"",[
     mkItemFromLegacy("t4s1","Testing","Story",25,8,"Urgent","To Do","m4","QA",[],0,"",[
       mkItemFromLegacy("t4s1a","Unit & integration tests","Task",25,4,"High","To Do","m4","",[],0),
       mkItemFromLegacy("t4s1b","E2E test suite","Task",29,3,"High","To Do","m4","",[],0),
     ]),
-    mkItemFromLegacy("t4s2","Beta Release","Milestone",33,1,"Urgent","To Do","m1","QA",["t4s1"],0),
-    mkItemFromLegacy("t4s3","UAT","Story",34,5,"High","To Do","m5","QA",["t4s2"],0,"",[
+    mkItemFromLegacy("t4s2","Beta Release","Milestone",33,1,"Urgent","To Do","m1","QA",[],0),
+    mkItemFromLegacy("t4s3","UAT","Story",34,5,"High","To Do","m5","QA",[],0,"",[
       mkItemFromLegacy("t4s3a","UAT sessions","Task",34,3,"High","To Do","m5","",[],0),
       mkItemFromLegacy("t4s3b","Bug triage & fixes","Bug",37,2,"Urgent","To Do","m4","",[],0),
     ]),
-    mkItemFromLegacy("t4s4","Production Deployment","Milestone",39,1,"Urgent","To Do","m2","QA",["t4s3"],0),
+    mkItemFromLegacy("t4s4","Production Deployment","Milestone",39,1,"Urgent","To Do","m2","QA",[],0),
   ]),
 ];
 
@@ -384,12 +384,12 @@ const SEED_PROJECT3={
       mkItemFromLegacy("p3t1a","Define target audience","Task",0,2,"High","Done","m1","",[],100),
       mkItemFromLegacy("p3t1b","Set KPIs & budget","Task",2,2,"High","Done","m4","",[],100),
     ]),
-    mkItemFromLegacy("p3t2","Content Creation","Epic",4,8,"High","In Progress","m5","Content",["p3t1"],50,"",[
+    mkItemFromLegacy("p3t2","Content Creation","Epic",4,8,"High","In Progress","m5","Content",[],50,"",[
       mkItemFromLegacy("p3t2a","Blog articles (x4)","Task",4,4,"Normal","Done","m5","",[],100),
       mkItemFromLegacy("p3t2b","Social media posts","Task",6,3,"Normal","In Progress","m5","",[],60),
       mkItemFromLegacy("p3t2c","Email newsletter","Task",8,2,"High","To Do","m4","",[],0),
     ]),
-    mkItemFromLegacy("p3t3","Paid Ads","Story",10,6,"High","To Do","m4","Ads",["p3t2"],0,"",[
+    mkItemFromLegacy("p3t3","Paid Ads","Story",10,6,"High","To Do","m4","Ads",[],0,"",[
       mkItemFromLegacy("p3t3a","Google Ads setup","Task",10,3,"High","To Do","m4","",[],0),
       mkItemFromLegacy("p3t3b","Meta Ads creative","Task",13,3,"Normal","To Do","m5","",[],0),
     ]),
@@ -411,7 +411,7 @@ const SEED_PROJECT4={
       mkItemFromLegacy("p4t1a","Inventory existing pipelines","Task",0,3,"High","Done","m2","",[],100),
       mkItemFromLegacy("p4t1b","Identify data quality issues","Task",3,3,"Urgent","Done","m4","",[],100),
     ]),
-    mkItemFromLegacy("p4t2","Infrastructure Setup","Epic",6,7,"Urgent","In Progress","m2","Infra",["p4t1"],45,"",[
+    mkItemFromLegacy("p4t2","Infrastructure Setup","Epic",6,7,"Urgent","In Progress","m2","Infra",[],45,"",[
       mkItemFromLegacy("p4t2a","Provision cloud environment","Task",6,2,"Urgent","Done","m2","",[],100),
       mkItemFromLegacy("p4t2b","Configure dbt & Airflow","Task",8,3,"High","In Progress","m2","",[],40),
       mkItemFromLegacy("p4t2c","Set up monitoring alerts","Subtask",10,2,"Normal","To Do","m4","",[],0),
@@ -435,11 +435,11 @@ const SEED_PROJECT5={
       mkItemFromLegacy("p5t1a","User interviews (x8)","Task",0,3,"High","Done","m3","",[],100),
       mkItemFromLegacy("p5t1b","Competitive analysis","Task",3,2,"Normal","Done","m5","",[],100),
     ]),
-    mkItemFromLegacy("p5t2","Wireframes & Prototype","Epic",5,7,"High","In Progress","m3","Design",["p5t1"],35,"",[
+    mkItemFromLegacy("p5t2","Wireframes & Prototype","Epic",5,7,"High","In Progress","m3","Design",[],35,"",[
       mkItemFromLegacy("p5t2a","Low-fi wireframes","Task",5,3,"High","Done","m3","",[],100),
       mkItemFromLegacy("p5t2b","Hi-fi prototype","Task",8,4,"High","In Progress","m3","",[],20),
     ]),
-    mkItemFromLegacy("p5t3","Frontend Implementation","Epic",12,10,"High","To Do","m5","Dev",["p5t2"],0,"",[
+    mkItemFromLegacy("p5t3","Frontend Implementation","Epic",12,10,"High","To Do","m5","Dev",[],0,"",[
       mkItemFromLegacy("p5t3a","Component library","Task",12,4,"High","To Do","m5","",[],0),
       mkItemFromLegacy("p5t3b","API integration","Task",16,4,"Urgent","To Do","m5","",[],0),
       mkItemFromLegacy("p5t3c","Accessibility audit","Subtask",18,2,"Normal","To Do","m3","",[],0),
@@ -2464,6 +2464,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const th=useTheme();
   const [zoom,setZoom]=useState("Week");
   const [dragging,setDragging]=useState(null);
+  const [showDeps,setShowDeps]=useState(true);
   const [collapsedInternal,setCollapsedInternal]=useState(new Set());
   const [grpCollapsedInternal,setGrpCollapsedInternal]=useState({});
   const collapsed=collapsedProp!==undefined?collapsedProp:collapsedInternal;
@@ -2721,6 +2722,25 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   </button>
                 ))}
               </div>
+            )}
+            {!compact&&(
+              <button onClick={()=>setShowDeps(v=>!v)}
+                title={showDeps?"Hide dependency arrows":"Show dependency arrows"}
+                style={{
+                  display:"flex",alignItems:"center",gap:5,
+                  padding:"0 10px",height:30,borderRadius:8,flexShrink:0,
+                  border:`1px solid ${showDeps?th.accent:th.border}`,
+                  background:showDeps?th.accent+"12":"none",
+                  color:showDeps?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:showDeps?600:400,
+                  transition:"all .12s",
+                }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                  <polyline points="12 5 19 12 12 19"/>
+                </svg>
+                Deps
+              </button>
             )}
           </>
         )}
@@ -3075,6 +3095,84 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                     </div>
                   );
                 });
+              })()}
+
+              {/* ── Dependency arrows SVG overlay ── */}
+              {showDeps&&(()=>{
+                // Build position map: taskId -> {x0: left edge, x1: right edge, midY: vertical center}
+                const posMap={};
+                let yOff=0;
+                flatRows.forEach(row=>{
+                  const rh=rowH(row);
+                  if(row.type==="task"&&row.task){
+                    const t=row.task;
+                    const tData=(draftTask&&draftTask.id===t.id)?draftTask:t;
+                    const isMilestone=tData.type==="Milestone"||tData.milestone;
+                    const depth=row.depth||0;
+                    const barH=depth===0?22:depth===1?18:14;
+                    const bL=barLeft(tData);
+                    const bW=isMilestone?0:Math.max(barWidth(tData),4);
+                    posMap[t.id]={
+                      x0: bL+(isMilestone?barH/2:0),
+                      x1: bL+(isMilestone?barH/2:bW),
+                      midY: yOff+rh/2,
+                    };
+                  }
+                  yOff+=rh;
+                });
+
+                // Collect dependency pairs where both tasks are visible
+                const arrows=[];
+                flatRows.forEach(row=>{
+                  if(row.type!=="task"||!row.task)return;
+                  const t=row.task;
+                  const deps=t.dependencies||[];
+                  deps.forEach(depId=>{
+                    // depId = blocker (must finish first), t = blocked (starts after)
+                    // Arrow: blocker right edge --> blocked left edge
+                    const blocker=posMap[depId];
+                    const blocked=posMap[t.id];
+                    if(!blocker||!blocked)return;
+                    arrows.push({from:blocker,to:blocked,id:`${depId}->${t.id}`});
+                  });
+                });
+
+                if(!arrows.length)return null;
+
+                const arrowColor=th.night?"rgba(148,163,184,0.5)":"rgba(99,115,135,0.5)";
+                const HEAD=7;
+
+                return(
+                  <svg style={{position:"absolute",top:0,left:0,
+                    width:timelineW,height:totalH,
+                    pointerEvents:"none",zIndex:5,overflow:"visible"}}
+                    xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <marker id="gantt-arrow" markerWidth={HEAD} markerHeight={HEAD}
+                        refX={HEAD-1} refY={HEAD/2} orient="auto">
+                        <path d={`M0,0 L0,${HEAD} L${HEAD},${HEAD/2} z`} fill={arrowColor}/>
+                      </marker>
+                    </defs>
+                    {arrows.map(({from,to,id})=>{
+                      // Exit blocker's RIGHT edge, enter blocked task's LEFT edge
+                      const x1=from.x1+4;
+                      const y1=from.midY;
+                      const x2=to.x0-4;
+                      const y2=to.midY;
+                      const dx=Math.max(24,Math.abs(x2-x1)*0.5);
+                      const d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;
+                      return(
+                        <path key={id} d={d}
+                          fill="none"
+                          stroke={arrowColor}
+                          strokeWidth={1.5}
+                          strokeDasharray="5 3"
+                          markerEnd="url(#gantt-arrow)"
+                          style={{transition:"d .2s"}}/>
+                      );
+                    })}
+                  </svg>
+                );
               })()}
             </div>
           </div>
