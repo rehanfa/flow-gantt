@@ -1361,7 +1361,7 @@ function TaskListView({project,members,onUpdateProject}){
         parentType={m.parentType||null}
         members={members} groups={groups}
         taskTypes={taskTypes} typeMeta={typeMeta}
-        onSave={(form)=>{saveTask(form,m.parentId);setModalRaw(null);pushModal&&pushModal(null);}}
+        onSave={(form)=>{saveTask(form,m.parentId,m);setModalRaw(null);pushModal&&pushModal(null);}}
         onDelete={(id)=>{deleteTask(id);setModalRaw(null);pushModal&&pushModal(null);}}
         onClose={()=>{setModalRaw(null);pushModal&&pushModal(null);}}
         defaultGroup={m.defaultGroup}
@@ -1408,10 +1408,10 @@ function TaskListView({project,members,onUpdateProject}){
     return keys.length?keys:["General"];
   },[project.groups,grouped]);
 
-  const saveTask=(form,parentId)=>{
+  const saveTask=(form,parentId,m)=>{
     let tasks;
-    if(modal.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(modal.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
+    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
+    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
     const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
     onUpdateProject({...project,tasks,groups:updGroups});
@@ -1723,7 +1723,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           groups={allGroups.length?allGroups:["General"]}
           taskTypes={taskTypes}
           typeMeta={typeMeta}
-          onSave={(form)=>{saveTask(form,m.parentId);setModalBase(null);pushModal&&pushModal(null);}}
+          onSave={(form)=>{saveTask(form,m.parentId,m);setModalBase(null);pushModal&&pushModal(null);}}
           onDelete={(id)=>{deleteTask(id);setModalBase(null);pushModal&&pushModal(null);}}
           onClose={()=>{setModalBase(null);pushModal&&pushModal(null);}}
           defaultGroup={(project.groups||["General"])[0]}
@@ -1881,10 +1881,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     return next;
   });
 
-  const saveTask=(form,parentId)=>{
+  const saveTask=(form,parentId,m)=>{
     let tasks;
-    if(modal?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(modal?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
+    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
+    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
     onUpdateProject({...project,tasks});
   };
@@ -2656,7 +2656,7 @@ function ProjectCard({project,members,onClick}){
   const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
   const done=allTasks.filter(t=>t.status==="Done").length;
   const total=allTasks.length;
-  const pct=total?Math.round((done/total)*100):0;
+  const pct=total?Math.round(allTasks.reduce((s,t)=>s+(t.progress||0),0)/total):0;
   const memberCount=(project.members||[]).length;
   const validDate=(s)=>s&&typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s));
   const dates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
@@ -3296,7 +3296,7 @@ function ProjectDashboardView({project,members}){
   const inProgress=allTasks.filter(t=>t.status==="In Progress").length;
   const today=new Date();
   const overdue=allTasks.filter(t=>t.endDate&&new Date(t.endDate)<today&&t.status!=="Done").length;
-  const pct=total?Math.round((completed/total)*100):0;
+  const pct=total?Math.round(allTasks.reduce((s,t)=>s+(t.progress||0),0)/total):0;
   const memberMap={};members.forEach(m=>memberMap[m.id]=m);
   const fmtDate=(s)=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
   const STATS=[
@@ -3423,7 +3423,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
   const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
   const done=allTasks.filter(t=>t.status==="Done").length;
   const total=allTasks.length;
-  const pct=total?Math.round((done/total)*100):0;
+  const pct=total?Math.round(allTasks.reduce((s,t)=>s+(t.progress||0),0)/total):0;
   const validDate=(s)=>s&&typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s));
   const dates=allTasks.filter(t=>validDate(t.startDate)).map(t=>t.startDate).sort();
   const endDates=allTasks.filter(t=>validDate(t.endDate)).map(t=>t.endDate).sort();
