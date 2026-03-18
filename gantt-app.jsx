@@ -1059,75 +1059,131 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
   const closeMobile=()=>{if(isSmall)setNavCollapsed(true);};
 
   const NAV=[
-    {id:"dashboard",icon:(
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-      </svg>),label:"Dashboard"},
-    {id:"projects",icon:(
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {id:"dashboard",label:"Dashboard",icon:(
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+      </svg>)},
+    {id:"projects",label:"Projects",icon:(
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-      </svg>),label:"Projects"},
+      </svg>)},
   ];
 
   const sidebarContent=(
     <div style={{width:W,height:"100%",background:th.sidebarBg,borderRight:`1px solid ${th.sidebarBorder}`,display:"flex",flexDirection:"column",flexShrink:0,overflow:"hidden"}}>
-      {/* Logo */}
-      <div style={{padding:"18px 20px 14px",borderBottom:`1px solid ${th.sidebarBorder}`,display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
-        <div style={{width:32,height:32,borderRadius:8,background:"#4f6ee8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="5" y="9" width="10" height="3" rx="1.5" fill="white" opacity="0.9"/>
-            <rect x="10" y="15" width="13" height="3" rx="1.5" fill="white" opacity="0.9"/>
-            <rect x="7" y="21" width="16" height="3" rx="1.5" fill="white" opacity="0.9"/>
+
+      {/* ── Logo ── */}
+      <div style={{padding:"16px 16px 14px",display:"flex",alignItems:"center",gap:10,flexShrink:0}}>
+        <div style={{width:34,height:34,borderRadius:9,background:"#4f6ee8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 2px 8px rgba(79,110,232,.35)"}}>
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+            <rect x="5" y="9" width="10" height="3" rx="1.5" fill="white" opacity="0.95"/>
+            <rect x="10" y="15" width="13" height="3" rx="1.5" fill="white" opacity="0.95"/>
+            <rect x="7" y="21" width="16" height="3" rx="1.5" fill="white" opacity="0.95"/>
           </svg>
         </div>
-        <span style={{fontWeight:700,fontSize:16,color:th.sidebarText,letterSpacing:-.3}}>GanttFlow</span>
-        {isSmall&&<button onClick={closeMobile} style={{marginLeft:"auto",background:"none",border:"none",color:th.textMuted,fontSize:18,cursor:"pointer",padding:"2px 4px",borderRadius:4,lineHeight:1}}>✕</button>}
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:700,fontSize:15,color:th.sidebarText,letterSpacing:-.3,lineHeight:1.2}}>GanttFlow</div>
+          <div style={{fontSize:10,color:th.sidebarTextMuted,marginTop:1,letterSpacing:.2}}>Project Management</div>
+        </div>
+        {isSmall&&(
+          <button onClick={closeMobile}
+            style={{width:26,height:26,background:"none",border:`1px solid ${th.sidebarBorder}`,borderRadius:6,
+              color:th.sidebarTextMuted,cursor:"pointer",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>✕</button>
+        )}
       </div>
 
-      {/* Nav items */}
-      <div style={{flex:1,padding:"12px 10px",overflowY:"auto"}}>
+      <div style={{height:1,background:th.sidebarBorder,margin:"0 14px",flexShrink:0}}/>
+
+      {/* ── Nav ── */}
+      <div style={{flex:1,padding:"10px 8px",overflowY:"auto"}}>
+        <div style={{fontSize:9,fontWeight:700,color:th.sidebarTextMuted,textTransform:"uppercase",letterSpacing:.8,padding:"4px 10px 6px"}}>Navigation</div>
         {NAV.map(pg=>{
           const active=navPage===pg.id;
           return(
-            <div key={pg.id} className={`nav-item${active?" active":""}`}
-              style={{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderRadius:8,cursor:"pointer",marginBottom:2,color:active?th.navItemActiveText:th.sidebarText,fontWeight:active?600:400,fontSize:14}}
-              onClick={()=>{setNavPage(pg.id);closeMobile();}}>
-              <span style={{color:active?th.navItemActiveText:th.sidebarTextMuted,display:"flex",alignItems:"center"}}>{pg.icon}</span>
+            <div key={pg.id}
+              className={`nav-item${active?" active":""}`}
+              onClick={()=>{setNavPage(pg.id);closeMobile();}}
+              style={{
+                display:"flex",alignItems:"center",gap:9,
+                padding:"9px 10px",borderRadius:8,cursor:"pointer",
+                marginBottom:1,
+                color:active?th.navItemActiveText:th.sidebarText,
+                fontWeight:active?600:400,fontSize:13,
+                position:"relative",
+                transition:"background .12s",
+              }}>
+              {/* Active indicator bar */}
+              {active&&<div style={{position:"absolute",left:0,top:"20%",bottom:"20%",width:3,borderRadius:2,background:th.accent}}/>}
+              <span style={{
+                color:active?th.accent:th.sidebarTextMuted,
+                display:"flex",alignItems:"center",flexShrink:0,
+                transition:"color .12s",
+              }}>{pg.icon}</span>
               {pg.label}
             </div>
           );
         })}
       </div>
 
-      {/* Bottom controls */}
-      <div style={{padding:"12px 10px",borderTop:`1px solid ${th.sidebarBorder}`,flexShrink:0,display:"flex",flexDirection:"column",gap:6}}>
+      <div style={{height:1,background:th.sidebarBorder,margin:"0 14px",flexShrink:0}}/>
 
-        {/* Theme + Zoom row */}
-        <div style={{display:"flex",alignItems:"center",gap:8,padding:"4px 4px 6px"}}>
-          {/* Dark mode toggle */}
-          <div style={{display:"flex",alignItems:"center",gap:7,flex:1}}>
-            <button onClick={()=>setNight&&setNight(n=>!n)}
-              style={{width:36,height:20,borderRadius:10,border:`1px solid ${th.sidebarBorder}`,background:night?th.accent+"55":th.inputBg||"rgba(255,255,255,0.08)",cursor:"pointer",padding:0,position:"relative",transition:"background .2s",flexShrink:0}}>
-              <div style={{position:"absolute",top:2,left:night?16:2,width:14,height:14,borderRadius:"50%",background:night?th.accentLight:"#9ca3af",transition:"left .2s",display:"flex",alignItems:"center",justifyContent:"center",fontSize:8}}>{night?"🌙":"☀️"}</div>
-            </button>
-            <span style={{fontSize:12,color:th.sidebarTextMuted}}>{night?"Dark":"Light"}</span>
-          </div>
-          {/* Zoom controls */}
-          <div style={{display:"flex",alignItems:"center",gap:3}}>
+      {/* ── Bottom controls ── */}
+      <div style={{padding:"10px 8px 12px",flexShrink:0,display:"flex",flexDirection:"column",gap:4}}>
+
+        {/* Theme toggle row */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"6px 10px",borderRadius:8,marginBottom:2}}>
+          <span style={{fontSize:12,color:th.sidebarTextMuted,display:"flex",alignItems:"center",gap:6}}>
+            {night
+              ?<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+              :<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            }
+            {night?"Dark mode":"Light mode"}
+          </span>
+          <button onClick={()=>setNight&&setNight(n=>!n)}
+            style={{width:38,height:22,borderRadius:11,border:"none",
+              background:night?th.accent:"rgba(0,0,0,0.12)",
+              cursor:"pointer",padding:0,position:"relative",transition:"background .2s",flexShrink:0}}>
+            <div style={{position:"absolute",top:3,left:night?18:3,width:16,height:16,borderRadius:"50%",
+              background:"#fff",transition:"left .2s",boxShadow:"0 1px 4px rgba(0,0,0,.2)"}}/>
+          </button>
+        </div>
+
+        {/* Zoom row */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4px 10px",borderRadius:8,marginBottom:4}}>
+          <span style={{fontSize:12,color:th.sidebarTextMuted,display:"flex",alignItems:"center",gap:6}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            Zoom
+          </span>
+          <div style={{display:"flex",alignItems:"center",gap:4}}>
             <button onClick={()=>setZoom&&setZoom(z=>Math.max(75,z-10))}
-              style={{width:22,height:22,borderRadius:5,border:`1px solid ${th.sidebarBorder}`,background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">−</button>
-            <span style={{minWidth:32,textAlign:"center",color:th.sidebarTextMuted,fontSize:11,fontWeight:600}}>{zoom}%</span>
+              style={{width:24,height:24,borderRadius:6,border:`1px solid ${th.sidebarBorder}`,background:"none",
+                color:th.sidebarTextMuted,cursor:"pointer",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center"}}
+              className="btn-ghost">−</button>
+            <span style={{minWidth:36,textAlign:"center",color:th.sidebarText,fontSize:11,fontWeight:600}}>{zoom}%</span>
             <button onClick={()=>setZoom&&setZoom(z=>Math.min(150,z+10))}
-              style={{width:22,height:22,borderRadius:5,border:`1px solid ${th.sidebarBorder}`,background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">+</button>
+              style={{width:24,height:24,borderRadius:6,border:`1px solid ${th.sidebarBorder}`,background:"none",
+                color:th.sidebarTextMuted,cursor:"pointer",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center"}}
+              className="btn-ghost">+</button>
           </div>
         </div>
 
+        {/* New Project CTA */}
         <button onClick={()=>{onAddProject();closeMobile();}}
-          style={{width:"100%",padding:"10px 0",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
-          + New Project
+          style={{width:"100%",padding:"9px 0",borderRadius:8,border:"none",
+            background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,
+            display:"flex",alignItems:"center",justifyContent:"center",gap:6,
+            boxShadow:"0 2px 8px rgba(79,110,232,.3)",transition:"opacity .15s"}}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Project
         </button>
-        <button style={{width:"100%",padding:"8px 12px",borderRadius:8,border:"none",background:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",gap:8}} className="btn-ghost">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+
+        {/* Sign out */}
+        <button
+          style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"none",background:"none",
+            color:th.sidebarTextMuted,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",gap:7,
+            marginTop:2,transition:"color .12s"}}
+          className="btn-ghost">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
           </svg>
           Sign Out
