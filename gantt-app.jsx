@@ -1518,7 +1518,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
     };
     const sp=STATUS_PILL[t.status]||STATUS_PILL["To Do"];
 
-    const PRIORITY_DOT={"Critical":"#ef4444","High":"#f97316","Medium":"#f59e0b","Low":"#22c55e"};
+    const PRIORITY_DOT={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"};
     const prioColor=PRIORITY_DOT[t.priority]||"#9ca3af";
 
     return(
@@ -1568,14 +1568,15 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
 
           {/* Progress mini-bar */}
           {!(isSmall||toolbarCompact)&&depth===0&&(
-            <div style={{width:52,flexShrink:0,marginRight:14,display:"flex",flexDirection:"column",gap:2,alignItems:"flex-end"}}>
+            <div style={{width:66,flexShrink:0,paddingRight:14,display:"flex",flexDirection:"column",gap:2,alignItems:"flex-end"}}>
               <span style={{fontSize:9,color:th.textFaint,fontWeight:600}}>{t.progress||0}%</span>
-              <div style={{width:"100%",height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
+              <div style={{width:52,height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
                 <div style={{width:`${t.progress||0}%`,height:"100%",borderRadius:2,
                   background:isDone?"#22c55e":meta.color,transition:"width .3s"}}/>
               </div>
             </div>
           )}
+          {!(isSmall||toolbarCompact)&&depth>0&&<div style={{width:66,flexShrink:0}}/>}
 
           {/* Assignee */}
           {!(isSmall||toolbarCompact)&&(
@@ -1587,8 +1588,17 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
             </div>
           )}
 
-          {/* Priority dot */}
-          <div style={{width:8,height:8,borderRadius:"50%",background:prioColor,flexShrink:0,marginRight:10}} title={t.priority}/>
+          {/* Priority */}
+          <div style={{width:76,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <span style={{display:"inline-flex",alignItems:"center",gap:5,
+              padding:"2px 8px",borderRadius:20,
+              background:prioColor+"18",
+              fontSize:10,fontWeight:600,color:prioColor,
+              whiteSpace:"nowrap"}}>
+              <div style={{width:6,height:6,borderRadius:"50%",background:prioColor,flexShrink:0}}/>
+              {t.priority}
+            </span>
+          </div>
 
           {/* Status pill */}
           <div style={{width:86,flexShrink:0,display:"flex",justifyContent:"flex-end"}}>
@@ -1801,21 +1811,29 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
         borderBottom:`1px solid ${th.border}`,
         background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
         flexShrink:0,gap:0}}>
-        <div style={{width:22,flexShrink:0}}/>
-        <div style={{width:3+6+10,flexShrink:0}}/>
+        {/* expand(22) + colorbar+icon(19) */}
+        <div style={{width:22+19,flexShrink:0}}/>
+        {/* Name */}
         <div style={{flex:1}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
         </div>
-        {!(isSmall||toolbarCompact)&&<div style={{width:52+14,flexShrink:0,textAlign:"right",paddingRight:14}}>
+        {/* Progress: width:52 + marginRight:14 */}
+        {!(isSmall||toolbarCompact)&&<div style={{width:66,flexShrink:0,textAlign:"right",paddingRight:14}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Progress</span>
         </div>}
+        {/* Assignee: width:140 */}
         {!(isSmall||toolbarCompact)&&<div style={{width:140,flexShrink:0,textAlign:"right",paddingRight:14}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
         </div>}
-        <div style={{width:8+10,flexShrink:0}}/>
+        {/* Priority: widen to fit text label */}
+        <div style={{width:76,flexShrink:0,textAlign:"center"}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Priority</span>
+        </div>
+        {/* Status: width:86 */}
         <div style={{width:86,flexShrink:0,textAlign:"right"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Status</span>
         </div>
+        {/* Add child button: width:22 + marginLeft:4 */}
         <div style={{width:26,flexShrink:0}}/>
       </div>
 
@@ -2837,7 +2855,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
             const isCollapsed=collapsed.has(t.id);
             const m=memberMap[t.assigneeId];
             const isDone=t.status==="Done";
-            const prioColor={"Critical":"#ef4444","High":"#f97316","Medium":"#f59e0b","Low":"#22c55e"}[t.priority]||"#9ca3af";
+            const prioColor={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"}[t.priority]||"#9ca3af";
             return(
               <div key={t.id} className="row-hover"
                 style={{height:rh,display:"flex",alignItems:"center",
@@ -3016,30 +3034,17 @@ function SplitView({project,members,onUpdateProject}){
 
 // ─── MEMBERS VIEW ─────────────────────────────────────────────────────────────
 function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
-  const [editMember,setEditMember]=useState(null);
+  const [editMember,setEditMember]=useState(undefined); // undefined=closed, null=add new, object=edit
   const th=useTheme();
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
-  const pushModal=useProjectModal();
   const projectMembers=members.filter(m=>project.members.includes(m.id));
   const allItems=useMemo(()=>collectAll(project.tasks),[project.tasks]);
   const memberItems=sel?allItems.filter(x=>x.assigneeId===sel.id):[];
 
   const openMemberModal=(member)=>{
-    setEditMember(member||null);
-    pushModal&&pushModal(()=>(
-      <MemberModal
-        member={member||null}
-        onSave={(form)=>{
-          const exists=members.find(m=>m.id===form.id);
-          if(exists)setMembers(prev=>prev.map(m=>m.id===form.id?form:m));
-          else{setMembers(prev=>[...prev,form]);onUpdateProject({...project,members:[...project.members,form.id]});}
-          pushModal&&pushModal(null);
-        }}
-        onClose={()=>pushModal&&pushModal(null)}
-      />
-    ));
+    setEditMember(member??null);
   };
   const ROLE_C={Admin:th.accent,Member:"#3b82f6",Viewer:"#64748b"};
   const typeMeta=project.typeMeta||TYPE_META;
@@ -3142,18 +3147,29 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   return(
     <div style={{display:"flex",height:"100%",overflow:"hidden"}}>
       {isSmall?(
-        // Mobile/tablet: show list or detail, not both — full height
         <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           {sel ? MemberDetail : MemberList}
         </div>
       ):(
-        // Desktop: side by side
         <>
           <div style={{width:300,borderRight:`1px solid ${th.border}`,flexShrink:0,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:"0 0 0 14px"}}>
             {MemberList}
           </div>
           {MemberDetail}
         </>
+      )}
+      {/* Member add/edit modal — rendered inline to avoid stale closure issues */}
+      {editMember!==undefined&&(
+        <MemberModal
+          member={editMember}
+          onSave={(form)=>{
+            const exists=members.find(m=>m.id===form.id);
+            if(exists) setMembers(prev=>prev.map(m=>m.id===form.id?form:m));
+            else{setMembers(prev=>[...prev,form]);onUpdateProject({...project,members:[...project.members,form.id]});}
+            setEditMember(undefined);
+          }}
+          onClose={()=>setEditMember(undefined)}
+        />
       )}
     </div>
   );
