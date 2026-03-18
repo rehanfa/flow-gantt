@@ -14,6 +14,8 @@ function useBreakpoint(){
 // ─── THEME ────────────────────────────────────────────────────────────────────
 const ThemeCtx = createContext(null);
 const useTheme = () => useContext(ThemeCtx);
+const ProjectModalCtx = createContext(null); // {setModal} for lifting modals to App level
+const useProjectModal = () => useContext(ProjectModalCtx);
 
 const DARK = {
   night: true,
@@ -487,7 +489,7 @@ function Modal({onClose,children,footer,width=540}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   return(
-    <div style={{position:"fixed",left:0,top:0,right:0,bottom:0,zoom:1,background:"rgba(0,0,0,.45)",display:"flex",alignItems:isMobile?"flex-end":"center",justifyContent:"center",zIndex:1000,padding:isMobile?0:"16px"}} onClick={onClose}>
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:isMobile?"flex-end":"center",justifyContent:"center",zIndex:9000,padding:isMobile?0:"16px"}} onClick={onClose}>
       <div className="fade-in"
         style={{background:th.modalBg,borderRadius:isMobile?"20px 20px 0 0":16,
           width:isMobile?"100%":Math.min(width,window.innerWidth-32),
@@ -496,7 +498,7 @@ function Modal({onClose,children,footer,width=540}){
           boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}
         onClick={e=>e.stopPropagation()}>
         {isMobile&&<div style={{width:40,height:4,borderRadius:2,background:"#e0e0e0",margin:"12px auto 0",flexShrink:0}}/>}
-        <div style={{overflowY:"auto",flex:1,padding:isMobile?"20px 20px 8px":"28px 28px 8px",WebkitOverflowScrolling:"touch"}}>
+        <div style={{overflowY:"auto",flex:1,padding:isMobile?"16px 16px 8px":"20px 24px 8px",WebkitOverflowScrolling:"touch"}}>
           {children}
         </div>
         {footer}
@@ -508,7 +510,7 @@ function Modal({onClose,children,footer,width=540}){
 function ModalHeader({title,onClose}){
   const th=useTheme();
   return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
       <h2 style={{color:th.textPrimary,fontSize:18,fontWeight:700,margin:0}}>{title}</h2>
       <button onClick={onClose} style={{background:"none",border:"none",color:th.textMuted,fontSize:20,cursor:"pointer",width:32,height:32,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">✕</button>
     </div>
@@ -518,8 +520,8 @@ function ModalHeader({title,onClose}){
 function Field({label,required,children}){
   const th=useTheme();
   return(
-    <div style={{display:"flex",flexDirection:"column",gap:6}}>
-      <label style={{color:th.textPrimary,fontSize:13,fontWeight:500}}>
+    <div style={{display:"flex",flexDirection:"column",gap:4}}>
+      <label style={{color:th.textMuted,fontSize:11,fontWeight:500}}>
         {label}{required&&<span style={{color:"#ef4444",marginLeft:2}}>*</span>}
       </label>
       {children}
@@ -527,7 +529,7 @@ function Field({label,required,children}){
   );
 }
 
-const mkIS=(th)=>({background:th.inputBg,border:`1px solid ${th.inputBorder}`,borderRadius:8,padding:"10px 12px",color:th.inputColor,fontSize:14,width:"100%",transition:"border-color .15s"});
+const mkIS=(th)=>({background:th.inputBg,border:`1px solid ${th.inputBorder}`,borderRadius:7,padding:"7px 10px",color:th.inputColor,fontSize:13,width:"100%",transition:"border-color .15s"});
 const mkSS=(th)=>({...mkIS(th),cursor:"pointer",appearance:"none",WebkitAppearance:"none"});
 
 // fallback for components that haven't been converted yet (dark defaults)
@@ -624,72 +626,82 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta}){
 // ─── CHILD ITEM ROW (inside modal's Children tab) ────────────────────────────
 function ChildRow({child,members,onSave,onDelete,typeMeta}){
   const th=useTheme();
-  const [open,setOpen]=useState(false);
   const [form,setForm]=useState({...child});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
-  const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
+  const tSS=mkSS(th);
   const meta=(typeMeta||TYPE_META)[form.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
-  const m=members.find(x=>x.id===child.assigneeId);
   return(
-    <div style={{border:`1px solid ${th.borderSub}`,borderRadius:8,marginBottom:6,overflow:"hidden"}}>
-      <div style={{display:"flex",alignItems:"center",gap:7,padding:"7px 10px",background:th.panelBg,cursor:"pointer"}} onClick={()=>setOpen(o=>!o)}>
-        <span style={{color:th.textFaint,fontSize:9,width:10,flexShrink:0}}>{open?"▾":"▸"}</span>
-        <TypePill type={form.type} typeMeta={typeMeta}/>
-        <span style={{fontSize:12,color:th.textPrimary,flex:1,fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{form.name||<em style={{color:th.textFaint}}>Untitled</em>}</span>
-        <Badge label={form.status} color={COLORS_S[form.status]} bg={!th.night?STATUS_BG[form.status]:undefined}/>
-        <Badge label={form.priority} color={COLORS_P[form.priority]}/>
-        {m&&<Avatar name={m.avatar} color={m.color} size={18}/>}
-        <button onClick={e=>{e.stopPropagation();onDelete();}} style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:12,padding:"0 2px",marginLeft:2}} className="btn-ghost">✕</button>
+    <div style={{border:`1px solid ${th.borderSub}`,borderRadius:8,padding:"8px 10px",marginBottom:6,background:th.cardBg}}>
+      {/* Row 1: name + delete */}
+      <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:6}}>
+        <span style={{width:8,height:8,borderRadius:"50%",background:meta.color,flexShrink:0,display:"inline-block"}}/>
+        <input value={form.name} onChange={e=>s("name",e.target.value)}
+          placeholder="Child task name"
+          style={{...mkIS(th),flex:1,height:28,fontSize:12,padding:"0 8px"}}/>
+        <button onClick={onDelete} style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,flexShrink:0}} className="btn-ghost">✕</button>
       </div>
-      {open&&(
-        <div style={{padding:"12px 10px 10px",background:th.cardBg,borderTop:`1px solid ${th.borderSub}`}}>
-          <div style={{marginBottom:10}}>
-            <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:6}}>Type</span>
-            <TypeSelector value={form.type} onChange={setType}/>
-          </div>
-          <TaskFields form={form} s={s} members={members} groups={[]} showGroup={false} typeMeta={typeMeta}/>
-          <div style={{display:"flex",justifyContent:"flex-end",marginTop:10}}>
-            <button onClick={()=>onSave(form)} style={{padding:"5px 14px",borderRadius:6,border:"none",background:meta.color,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:700}}>Save</button>
-          </div>
-          {(child.children||[]).length>0&&(
-            <div style={{marginTop:8,padding:"5px 8px",borderRadius:5,background:th.panelBg,display:"inline-flex",alignItems:"center",gap:5}}>
-              <span style={{color:th.textMuted,fontSize:10}}>{child.children.length} nested child{child.children.length>1?"ren":""} — edit from the List view</span>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Row 2: status + priority + assignee + save */}
+      <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+        <select value={form.status} onChange={e=>s("status",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 80px",minWidth:80}}>
+          {STATUSES.map(x=><option key={x}>{x}</option>)}
+        </select>
+        <select value={form.priority} onChange={e=>s("priority",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 70px",minWidth:70}}>
+          {PRIORITIES.map(x=><option key={x}>{x}</option>)}
+        </select>
+        <select value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 90px",minWidth:90}}>
+          <option value="">Unassigned</option>
+          {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <button onClick={()=>onSave(form)}
+          style={{padding:"0 12px",height:26,borderRadius:6,border:"none",background:meta.color,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>
+          Save
+        </button>
+      </div>
     </div>
   );
 }
 
-// ─── INLINE ADD FORM (inside modal Children tab) ─────────────────────────────
+// ─── INLINE ADD FORM (inside modal Children section) ─────────────────────────
 function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
   const th=useTheme();
-  const tIS=mkIS(th), tSS=mkSS(th);
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
-  const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
+  const tSS=mkSS(th);
   return(
-    <div style={{border:`1px solid ${accentColor}44`,borderRadius:8,padding:"12px",background:th.panelBg,marginBottom:8}}>
-      <div style={{marginBottom:10}}>
-        <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7,display:"block",marginBottom:6}}>Child Type</span>
-        <TypeSelector value={form.type} onChange={setType}/>
+    <div style={{border:`1.5px solid ${accentColor}55`,borderRadius:8,padding:"8px 10px",background:th.panelBg||th.rootBg,marginBottom:6}}>
+      {/* Row 1: name */}
+      <div style={{marginBottom:6}}>
+        <input value={form.name} onChange={e=>s("name",e.target.value)}
+          placeholder="Child task name…" autoFocus
+          style={{...mkIS(th),width:"100%",fontSize:12,height:30,padding:"0 10px",boxSizing:"border-box"}}/>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginBottom:9}}>
-        <label style={{gridColumn:"1/-1",display:"flex",flexDirection:"column",gap:4}}>
-          <span style={{color:th.textMuted,fontSize:10,fontWeight:600,textTransform:"uppercase",letterSpacing:.7}}>Name *</span>
-          <input style={{...tIS,fontSize:12}} value={form.name} onChange={e=>s("name",e.target.value)} placeholder={`${form.type} name…`} autoFocus/>
-        </label>
-        <Field label="Status"><select style={{...tSS,fontSize:12}} value={form.status} onChange={e=>s("status",e.target.value)}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select></Field>
-        <Field label="Priority"><select style={{...tSS,fontSize:12}} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select></Field>
-        <Field label="Assignee"><select style={{...tSS,fontSize:12}} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}><option value="">Unassigned</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-        <Field label="Start Date"><input style={{...tIS,fontSize:12}} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{const sd=e.target.value;s("startDate",sd);if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));}}/></Field>
-        <Field label="End Date"><input style={{...tIS,fontSize:12}} type="date" value={form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4)} onChange={e=>{const ed=e.target.value;s("endDate",ed);if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));}}/></Field>
-      </div>
-      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
-        <button onClick={onCancel} style={{padding:"5px 12px",borderRadius:6,border:`1px solid ${th.borderSub}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12}}>Cancel</button>
-        <button onClick={()=>{if(form.name.trim()){const f={...form};if(f.startDate){if(!f.endDate&&(f.duration!=null))f.endDate=addWorkingDays(f.startDate,Math.max(1,f.duration)-1);if(f.endDate)f.duration=workingDaysBetween(f.startDate,f.endDate);}onSave(f);}}} style={{padding:"5px 14px",borderRadius:6,border:"none",background:accentColor,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700}}>
-          Add {form.type}
-        </button>
+      {/* Row 2: status + priority + assignee + cancel + add */}
+      <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+        <select value={form.status} onChange={e=>s("status",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 80px",minWidth:80}}>
+          {STATUSES.map(x=><option key={x}>{x}</option>)}
+        </select>
+        <select value={form.priority} onChange={e=>s("priority",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 70px",minWidth:70}}>
+          {PRIORITIES.map(x=><option key={x}>{x}</option>)}
+        </select>
+        <select value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}
+          style={{...tSS,fontSize:11,height:26,flex:"1 1 90px",minWidth:90}}>
+          <option value="">Unassigned</option>
+          {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <div style={{display:"flex",gap:5,marginLeft:"auto",flexShrink:0}}>
+          <button onClick={onCancel}
+            style={{padding:"0 10px",height:26,borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:11}}>
+            Cancel
+          </button>
+          <button onClick={()=>{if(form.name.trim()){const f={...form};if(f.startDate&&f.endDate)f.duration=workingDaysBetween(f.startDate,f.endDate);onSave(f);}}}
+            style={{padding:"0 12px",height:26,borderRadius:6,border:"none",background:accentColor,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>
+            + Add
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -715,7 +727,6 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
     return{children:[],...t,startDate:sd,endDate:ed,duration:workingDaysBetween(sd,ed)};
   };
   const [form,setForm]=useState(isNew?blank:normTask(task));
-  const [tab,setTab]=useState("details");
   const [addCF,setAddCF]=useState(null);
   useEffect(()=>{if(onFormChange&&form.startDate&&form.endDate)onFormChange({...form,id:task?.id});},[form]);
   const handleClose=()=>{onFormChange?.(null);onClose();};
@@ -754,123 +765,113 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   );
 
   return(
-    <Modal onClose={handleClose} width={560} footer={Footer}>
-      <ModalHeader title={isNew?(parentType?`Add child task`:"New Task"):`Edit Task`} onClose={handleClose}/>
+    <Modal onClose={handleClose} width={580} footer={Footer}>
+      <ModalHeader title={isNew?(parentType?`Add Child Task`:"New Task"):`Edit Task`} onClose={handleClose}/>
 
-      {/* Task type selector */}
-      <div style={{marginBottom:20}}>
-        <div style={{color:th.textMuted,fontSize:12,fontWeight:500,marginBottom:8}}>Task Type</div>
-        <div style={{display:"flex",gap:6,flexWrap:"wrap",overflowX:"auto",paddingBottom:2}}>
-          {tTypes.map(tp=>{
-            const m=tMeta[tp]||{icon:"✅",color:"#5b5bd6"};
-            const active=form.type===tp;
-            return(
-              <button key={tp} onClick={()=>setType(tp)}
-                style={{padding:"5px 12px",borderRadius:20,border:`1px solid ${active?m.color:th.border}`,
-                  background:active?m.color+"15":"none",color:active?m.color:th.textSub,
-                  cursor:"pointer",fontSize:12,fontWeight:active?600:400,whiteSpace:"nowrap",transition:"all .12s"}}>
-                {m.icon} {tp}
-              </button>
-            );
-          })}
+      {/* Task type pills */}
+      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:12}}>
+        {tTypes.map(tp=>{
+          const m=tMeta[tp]||{icon:"✅",color:"#5b5bd6"};
+          const active=form.type===tp;
+          return(
+            <button key={tp} onClick={()=>setType(tp)}
+              style={{padding:"3px 8px",borderRadius:20,border:`1px solid ${active?m.color:th.border}`,
+                background:active?m.color+"15":"none",color:active?m.color:th.textSub,
+                cursor:"pointer",fontSize:11,fontWeight:active?600:400,whiteSpace:"nowrap",transition:"all .12s"}}>
+              {m.icon} {tp}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {/* Title */}
+        <Field label="Title" required>
+          <input style={inputStyle} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
+        </Field>
+
+        {/* Status + Priority */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          <Field label="Status">
+            <div style={{position:"relative"}}>
+              <select style={selectStyle} value={form.status} onChange={e=>s("status",e.target.value)}>
+                {STATUSES.map(x=><option key={x}>{x}</option>)}
+              </select>
+              <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+            </div>
+          </Field>
+          <Field label="Priority">
+            <div style={{position:"relative"}}>
+              <select style={selectStyle} value={form.priority} onChange={e=>s("priority",e.target.value)}>
+                {PRIORITIES.map(x=><option key={x}>{x}</option>)}
+              </select>
+              <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+            </div>
+          </Field>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div style={{display:"flex",borderBottom:`1px solid ${th.border}`,marginBottom:20,gap:0}}>
-        {[{id:"details",label:"Details"},{id:"children",label:`Children (${childCount})`}].map(t=>(
-          <button key={t.id} onClick={()=>setTab(t.id)}
-            style={{padding:"8px 16px",border:"none",background:"none",cursor:"pointer",fontSize:13,
-              fontWeight:tab===t.id?600:400,color:tab===t.id?th.accent:th.textMuted,
-              borderBottom:tab===t.id?`2px solid ${th.accent}`:"2px solid transparent",
-              marginBottom:-1,transition:"color .12s"}}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab==="details"&&(
-        <div style={{display:"flex",flexDirection:"column",gap:16}}>
-          <Field label="Title" required>
-            <input style={inputStyle} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
-          </Field>
-          <Field label="Description">
-            <textarea style={{...inputStyle,height:80,resize:"vertical"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Details..."/>
-          </Field>
-          <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:14}}>
-            <Field label="Status">
-              <div style={{position:"relative"}}>
-                <select style={selectStyle} value={form.status} onChange={e=>s("status",e.target.value)}>
-                  {STATUSES.map(x=><option key={x}>{x}</option>)}
-                </select>
-                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
-              </div>
-            </Field>
-            <Field label="Priority">
-              <div style={{position:"relative"}}>
-                <select style={selectStyle} value={form.priority} onChange={e=>s("priority",e.target.value)}>
-                  {PRIORITIES.map(x=><option key={x}>{x}</option>)}
-                </select>
-                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
-              </div>
-            </Field>
-          </div>
+        {/* Assignee + Group */}
+        <div style={{display:"grid",gridTemplateColumns:parentType?"1fr":"1fr 1fr",gap:12}}>
           <Field label="Assignee">
             <div style={{position:"relative"}}>
               <select style={selectStyle} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}>
-                <option value="">Select member</option>
+                <option value="">Unassigned</option>
                 {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
-              <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+              <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
             </div>
           </Field>
           {!parentType&&(
-            <Field label="Group / Section">
+            <Field label="Group">
               <div style={{position:"relative"}}>
                 <select style={selectStyle} value={form.group||""} onChange={e=>s("group",e.target.value)}>
                   {groups.map(g=><option key={g}>{g}</option>)}
                 </select>
-                <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+                <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
               </div>
             </Field>
           )}
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-            <Field label="Start Date">
-              <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
-                const sd=e.target.value; s("startDate",sd);
-                if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));
-                else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
-              }}/>
-            </Field>
-            <Field label="End Date">
-              <input style={inputStyle} type="date" value={form.endDate||addWorkingDays(today,4)} onChange={e=>{
-                const ed=e.target.value; s("endDate",ed);
-                if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
-              }}/>
-            </Field>
-          </div>
-          <Field label={`Progress (${form.progress||0}%)`}>
-            <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)}
-              style={{width:"100%",accentColor:th.accent,height:4}}/>
+        </div>
+
+        {/* Dates */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          <Field label="Start Date">
+            <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
+              const sd=e.target.value; s("startDate",sd);
+              if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));
+              else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
+            }}/>
+          </Field>
+          <Field label="End Date">
+            <input style={inputStyle} type="date" value={form.endDate||addWorkingDays(today,4)} onChange={e=>{
+              const ed=e.target.value; s("endDate",ed);
+              if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
+            }}/>
           </Field>
         </div>
-      )}
 
-      {tab==="children"&&(
+        {/* Progress */}
+        <Field label={`Progress — ${form.progress||0}%`}>
+          <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)}
+            style={{width:"100%",accentColor:th.accent,height:4,cursor:"pointer"}}/>
+        </Field>
+
+        {/* Description */}
+        <Field label="Description">
+          <textarea style={{...inputStyle,height:42,resize:"none"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Optional details..."/>
+        </Field>
+
+        {/* Children */}
         <div>
-          <div style={{display:"flex",alignItems:"center",marginBottom:14,gap:10}}>
-            <p style={{flex:1,color:th.textMuted,fontSize:13}}>Child tasks of this {form.type}.</p>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+            <span style={{fontSize:12,fontWeight:500,color:th.textMuted}}>
+              Child Tasks {childCount>0&&`(${childCount})`}
+            </span>
             <button onClick={()=>{const sd=form.startDate||today;setAddCF({name:"",type:"Task",description:"",startDate:sd,endDate:addWorkingDays(sd,2),priority:"Normal",status:"To Do",assigneeId:"",dependencies:[],progress:0,milestone:false,children:[]});}}
-              style={{padding:"7px 14px",borderRadius:8,border:`1px solid ${th.accent}`,background:th.accentSoftBg,color:th.accent,cursor:"pointer",fontSize:12,fontWeight:600}}>
+              style={{padding:"3px 10px",borderRadius:6,border:`1px solid ${th.accent}`,background:"none",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
               + Add Child
             </button>
           </div>
-          {childCount===0&&!addCF&&(
-            <div style={{textAlign:"center",padding:"32px 0",color:th.textFaint}}>
-              <div style={{fontSize:28,marginBottom:8}}>📋</div>
-              <div style={{fontSize:13}}>No children yet</div>
-            </div>
-          )}
           {(form.children||[]).map((child,ci)=>(
             <ChildRow key={child.id||ci} child={child} members={members}
               onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
@@ -880,8 +881,8 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
               onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={th.accent}/>
           )}
         </div>
-      )}
-      <div style={{height:8}}/>
+      </div>
+      <div style={{height:4}}/>
     </Modal>
   );
 }
@@ -1348,7 +1349,24 @@ function TaskListView({project,members,onUpdateProject}){
     const ids=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
     return Object.fromEntries(ids.map(id=>[id,true]));
   });
-  const [modal,setModal]=useState(null);
+  const pushModal=useProjectModal();
+  const [modal,setModalRaw]=useState(null);
+  const setModal=(m)=>{
+    setModalRaw(m);
+    if(m)pushModal&&pushModal(()=>(
+      <TaskModal
+        task={m.mode==="edit"?m.task:null}
+        parentType={m.parentType||null}
+        members={members} groups={groups}
+        taskTypes={taskTypes} typeMeta={typeMeta}
+        onSave={(form)=>{saveTask(form,m.parentId);setModalRaw(null);pushModal&&pushModal(null);}}
+        onDelete={(id)=>{deleteTask(id);setModalRaw(null);pushModal&&pushModal(null);}}
+        onClose={()=>{setModalRaw(null);pushModal&&pushModal(null);}}
+        defaultGroup={m.defaultGroup}
+      />
+    ));
+    else pushModal&&pushModal(null);
+  };
   const groups=useMemo(()=>project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"],[project.groups,project.tasks]);
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
@@ -1597,18 +1615,6 @@ function TaskListView({project,members,onUpdateProject}){
         )}
       </div>
 
-      {modal&&(
-        <TaskModal
-          task={modal.mode==="edit"?modal.task:null}
-          parentType={modal.parentType||null}
-          members={members} groups={groups}
-          taskTypes={taskTypes} typeMeta={typeMeta}
-          onSave={(form)=>saveTask(form,modal.parentId)}
-          onDelete={deleteTask}
-          onClose={()=>setModal(null)}
-          defaultGroup={modal.defaultGroup}
-        />
-      )}
     </div>
   );
 }
@@ -1668,8 +1674,29 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const grpCollapsed=grpCollapsedProp!==undefined?grpCollapsedProp:grpCollapsedInternal;
   const setGrpCollapsed=setGrpCollapsedProp||setGrpCollapsedInternal;
   const [modalInternal,setModalInternal]=useState(null);
+  const pushModal=useProjectModal();
   const modal=modalProp!==undefined?modalProp:modalInternal;
-  const setModal=setModalProp||setModalInternal;
+  const setModalBase=setModalProp||setModalInternal;
+  const setModal=(m)=>{
+    setModalBase(m);
+    if(!setModalProp){
+      if(m)pushModal&&pushModal(()=>(
+        <TaskModal
+          task={m.mode==="edit"?m.task:null}
+          parentType={m.parentType||null}
+          members={members}
+          groups={allGroups.length?allGroups:["General"]}
+          taskTypes={taskTypes}
+          typeMeta={typeMeta}
+          onSave={(form)=>{saveTask(form,m.parentId);setModalBase(null);pushModal&&pushModal(null);}}
+          onDelete={(id)=>{deleteTask(id);setModalBase(null);pushModal&&pushModal(null);}}
+          onClose={()=>{setModalBase(null);pushModal&&pushModal(null);}}
+          defaultGroup={(project.groups||["General"])[0]}
+        />
+      ));
+      else pushModal&&pushModal(null);
+    }
+  };
   const [filterAssigneeInternal,setFilterAssigneeInternal]=useState("All");
   const filterAssignee=filterAssigneeProp!==undefined?filterAssigneeProp:filterAssigneeInternal;
   const setFilterAssignee=setFilterAssigneeProp||setFilterAssigneeInternal;
@@ -2137,20 +2164,6 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
       </div>
       </div>
 
-      {!setModalProp&&modal&&(
-        <TaskModal
-          task={modal.mode==="edit"?modal.task:null}
-          parentType={modal.parentType||null}
-          members={members}
-          groups={allGroups.length?allGroups:["General"]}
-          taskTypes={taskTypes}
-          typeMeta={typeMeta}
-          onSave={(form)=>saveTask(form,modal.parentId)}
-          onDelete={deleteTask}
-          onClose={()=>setModal(null)}
-          defaultGroup={(project.groups||["General"])[0]}
-        />
-      )}
     </div>
   );
 }
@@ -2177,7 +2190,7 @@ function GanttView({project,members,onUpdateProject}){
 
 // ─── SPLIT TASK PANEL — compact task list for split view ─────────────────────
 // Uses same flat structure and row heights as GanttPanel for alignment.
-function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,grpCollapsed,setGrpCollapsed,modal,setModal,filterAssignee="All",search="",onSearchChange,taskPanelScrollRef,onScrollSync}){
+function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,grpCollapsed,setGrpCollapsed,setModal,filterAssignee="All",search="",onSearchChange,taskPanelScrollRef,onScrollSync}){
   const th=useTheme();
   const tIS=mkIS(th);
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
@@ -2337,22 +2350,42 @@ function SplitView({project,members,onUpdateProject}){
   const scrollSyncingRef=useRef(false);
   const [collapsed,setCollapsed]=useState(new Set());
   const [grpCollapsed,setGrpCollapsed]=useState({});
-  const [modal,setModal]=useState(null);
   const [draftTask,setDraftTask]=useState(null);
+  const pushModal=useProjectModal();
 
   const groups=project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"];
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
 
-  const saveTask=(form,parentId)=>{
+  const saveTask=(form,parentId,m)=>{
     let tasks;
-    if(modal?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(modal?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
+    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
+    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
     const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
     onUpdateProject({...project,tasks,groups:updGroups});
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
+
+  const setModal=(m)=>{
+    if(m){
+      pushModal&&pushModal(()=>(
+        <TaskModal
+          task={m.mode==="edit"?m.task:null}
+          parentType={m.parentType||null}
+          members={members} groups={groups.length?groups:["General"]}
+          taskTypes={taskTypes} typeMeta={typeMeta}
+          onSave={(form)=>{saveTask(form,m.parentId,m);pushModal&&pushModal(null);setDraftTask(null);}}
+          onDelete={(id)=>{deleteTask(id);pushModal&&pushModal(null);setDraftTask(null);}}
+          onClose={()=>{pushModal&&pushModal(null);setDraftTask(null);}}
+          onFormChange={setDraftTask}
+          defaultGroup={m.defaultGroup}
+        />
+      ));
+    } else {
+      pushModal&&pushModal(null);
+    }
+  };
 
   const onDividerMouseDown=(e)=>{e.preventDefault();setDragging(true);};
   useEffect(()=>{
@@ -2369,7 +2402,7 @@ function SplitView({project,members,onUpdateProject}){
     return()=>{window.removeEventListener("mousemove",onMove);window.removeEventListener("mouseup",onUp);};
   },[dragging]);
 
-  // ── Mobile/tablet layout: Gantt only (no internal tabs — navigation handles view switching) ──
+  // ── Mobile/tablet layout ──
   if(isSmall){
     return(
       <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
@@ -2377,18 +2410,10 @@ function SplitView({project,members,onUpdateProject}){
           hideLabelColumn={false} collapsed={collapsed} setCollapsed={setCollapsed}
           grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
           taskPanelVisible={false} onToggleTaskPanel={null}
-          modal={modal} setModal={setModal} draftTask={draftTask}
+          setModal={setModal} draftTask={draftTask}
           filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee}
           search={search} taskPanelScrollRef={null}
           timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}/>
-        {modal&&(
-          <TaskModal task={modal.mode==="edit"?modal.task:null} parentType={modal.parentType||null}
-            members={members} groups={groups.length?groups:["General"]}
-            taskTypes={taskTypes} typeMeta={typeMeta}
-            onSave={(form)=>saveTask(form,modal.parentId)} onDelete={deleteTask}
-            onClose={()=>{setModal(null);setDraftTask(null);}} onFormChange={setDraftTask}
-            defaultGroup={modal.defaultGroup}/>
-        )}
       </div>
     );
   }
@@ -2401,7 +2426,7 @@ function SplitView({project,members,onUpdateProject}){
       <div style={{width:`${leftPct}%`,minWidth:0,display:"flex",flexDirection:"column",overflow:"hidden",flexShrink:0,borderRadius:"0 0 0 14px"}}>
         <SplitTaskPanel project={project} members={members} onUpdateProject={onUpdateProject}
           collapsed={collapsed} setCollapsed={setCollapsed} grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
-          modal={modal} setModal={setModal} filterAssignee={filterAssignee}
+          setModal={setModal} filterAssignee={filterAssignee}
           search={search} onSearchChange={setSearch}
           taskPanelScrollRef={taskPanelScrollRef} onScrollSync={top=>{scrollSyncingRef.current=true;if(ganttScrollRef.current)ganttScrollRef.current.scrollTop=top;requestAnimationFrame(()=>{scrollSyncingRef.current=false;});}}/>
       </div>
@@ -2437,23 +2462,10 @@ function SplitView({project,members,onUpdateProject}){
         <GanttPanel project={project} members={members} onUpdateProject={onUpdateProject} compact={false}
           hideLabelColumn={true} collapsed={collapsed} setCollapsed={setCollapsed} grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
           taskPanelVisible={taskPanelVisible} onToggleTaskPanel={()=>setTaskPanelVisible(v=>!v)}
-          modal={modal} setModal={setModal} draftTask={draftTask}
+          setModal={setModal} draftTask={draftTask}
           filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee}
           search={search} taskPanelScrollRef={taskPanelScrollRef} timelineScrollRef={ganttScrollRef} scrollSyncingRef={scrollSyncingRef}/>
       </div>
-      {modal&&(
-        <TaskModal
-          task={modal.mode==="edit"?modal.task:null}
-          parentType={modal.parentType||null}
-          members={members} groups={groups.length?groups:["General"]}
-          taskTypes={taskTypes} typeMeta={typeMeta}
-          onSave={(form)=>saveTask(form,modal.parentId)}
-          onDelete={deleteTask}
-          onClose={()=>{setModal(null);setDraftTask(null);}}
-          onFormChange={setDraftTask}
-          defaultGroup={modal.defaultGroup}
-        />
-      )}
     </div>
   );
 }
@@ -3409,6 +3421,7 @@ export default function App(){
   const [showManageTypes,setShowManageTypes]=useState(false);
   const [showAddTask,setShowAddTask]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(true);
+  const [projectModal,setProjectModal]=useState(null);
   const [night,setNight]=useState(false);
   const [zoom,setZoom]=useState(100);
   const th=night?DARK:LIGHT;
@@ -3459,6 +3472,7 @@ export default function App(){
   const showBottomNav=isSmall&&navPage==="project"&&!!activeProject;
 
   return(
+    <ProjectModalCtx.Provider value={setProjectModal}>
     <ThemeCtx.Provider value={th}>
     <div style={{fontFamily:"'Inter',sans-serif",background:th.rootBg,width:"100%",height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",transition:"background .25s"}}>
       <G th={th}/>
@@ -3535,6 +3549,9 @@ export default function App(){
         </div>
       </div>
 
+      {/* Project-level modal (rendered outside zoom wrapper for correct positioning) */}
+      {projectModal&&(typeof projectModal==="function"?projectModal():projectModal)}
+
       {/* Mobile bottom nav */}
       {showBottomNav&&(
         <div style={{position:"fixed",bottom:0,left:0,right:0,height:56,background:th.cardBg,borderTop:`1px solid ${th.border}`,display:"flex",alignItems:"stretch",justifyContent:"space-around",zIndex:100}}>
@@ -3573,6 +3590,7 @@ export default function App(){
       )}
     </div>
     </ThemeCtx.Provider>
+    </ProjectModalCtx.Provider>
   );
 }
 
