@@ -3329,16 +3329,34 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
   const {isMobile}=useBreakpoint();
   const [search,setSearch]=useState("");
   const [page,setPage]=useState(1);
-  const PER_PAGE=6;
+  const containerRef=useRef(null);
+  const [perPage,setPerPage]=useState(9);
+
+  useEffect(()=>{
+    const el=containerRef.current; if(!el)return;
+    const calc=()=>{
+      const w=el.clientWidth;
+      const h=window.innerHeight;
+      // Card min width 280px + 16px gap → cols
+      const cols=Math.max(1,Math.floor((w+16)/(280+16)));
+      // Available height: viewport minus ~180px for header/search/padding
+      const rows=Math.max(1,Math.floor((h-220)/(200+16)));
+      setPerPage(cols*rows);
+    };
+    const ro=new ResizeObserver(calc);
+    ro.observe(el);
+    calc();
+    return()=>ro.disconnect();
+  },[]);
 
   const filtered=projects.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())||
     (p.description||"").toLowerCase().includes(search.toLowerCase()));
-  const totalPages=Math.max(1,Math.ceil(filtered.length/PER_PAGE));
+  const totalPages=Math.max(1,Math.ceil(filtered.length/perPage));
   const currentPage=Math.min(page,totalPages);
-  const paginated=filtered.slice((currentPage-1)*PER_PAGE,currentPage*PER_PAGE);
+  const paginated=filtered.slice((currentPage-1)*perPage,currentPage*perPage);
   const handleSearch=(v)=>{setSearch(v);setPage(1);};
   return(
-    <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"28px 32px"}}>
+    <div ref={containerRef} style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"28px 32px"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
         <div>
           <h1 style={{fontSize:24,fontWeight:700,color:th.textPrimary,margin:0}}>Projects</h1>
@@ -3378,7 +3396,7 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
           {totalPages>1&&(
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
               <span style={{color:th.textMuted,fontSize:13}}>
-                Showing {(currentPage-1)*PER_PAGE+1}–{Math.min(currentPage*PER_PAGE,filtered.length)} of {filtered.length}
+                Showing {(currentPage-1)*perPage+1}–{Math.min(currentPage*perPage,filtered.length)} of {filtered.length}
               </span>
               <div style={{display:"flex",alignItems:"center",gap:4}}>
                 <button onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={currentPage===1}
