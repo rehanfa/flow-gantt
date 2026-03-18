@@ -4830,7 +4830,7 @@ export default function App(){
       if((e.ctrlKey||e.metaKey)&&e.key==="-"){e.preventDefault();setZoom(z=>Math.max(75,z-10));return;}
 
       // ⌘K / Ctrl+K — command palette
-      if((e.ctrlKey||e.metaKey)&&e.key==="k"){e.preventDefault();setShowCmdPalette(v=>!v);return;}
+      if((e.ctrlKey||e.metaKey)&&e.key==="k"){e.preventDefault();setShowShortcuts(false);setShowCmdPalette(v=>!v);return;}
 
       // Escape — close modals / palette
       if(e.key==="Escape"){
@@ -4848,24 +4848,26 @@ export default function App(){
       // N — new task (when in project view)
       if(e.key==="n"&&navPage==="project"&&activeProject){
         e.preventDefault();
+        setShowShortcuts(false);
         setShowAddTask(true);
         return;
       }
       // P — new project
       if(e.key==="p"&&!e.ctrlKey&&!e.metaKey){
         e.preventDefault();
+        setShowShortcuts(false);
         setShowAddProject(true);
         return;
       }
-      // G then D — go to dashboard
-      if(e.key==="1"){setNavPage("dashboard");setActiveProject(null);return;}
-      if(e.key==="2"){setNavPage("projects");setActiveProject(null);return;}
+      // Go to Dashboard / Projects
+      if(e.key==="1"){setShowShortcuts(false);setNavPage("dashboard");setActiveProject(null);return;}
+      if(e.key==="2"){setShowShortcuts(false);setNavPage("projects");setActiveProject(null);return;}
       // Tab navigation within project
       if(navPage==="project"&&activeProject){
         const PAGES=["project-dashboard","tasks","gantt","split","members"];
         const idx=PAGES.indexOf(activePage);
-        if(e.key==="ArrowRight"&&!e.shiftKey&&idx<PAGES.length-1){e.preventDefault();setActivePage(PAGES[idx+1]);return;}
-        if(e.key==="ArrowLeft"&&!e.shiftKey&&idx>0){e.preventDefault();setActivePage(PAGES[idx-1]);return;}
+        if(e.key==="ArrowRight"&&!e.shiftKey&&idx<PAGES.length-1){e.preventDefault();setShowShortcuts(false);setActivePage(PAGES[idx+1]);return;}
+        if(e.key==="ArrowLeft"&&!e.shiftKey&&idx>0){e.preventDefault();setShowShortcuts(false);setActivePage(PAGES[idx-1]);return;}
       }
     };
     window.addEventListener("keydown",onKey);
