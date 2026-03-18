@@ -3848,9 +3848,18 @@ const TAB_ICONS = {
 // ─── PROJECT HEADER + TAB BAR ─────────────────────────────────────────────────
 function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,onDelete,onManageGroups,onManageTypes,onAddTask,csvHandlers}){
   const th=useTheme();
-  const {isMobile}=useBreakpoint();
+  const {isMobile,isTablet}=useBreakpoint();
+  const isSmall=isMobile||isTablet;
   const [moreOpen,setMoreOpen]=useState(false);
   const moreRef=useRef(null);
+  const headerRowRef=useRef(null);
+  const [headerNarrow,setHeaderNarrow]=useState(false);
+  useEffect(()=>{
+    const el=headerRowRef.current; if(!el)return;
+    const ro=new ResizeObserver(([e])=>setHeaderNarrow(e.contentRect.width<780));
+    ro.observe(el); return()=>ro.disconnect();
+  },[]);
+  const hideMeta=isSmall||headerNarrow;
   useEffect(()=>{
     if(!moreOpen)return;
     const h=(e)=>{if(moreRef.current&&!moreRef.current.contains(e.target))setMoreOpen(false);};
@@ -3902,7 +3911,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
     <div style={{flexShrink:0,background:th.rootBg,borderBottom:`1px solid ${th.border}`}}>
 
       {/* ── Row 1: breadcrumb + project info + actions ── */}
-      <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",minWidth:0}}>
+      <div ref={headerRowRef} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",minWidth:0,overflow:"hidden"}}>
 
         {/* Back breadcrumb */}
         <button onClick={onBack}
@@ -3922,13 +3931,13 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
           <span style={{fontSize:15,fontWeight:700,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{project.name}</span>
           <span style={{background:statusColor+"18",color:statusColor,fontSize:10,padding:"2px 8px",
             borderRadius:20,flexShrink:0,fontWeight:600,border:`1px solid ${statusColor}30`,
-            display:isMobile?"none":"inline-flex",alignItems:"center"}}>
+            display:hideMeta?"none":"inline-flex",alignItems:"center"}}>
             {projStatus}
           </span>
         </div>
 
-        {/* Meta: dates + progress — hidden on mobile */}
-        {!isMobile&&(
+        {/* Meta: dates + progress — hidden when narrow */}
+        {!hideMeta&&(
           <div style={{display:"flex",alignItems:"center",gap:14,flexShrink:0}}>
             {startD&&endD&&(
               <span style={{color:th.textMuted,fontSize:11,display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap"}}>
@@ -4009,7 +4018,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
             </div>
           )}
 
-          {!isMobile&&(
+          {!hideMeta&&(
             <button onClick={onAddTask}
               style={{display:"flex",alignItems:"center",gap:5,padding:"5px 14px",borderRadius:20,
                 border:"none",background:th.accent,color:"#fff",cursor:"pointer",
@@ -4022,7 +4031,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
       </div>
 
       {/* ── Row 2: Tab bar — desktop only ── */}
-      {!isMobile&&(
+      {!isSmall&&(
         <div style={{display:"flex",alignItems:"center",padding:"0 12px 0 16px",gap:0,borderTop:`1px solid ${th.border}22`}}>
           <div className="tab-scroll-row" style={{display:"flex",alignItems:"center",flex:1,minWidth:0,
             overflowX:"auto",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",msOverflowStyle:"none"}}>
