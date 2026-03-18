@@ -1346,7 +1346,7 @@ function ManageTypesModal({project,onUpdateProject,onClose}){
 }
 
 // ─── TASK LIST VIEW ───────────────────────────────────────────────────────────
-function TaskListView({project,members,onUpdateProject}){
+function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const th=useTheme();
   const tIS=mkIS(th), tSS=mkSS(th);
   const [search,setSearch]=useState("");
@@ -1618,6 +1618,12 @@ function TaskListView({project,members,onUpdateProject}){
             </div>
           );
         })()}
+
+        {/* CSV menu */}
+        {csvHandlers&&<CsvMenu th={th}
+          onImport={csvHandlers.importTasks}
+          onExport={csvHandlers.exportTasks}
+          onTemplate={csvHandlers.templateTasks}/>}
       </div>
 
       {/* ── Column headers ── */}
@@ -1725,6 +1731,69 @@ function AssigneeFilterButton({members,filterAssignee,setFilterAssignee,th}){
               <Avatar name={m.avatar} color={m.color} size={22}/>
               {m.name}
             </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── CSV MENU — ⋯ dropdown for import/export/template ────────────────────────
+function CsvMenu({onImport,onExport,onTemplate,th,align="right"}){
+  const [open,setOpen]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const h=(e)=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[open]);
+
+  const items=[
+    {label:"Import CSV",  icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>, isImport:true},
+    {label:"Export CSV",  icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>, onClick:onExport},
+    {label:"Download Template", icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, onClick:onTemplate},
+  ];
+
+  return(
+    <div ref={ref} style={{position:"relative",flexShrink:0}}>
+      <button onClick={()=>setOpen(v=>!v)}
+        style={{width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",
+          borderRadius:7,border:`1px solid ${open?th.accent:th.border}`,
+          background:open?th.accent+"12":"none",
+          color:open?th.accent:th.textMuted,
+          cursor:"pointer",fontSize:14,fontWeight:700,
+          transition:"all .15s",flexShrink:0}}
+        title="CSV options">
+        ⋯
+      </button>
+      {open&&(
+        <div style={{
+          position:"absolute",[align==="right"?"right":"left"]:0,top:"calc(100% + 5px)",
+          zIndex:500,minWidth:170,
+          background:th.cardBg,border:`1px solid ${th.border}`,
+          borderRadius:10,boxShadow:"0 4px 20px rgba(0,0,0,.1)",
+          padding:4,animation:"fadeIn .1s ease",
+        }}>
+          <div style={{padding:"5px 10px 4px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>CSV</div>
+          {items.map(item=>(
+            item.isImport
+              ? <label key={item.label}
+                  style={{display:"flex",alignItems:"center",gap:9,padding:"8px 10px",
+                    borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,
+                    width:"100%",boxSizing:"border-box"}}
+                  className="row-hover">
+                  <span style={{color:th.textMuted,display:"flex"}}>{item.icon}</span>
+                  {item.label}
+                  <input type="file" accept=".csv" style={{display:"none"}} onChange={(e)=>{onImport(e);setOpen(false);}}/>
+                </label>
+              : <button key={item.label} onClick={()=>{item.onClick();setOpen(false);}}
+                  style={{display:"flex",alignItems:"center",gap:9,padding:"8px 10px",
+                    borderRadius:7,border:"none",background:"none",cursor:"pointer",
+                    fontSize:12,color:th.textPrimary,width:"100%",textAlign:"left"}}
+                  className="row-hover">
+                  <span style={{color:th.textMuted,display:"flex"}}>{item.icon}</span>
+                  {item.label}
+                </button>
           ))}
         </div>
       )}
@@ -2608,7 +2677,7 @@ function SplitView({project,members,onUpdateProject}){
 }
 
 // ─── MEMBERS VIEW ─────────────────────────────────────────────────────────────
-function MembersView({project,members,setMembers,onUpdateProject}){
+function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(null);
   const th=useTheme();
   const {isMobile,isTablet}=useBreakpoint();
@@ -2640,9 +2709,14 @@ function MembersView({project,members,setMembers,onUpdateProject}){
   // ── Member list panel ──
   const MemberList=(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isSmall?"0":"0 0 0 14px"}}>
-      <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0}}>
+      <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0,gap:6}}>
         <span style={{color:th.textPrimary,fontSize:13,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>Members ({projectMembers.length})</span>
         <button onClick={()=>openMemberModal(null)} style={{padding:"5px 11px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Add</button>
+        {csvHandlers&&<CsvMenu th={th}
+          onImport={csvHandlers.importMembers}
+          onExport={csvHandlers.exportMembers}
+          onTemplate={csvHandlers.templateMembers}
+          align="right"/>}
       </div>
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"7px",background:th.cardBg}}>
         {projectMembers.map(m=>{
@@ -3118,170 +3192,17 @@ function downloadCSV(filename,csv){
 // ─── PROJECTS LIST VIEW ───────────────────────────────────────────────────────
 function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdateProject,onUpdateMembers}){
   const th=useTheme();
+  const {isMobile}=useBreakpoint();
   const [search,setSearch]=useState("");
   const [page,setPage]=useState(1);
-  const [importError,setImportError]=useState(null);
-  const [importSuccess,setImportSuccess]=useState(null);
-  const importRefs=useRef({});
   const PER_PAGE=6;
 
   const filtered=projects.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())||
     (p.description||"").toLowerCase().includes(search.toLowerCase()));
-
   const totalPages=Math.max(1,Math.ceil(filtered.length/PER_PAGE));
   const currentPage=Math.min(page,totalPages);
   const paginated=filtered.slice((currentPage-1)*PER_PAGE,currentPage*PER_PAGE);
   const handleSearch=(v)=>{setSearch(v);setPage(1);};
-
-  const handleExport=(project)=>{
-    const tasksCsv=tasksToCSV(project.tasks||[],members);
-    downloadCSV(`${project.name.replace(/\s+/g,"-")}-tasks.csv`,tasksCsv);
-    if(members&&members.length){
-      setTimeout(()=>{
-        const membersCsv=membersToCSV(members);
-        downloadCSV(`${project.name.replace(/\s+/g,"-")}-members.csv`,membersCsv);
-      },300);
-    }
-  };
-
-  const handleTemplate=()=>{
-    downloadCSV("tasks-template.csv",CSV_TEMPLATE_TASKS);
-    setTimeout(()=>downloadCSV("members-template.csv",CSV_TEMPLATE_MEMBERS),300);
-  };
-
-  const parseCsvRows=(text)=>{
-    // Strip BOM if present
-    const clean=text.replace(/^\ufeff/,"");
-    const lines=clean.split(/\r?\n/).filter(Boolean);
-    if(lines.length<2)return{headers:[],rows:[]};
-    const headers=lines[0].split(",").map(h=>h.trim().toLowerCase().replace(/^"|"$/g,""));
-    const parseRow=(line)=>{
-      const cols=[];let cur="",inQ=false;
-      for(let i=0;i<line.length;i++){
-        const c=line[i];
-        if(c==='"'){inQ=!inQ;}
-        else if(c===","&&!inQ){cols.push(cur.trim());cur="";}
-        else cur+=c;
-      }
-      cols.push(cur.trim());
-      return cols;
-    };
-    const get=(cols,i)=>i>=0?(cols[i]||"").replace(/^"|"$/g,"").trim():"";
-    const rows=lines.slice(1).map(line=>{
-      const cols=parseRow(line);
-      const obj={};
-      headers.forEach((h,i)=>obj[h]=get(cols,i));
-      return obj;
-    }).filter(r=>Object.values(r).some(v=>v));
-    return{headers,rows};
-  };
-
-  const handleImport=(project,e)=>{
-    const file=e.target.files?.[0];
-    if(!file)return;
-    const reader=new FileReader();
-    reader.onload=(ev)=>{
-      try{
-        const{rows,headers}=parseCsvRows(ev.target.result);
-        if(!rows.length){setImportError("CSV has no data rows");e.target.value="";return;}
-        // Detect file type from headers
-        const firstRow=rows[0];
-        const isMembersFile=headers.includes("email")&&headers.includes("name")&&!headers.includes("task name");
-        if(isMembersFile){
-          const newMembers=rows.filter(r=>r.name).map(r=>({
-            id:"m"+uid(),
-            name:r.name,
-            email:r.email||"",
-            role:r.role||"Member",
-            avatar:r.name.split(" ").filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase(),
-            color:["#4f6ee8","#3b82f6","#22c55e","#f97316","#ec4899","#8b5cf6","#14b8a6"][Math.floor(Math.random()*7)],
-          }));
-          if(!newMembers.length){setImportError("No valid members found in CSV");e.target.value="";return;}
-          // Merge into global members (dedupe by email, add new)
-          let mergedMembers;
-          if(onUpdateMembers){
-            onUpdateMembers(prev=>{
-              const byEmail={};prev.forEach(m=>{byEmail[m.email||m.id]=m;});
-              const added=[];
-              newMembers.forEach(m=>{
-                const key=m.email||m.id;
-                if(!byEmail[key]){byEmail[key]=m;added.push(m);}
-              });
-              mergedMembers=[...Object.values(byEmail)];
-              return mergedMembers;
-            });
-          }
-          // Also add member IDs to this project
-          const existingIds=new Set(project.members||[]);
-          const allCurrentMembers=[...(members||[]),...newMembers.filter(m=>!(members||[]).some(e=>e.email===m.email))];
-          const memberByEmail={};allCurrentMembers.forEach(m=>{if(m.email)memberByEmail[m.email]=m;});
-          const newIds=newMembers.map(m=>memberByEmail[m.email]?.id||m.id).filter(id=>!existingIds.has(id));
-          if(newIds.length){
-            onUpdateProject({...project,members:[...(project.members||[]),...newIds]});
-          }
-          setImportError(null);
-          setImportSuccess(`✓ ${newMembers.length} member${newMembers.length!==1?"s":""} imported`);
-          setTimeout(()=>setImportSuccess(null),3500);
-        } else {
-          // Import tasks
-          if(!("task name" in firstRow)){setImportError("CSV must have a 'Task Name' column");e.target.value="";return;}
-          // Build member lookup by name for assignee resolution
-          const memberByName={};(members||[]).forEach(m=>memberByName[m.name.toLowerCase()]=m);
-          // Support both header formats: "start date" and "start date (dd/mm/yyyy)"
-          const getDate=(r,key)=>r[key]||r[key+" (dd/mm/yyyy)"]||"";
-          const flat=rows.filter(r=>r["task name"]).map(r=>{
-            const sanitizeDate=(s)=>{
-              if(!s||typeof s!=="string")return null;
-              const t=s.trim();
-              // ISO format
-              if(/^\d{4}-\d{2}-\d{2}$/.test(t)&&!isNaN(new Date(t)))return t;
-              // DD/MM/YYYY format (Excel default)
-              const dm=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-              if(dm){const iso=fromDisplay(t);if(!isNaN(new Date(iso)))return iso;}
-              // Any other parseable format
-              const d=new Date(t);
-              if(!isNaN(d)){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0");return`${y}-${m}-${dd}`;}
-              return null;
-            };
-            const sd=sanitizeDate(getDate(r,"start date"))||toISO(BASE_DATE);
-            const ed=sanitizeDate(getDate(r,"end date"))||addWorkingDays(sd,4);
-            const assigneeName=(r["assignee"]||"").toLowerCase();
-            const assignee=assigneeName?memberByName[assigneeName]:null;
-            return{
-              id:"t"+uid(),
-              name:r["task name"],
-              type:r["type"]||"Task",
-              group:r["group"]||"General",
-              status:r["status"]||"To Do",
-              priority:r["priority"]||"Normal",
-              startDate:sd,endDate:ed,
-              progress:parseInt(r["progress"])||0,
-              description:r["description"]||"",
-              assigneeId:assignee?assignee.id:"",
-              parentName:r["parent task name"]||"",
-              children:[],
-              createdAt:new Date().toISOString(),
-            };
-          });
-          // Build tree from parent names
-          const byName={};flat.forEach(t=>byName[t.name]=t);
-          const roots=[];
-          flat.forEach(t=>{
-            if(t.parentName&&byName[t.parentName])byName[t.parentName].children.push(t);
-            else roots.push(t);
-            delete t.parentName;
-          });
-          onUpdateProject({...project,tasks:[...(project.tasks||[]),...roots]});
-          setImportError(null);
-          setImportSuccess(`✓ ${flat.length} task${flat.length!==1?"s":""} imported successfully`);
-          setTimeout(()=>setImportSuccess(null),3500);
-        }
-      }catch(err){setImportError("Failed to parse CSV: "+err.message);}
-      e.target.value="";
-    };
-    reader.readAsText(file);
-  };
-
   return(
     <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"28px 32px"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
@@ -3296,23 +3217,13 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
 
       {/* Search */}
       <div style={{position:"relative",maxWidth:320,marginBottom:22}}>
-        <span style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:14,pointerEvents:"none"}}>🔍</span>
+        <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
         <input value={search} onChange={e=>handleSearch(e.target.value)} placeholder="Search projects..."
-          style={{...mkIS(th),paddingLeft:36,height:38,fontSize:13}}/>
+          style={{...mkIS(th),paddingLeft:32,height:36,fontSize:13,borderRadius:20}}/>
+        {search&&<button onClick={()=>handleSearch("")} style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:14,lineHeight:1,padding:0}}>×</button>}
       </div>
-
-      {importError&&(
-        <div style={{marginBottom:16,padding:"10px 14px",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",color:"#dc2626",fontSize:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          <span>⚠ {importError}</span>
-          <button onClick={()=>setImportError(null)} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:14,lineHeight:1}}>✕</button>
-        </div>
-      )}
-      {importSuccess&&(
-        <div style={{marginBottom:16,padding:"10px 14px",borderRadius:8,background:"#f0fdf4",border:"1px solid #bbf7d0",color:"#16a34a",fontSize:12,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-          <span>{importSuccess}</span>
-          <button onClick={()=>setImportSuccess(null)} style={{background:"none",border:"none",color:"#16a34a",cursor:"pointer",fontSize:14,lineHeight:1}}>✕</button>
-        </div>
-      )}
 
       {/* Grid */}
       {filtered.length===0?(
@@ -3325,37 +3236,7 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
         <>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:16,marginBottom:24}}>
             {paginated.map(p=>(
-              <div key={p.id} style={{display:"flex",flexDirection:"column",gap:0}}>
-                <ProjectCard project={p} members={members} onClick={()=>onSelectProject(p)}/>
-                {/* CSV action buttons */}
-                <div style={{display:"flex",gap:6,padding:"8px 4px 0"}}>
-                  {/* Import */}
-                  <label title="Import tasks from CSV"
-                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
-                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Import
-                    <input type="file" accept=".csv" style={{display:"none"}} onChange={e=>handleImport(p,e)}/>
-                  </label>
-                  {/* Export */}
-                  <button title="Export tasks to CSV" onClick={()=>handleExport(p)}
-                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
-                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Export
-                  </button>
-                  {/* Template */}
-                  <button title="Download blank CSV template" onClick={handleTemplate}
-                    style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:30,borderRadius:7,border:`1px solid ${th.border}`,background:th.cardBg,color:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .12s"}}
-                    onMouseEnter={e=>{e.currentTarget.style.borderColor=th.accent;e.currentTarget.style.color=th.accent;}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=th.border;e.currentTarget.style.color=th.textMuted;}}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    Template
-                  </button>
-                </div>
-              </div>
+              <ProjectCard key={p.id} project={p} members={members} onClick={()=>onSelectProject(p)}/>
             ))}
           </div>
 
@@ -3727,6 +3608,66 @@ export default function App(){
     setNavPage("projects");setActiveProject(null);
   };
 
+  // ── CSV import/export handlers for active project ──
+  const [csvImportError,setCsvImportError]=useState(null);
+  const [csvImportSuccess,setCsvImportSuccess]=useState(null);
+  const csvParseCsvRows=(text)=>{
+    const clean=text.replace(/^\ufeff/,"");
+    const lines=clean.split(/\r?\n/).filter(Boolean);
+    if(lines.length<2)return{headers:[],rows:[]};
+    const headers=lines[0].split(",").map(h=>h.trim().toLowerCase().replace(/^"|"$/g,""));
+    const parseRow=(line)=>{const cols=[];let cur="",inQ=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){inQ=!inQ;}else if(c===","&&!inQ){cols.push(cur.trim());cur="";}else cur+=c;}cols.push(cur.trim());return cols;};
+    const get=(cols,i)=>i>=0?(cols[i]||"").replace(/^"|"$/g,"").trim():"";
+    const rows=lines.slice(1).map(line=>{const cols=parseRow(line);const obj={};headers.forEach((h,i)=>obj[h]=get(cols,i));return obj;}).filter(r=>Object.values(r).some(v=>v));
+    return{headers,rows};
+  };
+  const csvHandleExportTasks=(p)=>{downloadCSV(`${(p||activeProject).name.replace(/\s+/g,"-")}-tasks.csv`,tasksToCSV((p||activeProject).tasks||[],members));};
+  const csvHandleExportMembers=(p)=>{if(members?.length)downloadCSV(`${(p||activeProject).name.replace(/\s+/g,"-")}-members.csv`,membersToCSV(members));};
+  const csvHandleTemplateTasks=()=>downloadCSV("tasks-template.csv",CSV_TEMPLATE_TASKS);
+  const csvHandleTemplateMembers=()=>downloadCSV("members-template.csv",CSV_TEMPLATE_MEMBERS);
+  const csvHandleImport=(p,e,forceType)=>{
+    const project=p||activeProject;
+    const file=e.target.files?.[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const{rows,headers}=csvParseCsvRows(ev.target.result);
+        if(!rows.length){setCsvImportError("CSV has no data rows");e.target.value="";return;}
+        const isMembersFile=forceType==="members"||(forceType!=="tasks"&&headers.includes("email")&&headers.includes("name")&&!headers.includes("task name"));
+        if(isMembersFile){
+          const newMembers=rows.filter(r=>r.name).map(r=>({id:"m"+uid(),name:r.name,email:r.email||"",role:r.role||"Member",avatar:r.name.split(" ").filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase(),color:["#4f6ee8","#3b82f6","#22c55e","#f97316","#ec4899","#8b5cf6","#14b8a6"][Math.floor(Math.random()*7)]}));
+          if(!newMembers.length){setCsvImportError("No valid members found in CSV");e.target.value="";return;}
+          setMembers(prev=>{const byEmail={};prev.forEach(m=>{byEmail[m.email||m.id]=m;});newMembers.forEach(m=>{const k=m.email||m.id;if(!byEmail[k])byEmail[k]=m;});return Object.values(byEmail);});
+          const existingIds=new Set(project.members||[]);
+          const allM=[...(members||[]),...newMembers.filter(m=>!(members||[]).some(e2=>e2.email===m.email))];
+          const byEmail2={};allM.forEach(m=>{if(m.email)byEmail2[m.email]=m;});
+          const newIds=newMembers.map(m=>byEmail2[m.email]?.id||m.id).filter(id=>!existingIds.has(id));
+          if(newIds.length)updateProject({...project,members:[...(project.members||[]),...newIds]});
+          setCsvImportError(null);setCsvImportSuccess(`✓ ${newMembers.length} member${newMembers.length!==1?"s":""} imported`);setTimeout(()=>setCsvImportSuccess(null),3500);
+        } else {
+          const firstRow=rows[0];
+          if(!("task name" in firstRow)){setCsvImportError("CSV must have a 'Task Name' column");e.target.value="";return;}
+          const memberByName={};(members||[]).forEach(m=>memberByName[m.name.toLowerCase()]=m);
+          const getDate=(r,key)=>r[key]||r[key+" (dd/mm/yyyy)"]||"";
+          const flat=rows.filter(r=>r["task name"]).map(r=>{
+            const sanitizeDate=(s)=>{if(!s||typeof s!=="string")return null;const t=s.trim();if(/^\d{4}-\d{2}-\d{2}$/.test(t)&&!isNaN(new Date(t)))return t;const dm=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(dm){const iso=fromDisplay(t);if(!isNaN(new Date(iso)))return iso;}const d=new Date(t);if(!isNaN(d)){const y=d.getFullYear(),mo=String(d.getMonth()+1).padStart(2,"0"),dd=String(d.getDate()).padStart(2,"0");return`${y}-${mo}-${dd}`;}return null;};
+            const sd=sanitizeDate(getDate(r,"start date"))||toISO(BASE_DATE);
+            const ed=sanitizeDate(getDate(r,"end date"))||addWorkingDays(sd,4);
+            const assignee=memberByName[(r["assignee"]||"").toLowerCase()]||null;
+            return{id:"t"+uid(),name:r["task name"],type:r["type"]||"Task",group:r["group"]||"General",status:r["status"]||"To Do",priority:r["priority"]||"Normal",startDate:sd,endDate:ed,progress:parseInt(r["progress"])||0,description:r["description"]||"",assigneeId:assignee?assignee.id:"",parentName:r["parent task name"]||"",children:[],createdAt:new Date().toISOString()};
+          });
+          const byName={};flat.forEach(t=>byName[t.name]=t);
+          const roots=[];flat.forEach(t=>{if(t.parentName&&byName[t.parentName])byName[t.parentName].children.push(t);else roots.push(t);delete t.parentName;});
+          updateProject({...project,tasks:[...(project.tasks||[]),...roots]});
+          setCsvImportError(null);setCsvImportSuccess(`✓ ${flat.length} task${flat.length!==1?"s":""} imported`);setTimeout(()=>setCsvImportSuccess(null),3500);
+        }
+      }catch(err){setCsvImportError("Failed to parse CSV: "+err.message);}
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  };
+
   const VIEWS_WITH_LABEL={
     tasks:"tasks",split:"split",gantt:"gantt",members:"members",
     "project-dashboard":"project-dashboard",groups:"groups",types:"types"
@@ -3791,6 +3732,19 @@ export default function App(){
             )}
             {navPage==="project"&&activeProject&&(
               <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",background:th.rootBg}}>
+                {/* CSV import/export toasts */}
+                {csvImportError&&(
+                  <div style={{margin:"8px 16px 0",padding:"7px 12px",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",color:"#dc2626",fontSize:11,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+                    <span>⚠ {csvImportError}</span>
+                    <button onClick={()=>setCsvImportError(null)} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:13}}>✕</button>
+                  </div>
+                )}
+                {csvImportSuccess&&(
+                  <div style={{margin:"8px 16px 0",padding:"7px 12px",borderRadius:8,background:"#f0fdf4",border:"1px solid #bbf7d0",color:"#16a34a",fontSize:11,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+                    <span>{csvImportSuccess}</span>
+                    <button onClick={()=>setCsvImportSuccess(null)} style={{background:"none",border:"none",color:"#16a34a",cursor:"pointer",fontSize:13}}>✕</button>
+                  </div>
+                )}
                 {/* Header — transparent, sits on grey background */}
                 <ProjectHeader
                   project={activeProject} members={members}
@@ -3801,6 +3755,7 @@ export default function App(){
                   onManageGroups={()=>setShowManageGroups(true)}
                   onManageTypes={()=>setShowManageTypes(true)}
                   onAddTask={()=>setShowAddTask(true)}
+
 />
                 {/* White content card with padding on all sides */}
                 <div style={{flex:1,overflow:"hidden",padding:isSmall?0:"16px 16px 16px"}} className="fade-in">
@@ -3809,12 +3764,22 @@ export default function App(){
                       onNavigateTasks={(filter)=>{setTaskFilter(filter);setActivePage("tasks");}}/>}
                     {activePage==="tasks"&&(
                       <TaskFilterCtx.Provider value={taskFilter}>
-                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
+                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}
+                          csvHandlers={{
+                            importTasks:(e)=>csvHandleImport(activeProject,e,"tasks"),
+                            exportTasks:()=>csvHandleExportTasks(activeProject),
+                            templateTasks:csvHandleTemplateTasks,
+                          }}/>
                       </TaskFilterCtx.Provider>
                     )}
                     {activePage==="split"&&<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>}
                     {activePage==="gantt"&&<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>}
-                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
+                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}
+                      csvHandlers={{
+                        importMembers:(e)=>csvHandleImport(activeProject,e,"members"),
+                        exportMembers:()=>csvHandleExportMembers(activeProject),
+                        templateMembers:csvHandleTemplateMembers,
+                      }}/>}
                     {activePage==="groups"&&<ManageGroupsInline project={activeProject} onUpdateProject={updateProject}/>}
                     {activePage==="types"&&<ManageTypesInline project={activeProject} onUpdateProject={updateProject}/>}
                   </div>
