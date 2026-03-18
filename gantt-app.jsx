@@ -17,6 +17,7 @@ const ThemeCtx = createContext(null);
 const useTheme = () => useContext(ThemeCtx);
 const ProjectModalCtx = createContext(null); // push descriptor {m,project,groups,taskTypes,typeMeta,members} or null
 const useProjectModal = () => useContext(ProjectModalCtx);
+const TaskFilterCtx = createContext(null); // initial filter values when navigating to tasks view
 
 const DARK = {
   night: true,
@@ -1353,6 +1354,7 @@ function TaskListView({project,members,onUpdateProject}){
   const [filterP,setFilterP]=useState("All");
   const [filterType,setFilterType]=useState("All");
   const [filterAssignee,setFilterAssignee]=useState("All");
+  const [filterOverdue,setFilterOverdue]=useState(false);
   const [collapsed,setCollapsed]=useState({});  // group collapse state — empty = all open
   // Pre-expand all tasks that have children so the view is fully expanded by default
   const [expanded,setExpanded]=useState(()=>{
@@ -1360,7 +1362,17 @@ function TaskListView({project,members,onUpdateProject}){
     return Object.fromEntries(ids.map(id=>[id,true]));
   });
   const pushModal=useProjectModal();
+  const initFilter=useContext(TaskFilterCtx);
   const [modal,setModalRaw]=useState(null);
+  useEffect(()=>{
+    if(initFilter){
+      if(initFilter.filterS)setFilterS(initFilter.filterS);
+      if(initFilter.filterOverdue)setFilterOverdue(initFilter.filterOverdue);
+    }
+    // Consume the filter so revisiting tasks doesn't re-apply it
+    return()=>{};
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const setModal=(m)=>{
     setModalRaw(m);
     if(m)pushModal&&pushModal({m,project,groups,taskTypes,typeMeta,members,
@@ -1374,12 +1386,14 @@ function TaskListView({project,members,onUpdateProject}){
   const typeMeta=project.typeMeta||TYPE_META;
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
 
+  const today=new Date(); today.setHours(0,0,0,0);
   const matchTask=(t)=>{
     if(search&&!t.name.toLowerCase().includes(search.toLowerCase()))return false;
     if(filterS!=="All"&&t.status!==filterS)return false;
     if(filterP!=="All"&&t.priority!==filterP)return false;
     if(filterType!=="All"&&t.type!==filterType)return false;
     if(filterAssignee!=="All"&&t.assigneeId!==filterAssignee)return false;
+    if(filterOverdue&&!(t.endDate&&new Date(t.endDate)<today&&t.status!=="Done"))return false;
     return true;
   };
   const filterTree=(tasks)=>{
@@ -1392,9 +1406,9 @@ function TaskListView({project,members,onUpdateProject}){
     });
   };
   const filteredTop=useMemo(()=>{
-    const hasFilter=search||filterS!=="All"||filterP!=="All"||filterType!=="All"||filterAssignee!=="All";
+    const hasFilter=search||filterS!=="All"||filterP!=="All"||filterType!=="All"||filterAssignee!=="All"||filterOverdue;
     return hasFilter?filterTree(project.tasks):project.tasks;
-  },[project.tasks,search,filterS,filterP,filterType,filterAssignee]);
+  },[project.tasks,search,filterS,filterP,filterType,filterAssignee,filterOverdue]);
 
   const grouped=useMemo(()=>{
     const m={};
@@ -1520,56 +1534,90 @@ function TaskListView({project,members,onUpdateProject}){
     {label:"Priority",value:filterP,         set:setFilterP,        opts:PRIORITIES},
     {label:"Assignee",value:filterAssignee,  set:setFilterAssignee, opts:members.map(m=>({v:m.id,l:m.name}))},
   ];
-  const anyFilter=filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search;
-  const clearFilters=()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");};
+  const anyFilter=filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search||filterOverdue;
+  const clearFilters=()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");setFilterOverdue(false);};
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
-      {/* ── Search + Add row ── */}
-      <div style={{height:52,padding:"0 16px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg}}>
-        <div style={{position:"relative",flex:1,maxWidth:isMobile?"none":240}}>
-          <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:13,pointerEvents:"none"}}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      {/* ── Toolbar: search + filters + expand ── */}
+      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:8,flexShrink:0,flexWrap:"wrap"}}>
+
+        {/* Search */}
+        <div style={{position:"relative",flex:"1 1 160px",maxWidth:isMobile?"none":220}}>
+          <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </span>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks…"
-            style={{...tIS,paddingLeft:30,height:34,fontSize:13,width:"100%",borderRadius:8}}/>
+            style={{...tIS,paddingLeft:28,height:30,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
+          {search&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
         </div>
-        {anyFilter&&(
-          <button onClick={clearFilters} style={{height:34,padding:"0 12px",borderRadius:8,border:`1px solid ${th.accent}`,background:th.accent+"22",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>✕ Clear</button>
-        )}
-        {!isMobile&&(
-          <>
-            <button onClick={()=>{const ids=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);setExpanded(Object.fromEntries(ids.map(id=>[id,true])));}} className="btn-ghost"
-              style={{padding:"0 12px",height:34,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12,fontWeight:500,whiteSpace:"nowrap"}}>↕ Expand All</button>
-            <button onClick={()=>setExpanded({})} className="btn-ghost"
-              style={{padding:"0 12px",height:34,borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:12,fontWeight:500,whiteSpace:"nowrap"}}>↕ Collapse</button>
-          </>
-        )}
-      </div>
 
-      {/* ── Filter chips — scrollable row ── */}
-      <div style={{height:40,padding:"0 16px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:6,flexShrink:0,overflowX:"auto",WebkitOverflowScrolling:"touch"}}>
-        {filterDefs.map(({label,value,set,opts})=>{
-          const active=value!=="All";
+        {/* Filter separator */}
+        {!isMobile&&<div style={{width:1,height:18,background:th.border,flexShrink:0}}/>}
+
+        {/* Filter pills */}
+        <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap",flex:1}}>
+          <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
+          <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
+          <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
+          <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
+
+          {/* Overdue toggle pill */}
+          <button onClick={()=>setFilterOverdue(v=>!v)}
+            style={{height:28,padding:"0 10px",borderRadius:20,
+              border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+              background:filterOverdue?"#ef444418":th.inputBg,
+              color:filterOverdue?"#ef4444":th.textMuted,
+              cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
+              display:"flex",alignItems:"center",gap:5,flexShrink:0,
+              transition:"all .15s"}}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Overdue
+            {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
+          </button>
+
+          {anyFilter&&(
+            <button onClick={clearFilters}
+              style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
+                background:th.accent+"15",color:th.accent,cursor:"pointer",
+                fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Clear
+            </button>
+          )}
+        </div>
+
+        {/* Expand / Collapse */}
+        {!isMobile&&(()=>{
+          const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
+          const allExpanded=parentIds.length>0&&parentIds.every(id=>expanded[id]);
+          const allCollapsed=parentIds.length===0||parentIds.every(id=>!expanded[id]);
           return(
-            <div key={label} style={{position:"relative",flexShrink:0}}>
-              <select value={value} onChange={e=>set(e.target.value)}
-                style={{appearance:"none",WebkitAppearance:"none",
-                  height:28,padding:"0 22px 0 10px",
-                  borderRadius:20,
-                  border:`1px solid ${active?th.accent:th.border}`,
-                  background:active?th.accent+"15":th.inputBg,
-                  color:active?th.accent:th.textMuted,
-                  fontSize:11,fontWeight:active?600:500,cursor:"pointer",outline:"none",
-                  minWidth:80}}>
-                <option value="All">{label}</option>
-                {opts.map(o=>typeof o==="string"?<option key={o} value={o}>{o}</option>:<option key={o.v} value={o.v}>{o.l}</option>)}
-              </select>
-              <span style={{position:"absolute",right:7,top:"50%",transform:"translateY(-50%)",fontSize:7,color:active?th.accent:th.textFaint,pointerEvents:"none"}}>▼</span>
+            <div style={{display:"flex",gap:4,flexShrink:0}}>
+              <button onClick={()=>setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])))}
+                style={{padding:"0 10px",height:28,borderRadius:7,
+                  border:`1px solid ${allExpanded?th.accent:th.border}`,
+                  background:allExpanded?th.accent+"15":"none",
+                  color:allExpanded?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:allExpanded?600:400,
+                  whiteSpace:"nowrap",transition:"all .15s"}}>
+                Expand All
+              </button>
+              <button onClick={()=>setExpanded({})}
+                style={{padding:"0 10px",height:28,borderRadius:7,
+                  border:`1px solid ${allCollapsed?th.accent:th.border}`,
+                  background:allCollapsed?th.accent+"15":"none",
+                  color:allCollapsed?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:allCollapsed?600:400,
+                  whiteSpace:"nowrap",transition:"all .15s"}}>
+                Collapse
+              </button>
             </div>
           );
-        })}
+        })()}
       </div>
 
       {/* ── Column headers ── */}
@@ -1684,7 +1732,80 @@ function AssigneeFilterButton({members,filterAssignee,setFilterAssignee,th}){
   );
 }
 
-// ─── GANTT PANEL ─────────────────────────────────────────────────────────────
+// ─── FILTER PILL — reusable dropdown pill for task filters ───────────────────
+function FilterPill({label,value,opts,onChange,colorMap,th}){
+  const [open,setOpen]=useState(false);
+  const ref=useRef(null);
+  const active=value!=="All";
+  const selectedLabel=active?(opts.find(o=>(o.v||o)===value)?.l||value):null;
+  const activeColor=colorMap?colorMap[value]:null;
+
+  useEffect(()=>{
+    if(!open)return;
+    const h=(e)=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[open]);
+
+  return(
+    <div ref={ref} style={{position:"relative",flexShrink:0}}>
+      <button onClick={()=>setOpen(v=>!v)}
+        style={{height:28,padding:"0 10px",borderRadius:20,
+          border:`1px solid ${active?(activeColor||th.accent):th.border}`,
+          background:active?(activeColor||th.accent)+"18":th.inputBg,
+          color:active?(activeColor||th.accent):th.textMuted,
+          cursor:"pointer",fontSize:11,fontWeight:active?600:400,
+          display:"flex",alignItems:"center",gap:5,
+          transition:"all .15s",whiteSpace:"nowrap"}}>
+        {label}{active&&<>: <span style={{fontWeight:700}}>{selectedLabel}</span></>}
+        {active
+          ?<span onClick={e=>{e.stopPropagation();onChange("All");setOpen(false);}}
+              style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>
+          :<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{opacity:.5}}><polyline points="6 9 12 15 18 9"/></svg>
+        }
+      </button>
+      {open&&(
+        <div style={{
+          position:"absolute",top:"calc(100% + 5px)",left:0,
+          zIndex:500,minWidth:160,
+          background:th.cardBg,
+          border:`1px solid ${th.border}`,
+          borderRadius:10,
+          boxShadow:"0 4px 20px rgba(0,0,0,.1)",
+          padding:4,
+          animation:"fadeIn .1s ease",
+        }}>
+          <button onClick={()=>{onChange("All");setOpen(false);}}
+            style={{width:"100%",padding:"6px 10px",border:"none",
+              background:value==="All"?th.accent+"15":"none",
+              color:value==="All"?th.accent:th.textMuted,
+              cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,
+              fontWeight:value==="All"?600:400}}>
+            All {label}s
+          </button>
+          {opts.map(o=>{
+            const v=o.v||o; const l=o.l||o;
+            const oc=colorMap?colorMap[v]:null;
+            const sel=value===v;
+            return(
+              <button key={v} onClick={()=>{onChange(v);setOpen(false);}}
+                style={{width:"100%",padding:"6px 10px",border:"none",
+                  background:sel?(oc||th.accent)+"15":"none",
+                  color:sel?(oc||th.accent):th.textPrimary,
+                  cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,
+                  fontWeight:sel?600:400,
+                  display:"flex",alignItems:"center",gap:7}}>
+                {oc&&<span style={{width:7,height:7,borderRadius:"50%",background:oc,flexShrink:0,display:"inline-block"}}/>}
+                {l}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
 // Left frozen label column + right scrollable timeline, fully synced.
 // All depths visible by default; collapse/expand per row.
 const LABEL_W = 220; // px — frozen left column width
@@ -3269,7 +3390,7 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
 }
 
 // ─── PROJECT DASHBOARD (per-project stats + recent tasks) ─────────────────────
-function ProjectDashboardView({project,members}){
+function ProjectDashboardView({project,members,onNavigateTasks}){
   const th=useTheme();
   const allTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
   const total=allTasks.length;
@@ -3281,10 +3402,10 @@ function ProjectDashboardView({project,members}){
   const memberMap={};members.forEach(m=>memberMap[m.id]=m);
   const fmtDate=(s)=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
   const STATS=[
-    {label:"TOTAL TASKS",value:total,icon:"📋",iconBg:"#eef2ff",iconColor:th.accent,sub:null},
-    {label:"COMPLETED",value:completed,icon:"✅",iconBg:"#f0fdf4",iconColor:"#22c55e",sub:total?`${pct}% of total`:null},
-    {label:"IN PROGRESS",value:inProgress,icon:"⏱",iconBg:"#eff6ff",iconColor:"#f59e0b",sub:null},
-    {label:"OVERDUE",value:overdue,icon:"⚠",iconBg:"#fef2f2",iconColor:"#ef4444",sub:null},
+    {label:"TOTAL TASKS",  value:total,     icon:"📋",iconBg:"#eef2ff",iconColor:th.accent,       sub:null,            nav:{}},
+    {label:"COMPLETED",    value:completed, icon:"✅",iconBg:"#f0fdf4",iconColor:"#22c55e",        sub:null, nav:{filterS:"Done"}},
+    {label:"IN PROGRESS",  value:inProgress,icon:"⏱",iconBg:"#eff6ff",iconColor:"#f59e0b",        sub:null,            nav:{filterS:"In Progress"}},
+    {label:"OVERDUE",      value:overdue,   icon:"⚠",iconBg:"#fef2f2", iconColor:"#ef4444",        sub:null,            nav:{filterOverdue:true}},
   ];
   const recent=allTasks.slice(0,8);
   return(
@@ -3292,13 +3413,21 @@ function ProjectDashboardView({project,members}){
       {/* Stat cards */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14,marginBottom:22}}>
         {STATS.map(s=>(
-          <div key={s.label} className="stat-card" style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"16px 18px",transition:"box-shadow .18s"}}>
+          <div key={s.label} onClick={()=>onNavigateTasks&&onNavigateTasks(s.nav)}
+            className="stat-card"
+            style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"16px 18px",
+              transition:"box-shadow .18s, border-color .15s, transform .1s",
+              cursor:"pointer",userSelect:"none"}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
               <span style={{color:th.textMuted,fontSize:11,fontWeight:600,letterSpacing:.5}}>{s.label}</span>
               <div style={{width:36,height:36,borderRadius:8,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>{s.icon}</div>
             </div>
             <div style={{color:th.textPrimary,fontSize:26,fontWeight:700,lineHeight:1}}>{s.value}</div>
             {s.sub&&<div style={{color:th.textMuted,fontSize:11,marginTop:4}}>{s.sub}</div>}
+            <div style={{marginTop:8,fontSize:10,color:s.iconColor,fontWeight:500,display:"flex",alignItems:"center",gap:3,opacity:.8}}>
+              View tasks
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
           </div>
         ))}
       </div>
@@ -3536,6 +3665,7 @@ export default function App(){
   const [showAddTask,setShowAddTask]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(true);
   const [projectModal,setProjectModal]=useState(null);
+  const [taskFilter,setTaskFilter]=useState(null); // {filterS, filterOverdue} passed to TaskListView on mount
   const [night,setNight]=useState(false);
   const [zoom,setZoom]=useState(100);
   const th=night?DARK:LIGHT;
@@ -3549,7 +3679,7 @@ export default function App(){
     if(activeProject?.id===updated.id)setActiveProject(updated);
   },[activeProject]);
 
-  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
+  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);};
 
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
@@ -3648,8 +3778,13 @@ export default function App(){
                 {/* White content card with padding on all sides */}
                 <div style={{flex:1,overflow:"hidden",padding:isSmall?0:"16px 16px 16px"}} className="fade-in">
                   <div style={{height:"100%",background:th.cardBg,borderRadius:isSmall?0:12,border:isSmall?"none":`1px solid ${th.border}`,overflow:"hidden",display:"flex",flexDirection:"column"}}>
-                    {activePage==="project-dashboard"&&<ProjectDashboardView project={activeProject} members={members}/>}
-                    {activePage==="tasks"&&<TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>}
+                    {activePage==="project-dashboard"&&<ProjectDashboardView project={activeProject} members={members}
+                      onNavigateTasks={(filter)=>{setTaskFilter(filter);setActivePage("tasks");}}/>}
+                    {activePage==="tasks"&&(
+                      <TaskFilterCtx.Provider value={taskFilter}>
+                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
+                      </TaskFilterCtx.Provider>
+                    )}
                     {activePage==="split"&&<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>}
                     {activePage==="gantt"&&<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>}
                     {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
