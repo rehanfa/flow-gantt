@@ -448,8 +448,9 @@ const SEED_PROJECT5={
 function uid(){return Math.random().toString(36).slice(2,9);}
 
 function updateById(tasks,id,updater){
+  const now=new Date().toISOString();
   return tasks.map(t=>{
-    if(t.id===id)return updater(t);
+    if(t.id===id)return{...updater(t),updatedAt:now};
     if(t.children?.length)return{...t,children:updateById(t.children,id,updater)};
     return t;
   });
@@ -2730,7 +2731,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
     {color:"#f59e0b",val:done,label:"Done"},
   ];
   let offset=0;
-  const recentTasks=allTasks.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,8);
+  const recentTasks=allTasks.slice().sort((a,b)=>new Date(b.updatedAt||b.createdAt||0)-new Date(a.updatedAt||a.createdAt||0)).slice(0,8);
   const taskProj=(t)=>projects.find(p=>collectAll(p.tasks||[]).some(x=>x.id===t.id));
   const latestProjects=[...projects].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,4);
 
