@@ -2508,7 +2508,8 @@ function SplitView({project,members,onUpdateProject}){
 function MembersView({project,members,setMembers,onUpdateProject}){
   const [editMember,setEditMember]=useState(null);
   const th=useTheme();
-  const {isMobile}=useBreakpoint();
+  const {isMobile,isTablet}=useBreakpoint();
+  const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
   const pushModal=useProjectModal();
   const projectMembers=members.filter(m=>project.members.includes(m.id));
@@ -2535,7 +2536,7 @@ function MembersView({project,members,setMembers,onUpdateProject}){
 
   // ── Member list panel ──
   const MemberList=(
-    <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isMobile?"0":"0 0 0 14px"}}>
+    <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isSmall?"0":"0 0 0 14px"}}>
       <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0}}>
         <span style={{color:th.textPrimary,fontSize:13,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>Members ({projectMembers.length})</span>
         <button onClick={()=>openMemberModal(null)} style={{padding:"5px 11px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Add</button>
@@ -2569,13 +2570,13 @@ function MembersView({project,members,setMembers,onUpdateProject}){
       {sel?(
         <>
           <div style={{padding:"12px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:10,flexShrink:0,flexWrap:"wrap"}}>
-            {isMobile&&(
+            {isSmall&&(
               <button onClick={()=>setSel(null)} className="btn-ghost"
                 style={{background:"none",border:`1px solid ${th.border}`,borderRadius:6,color:th.textMuted,cursor:"pointer",fontSize:12,padding:"4px 8px",flexShrink:0}}>← Back</button>
             )}
-            <Avatar name={sel.avatar} color={sel.color} size={isMobile?32:40}/>
+            <Avatar name={sel.avatar} color={sel.color} size={isSmall?32:40}/>
             <div style={{flex:1,minWidth:0}}>
-              <div style={{color:th.textPrimary,fontSize:isMobile?13:15,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.name}</div>
+              <div style={{color:th.textPrimary,fontSize:isSmall?13:15,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.name}</div>
               <div style={{color:th.textMuted,fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.email}</div>
             </div>
             <button onClick={()=>openMemberModal(sel)} style={{padding:"5px 10px",borderRadius:7,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:11,flexShrink:0}} className="btn-ghost">✎ Edit</button>
@@ -2583,8 +2584,8 @@ function MembersView({project,members,setMembers,onUpdateProject}){
           </div>
           <div style={{display:"flex",borderBottom:`1px solid ${th.border}`,flexShrink:0}}>
             {[["Total",memberItems.length,th.accent],["Done",memberItems.filter(t=>t.status==="Done").length,"#22c55e"],["Active",memberItems.filter(t=>t.status==="In Progress").length,"#3b82f6"],["Blocked",memberItems.filter(t=>t.status==="Blocked").length,"#ef4444"]].map(([l,v,c])=>(
-              <div key={l} style={{flex:1,padding:isMobile?"8px 6px":"12px 16px",borderRight:`1px solid ${th.border}`,background:th.cardBg,textAlign:isMobile?"center":"left"}}>
-                <div style={{color:c,fontSize:isMobile?16:20,fontWeight:800,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{v}</div>
+              <div key={l} style={{flex:1,padding:isSmall?"8px 6px":"12px 16px",borderRight:`1px solid ${th.border}`,background:th.cardBg,textAlign:isSmall?"center":"left"}}>
+                <div style={{color:c,fontSize:isSmall?16:20,fontWeight:800,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{v}</div>
                 <div style={{color:th.textMuted,fontSize:9,marginTop:1}}>{l}</div>
               </div>
             ))}
@@ -2596,7 +2597,7 @@ function MembersView({project,members,setMembers,onUpdateProject}){
               :memberItems.map((t,i)=>{
                 const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
                 return(
-                  <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",borderBottom:`1px solid ${th.border}18`,flexWrap:isMobile?"wrap":"nowrap"}}>
+                  <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",borderBottom:`1px solid ${th.border}18`,flexWrap:isSmall?"wrap":"nowrap"}}>
                     <Dot color={COLORS_S[t.status]} size={6}/>
                     <div style={{flex:1,overflow:"hidden",minWidth:0}}>
                       <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:1,flexWrap:"wrap"}}>
@@ -2606,7 +2607,7 @@ function MembersView({project,members,setMembers,onUpdateProject}){
                     </div>
                     <div style={{display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
                       <Badge label={t.status} color={COLORS_S[t.status]} bg={!th.night?STATUS_BG[t.status]:undefined}/>
-                      {!isMobile&&<Badge label={t.priority} color={COLORS_P[t.priority]}/>}
+                      {!isSmall&&<Badge label={t.priority} color={COLORS_P[t.priority]}/>}
                       <div style={{width:40,flexShrink:0}}>
                         <div style={{height:3,borderRadius:2,background:th.border,overflow:"hidden"}}>
                           <div style={{width:`${t.progress}%`,height:"100%",background:meta.color,borderRadius:2}}/>
@@ -2630,11 +2631,13 @@ function MembersView({project,members,setMembers,onUpdateProject}){
 
   return(
     <div style={{display:"flex",height:"100%",overflow:"hidden"}}>
-      {isMobile?(
-        // Mobile: show list or detail, not both
-        sel ? MemberDetail : MemberList
+      {isSmall?(
+        // Mobile/tablet: show list or detail, not both — full height
+        <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          {sel ? MemberDetail : MemberList}
+        </div>
       ):(
-        // Tablet/Desktop: side by side
+        // Desktop: side by side
         <>
           <div style={{width:300,borderRight:`1px solid ${th.border}`,flexShrink:0,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:"0 0 0 14px"}}>
             {MemberList}
