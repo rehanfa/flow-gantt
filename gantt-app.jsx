@@ -1355,6 +1355,8 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const [filterType,setFilterType]=useState("All");
   const [filterAssignee,setFilterAssignee]=useState("All");
   const [filterOverdue,setFilterOverdue]=useState(false);
+  const [mobileFilterOpen,setMobileFilterOpen]=useState(false);
+  const mobileFilterRef=useRef(null);
   const [collapsed,setCollapsed]=useState({});  // group collapse state — empty = all open
   // Pre-expand all tasks that have children so the view is fully expanded by default
   const [expanded,setExpanded]=useState(()=>{
@@ -1369,10 +1371,13 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
       if(initFilter.filterS)setFilterS(initFilter.filterS);
       if(initFilter.filterOverdue)setFilterOverdue(initFilter.filterOverdue);
     }
-    // Consume the filter so revisiting tasks doesn't re-apply it
-    return()=>{};
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
+  useEffect(()=>{
+    if(!mobileFilterOpen)return;
+    const h=(e)=>{if(mobileFilterRef.current&&!mobileFilterRef.current.contains(e.target))setMobileFilterOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[mobileFilterOpen]);
   const setModal=(m)=>{
     setModalRaw(m);
     if(m)pushModal&&pushModal({m,project,groups,taskTypes,typeMeta,members,
@@ -1487,7 +1492,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           </div>
 
           {/* Assignee email */}
-          {!isMobile&&(
+          {!(isSmall||toolbarCompact)&&(
             <div style={{width:160,flexShrink:0,textAlign:"right",paddingRight:16}}>
               <span style={{color:th.textMuted,fontSize:12}}>{m?m.email:"—"}</span>
             </div>
@@ -1526,7 +1531,15 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
     );
   });
 
-  const {isMobile}=useBreakpoint();
+  const {isMobile,isTablet}=useBreakpoint();
+  const isSmall=isMobile||isTablet;
+  const toolbarRef=useRef(null);
+  const [toolbarCompact,setToolbarCompact]=useState(false);
+  useEffect(()=>{
+    const el=toolbarRef.current; if(!el)return;
+    const ro=new ResizeObserver(([e])=>setToolbarCompact(e.contentRect.width<900));
+    ro.observe(el); return()=>ro.disconnect();
+  },[]);
 
   const filterDefs=[
     {label:"Type",    value:filterType,     set:setFilterType,     opts:taskTypes},
@@ -1541,10 +1554,10 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Toolbar: search + filters + expand ── */}
-      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:8,flexShrink:0,flexWrap:"wrap"}}>
+      <div ref={toolbarRef} style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
 
         {/* Search */}
-        <div style={{position:"relative",flex:"1 1 160px",maxWidth:isMobile?"none":220}}>
+        <div style={{position:"relative",flexShrink:0,width:isMobile?"auto":220,flex:(isSmall||toolbarCompact)?"1":"none"}}>
           <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </span>
@@ -1553,73 +1566,136 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           {search&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
         </div>
 
-        {/* Filter separator */}
-        {!isMobile&&<div style={{width:1,height:18,background:th.border,flexShrink:0}}/>}
-
-        {/* Filter pills */}
-        <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap",flex:1}}>
-          <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
-          <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
-          <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
-          <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
-
-          {/* Overdue toggle pill */}
-          <button onClick={()=>setFilterOverdue(v=>!v)}
-            style={{height:28,padding:"0 10px",borderRadius:20,
-              border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
-              background:filterOverdue?"#ef444418":th.inputBg,
-              color:filterOverdue?"#ef4444":th.textMuted,
-              cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
-              display:"flex",alignItems:"center",gap:5,flexShrink:0,
-              transition:"all .15s"}}>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            Overdue
-            {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
-          </button>
-
-          {anyFilter&&(
-            <button onClick={clearFilters}
-              style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
-                background:th.accent+"15",color:th.accent,cursor:"pointer",
-                fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
-              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              Clear
+        {/* Mobile: filter + overflow button */}
+        {(isSmall||toolbarCompact)&&(
+          <div ref={mobileFilterRef} style={{position:"relative",flexShrink:0}}>
+            <button onClick={()=>setMobileFilterOpen(v=>!v)}
+              style={{height:30,padding:"0 10px",borderRadius:20,display:"flex",alignItems:"center",gap:5,
+                border:`1px solid ${(mobileFilterOpen||anyFilter)?th.accent:th.border}`,
+                background:(mobileFilterOpen||anyFilter)?th.accent+"12":"none",
+                color:(mobileFilterOpen||anyFilter)?th.accent:th.textMuted,
+                cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+              Filter{anyFilter&&<span style={{background:th.accent,color:"#fff",borderRadius:20,fontSize:9,fontWeight:700,padding:"1px 5px",marginLeft:2}}>{[filterType,filterS,filterP,filterAssignee].filter(v=>v!=="All").length+(filterOverdue?1:0)}</span>}
             </button>
-          )}
-        </div>
+            {mobileFilterOpen&&(
+              <div style={{position:"fixed",top:"auto",right:16,zIndex:9000,width:220,
+                background:th.cardBg,border:`1px solid ${th.border}`,
+                borderRadius:12,boxShadow:"0 8px 30px rgba(0,0,0,.15)",
+                padding:"6px",animation:"fadeIn .12s ease"}}>
+                <div style={{padding:"4px 8px 3px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>Filters</div>
+                {[
+                  {label:"Type",value:filterType,set:setFilterType,opts:taskTypes},
+                  {label:"Status",value:filterS,set:setFilterS,opts:STATUSES},
+                  {label:"Priority",value:filterP,set:setFilterP,opts:PRIORITIES},
+                  {label:"Assignee",value:filterAssignee,set:setFilterAssignee,opts:members.map(m=>({v:m.id,l:m.name}))},
+                ].map(({label,value,set,opts})=>(
+                  <div key={label} style={{padding:"4px 8px"}}>
+                    <div style={{fontSize:10,color:th.textMuted,marginBottom:3}}>{label}</div>
+                    <select value={value} onChange={e=>set(e.target.value)}
+                      style={{...tSS,width:"100%",fontSize:12,height:30}}>
+                      <option value="All">All {label}s</option>
+                      {opts.map(o=>{const v=o.v||o;const l=o.l||o;return <option key={v} value={v}>{l}</option>;})}
+                    </select>
+                  </div>
+                ))}
+                <div style={{padding:"4px 8px"}}>
+                  <button onClick={()=>setFilterOverdue(v=>!v)}
+                    style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+                      background:filterOverdue?"#ef444418":"none",color:filterOverdue?"#ef4444":th.textMuted,
+                      cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
+                      display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Overdue {filterOverdue?"✓":""}
+                  </button>
+                </div>
+                {anyFilter&&(
+                  <div style={{padding:"4px 8px 2px"}}>
+                    <button onClick={()=>{clearFilters();setMobileFilterOpen(false);}}
+                      style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${th.accent}`,
+                        background:th.accent+"15",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
+                      Clear All Filters
+                    </button>
+                  </div>
+                )}
+                <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
+                <div style={{padding:"4px 8px 3px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>View</div>
+                {(()=>{
+                  const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
+                  return(<>
+                    <button onClick={()=>{setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])));setMobileFilterOpen(false);}}
+                      style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}}
+                      className="row-hover">Expand All</button>
+                    <button onClick={()=>{setExpanded({});setMobileFilterOpen(false);}}
+                      style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}}
+                      className="row-hover">Collapse All</button>
+                  </>);
+                })()}
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Expand / Collapse */}
-        {!isMobile&&(()=>{
-          const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
-          const allExpanded=parentIds.length>0&&parentIds.every(id=>expanded[id]);
-          const allCollapsed=parentIds.length===0||parentIds.every(id=>!expanded[id]);
-          return(
-            <div style={{display:"flex",gap:4,flexShrink:0}}>
-              <button onClick={()=>setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])))}
-                style={{padding:"0 10px",height:28,borderRadius:7,
-                  border:`1px solid ${allExpanded?th.accent:th.border}`,
-                  background:allExpanded?th.accent+"15":"none",
-                  color:allExpanded?th.accent:th.textMuted,
-                  cursor:"pointer",fontSize:11,fontWeight:allExpanded?600:400,
-                  whiteSpace:"nowrap",transition:"all .15s"}}>
-                Expand All
+        {/* Desktop: filter pills */}
+        {!(isSmall||toolbarCompact)&&(<>
+          <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
+          <div style={{display:"flex",gap:5,alignItems:"center",flex:1,minWidth:0,flexWrap:"nowrap"}}>
+            <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
+            <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
+            <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
+            <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
+            <button onClick={()=>setFilterOverdue(v=>!v)}
+              style={{height:28,padding:"0 10px",borderRadius:20,
+                border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+                background:filterOverdue?"#ef444418":th.inputBg,
+                color:filterOverdue?"#ef4444":th.textMuted,
+                cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
+                display:"flex",alignItems:"center",gap:5,flexShrink:0,transition:"all .15s"}}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              Overdue
+              {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
+            </button>
+            {anyFilter&&(
+              <button onClick={clearFilters}
+                style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
+                  background:th.accent+"15",color:th.accent,cursor:"pointer",
+                  fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Clear
               </button>
-              <button onClick={()=>setExpanded({})}
-                style={{padding:"0 10px",height:28,borderRadius:7,
-                  border:`1px solid ${allCollapsed?th.accent:th.border}`,
-                  background:allCollapsed?th.accent+"15":"none",
-                  color:allCollapsed?th.accent:th.textMuted,
-                  cursor:"pointer",fontSize:11,fontWeight:allCollapsed?600:400,
-                  whiteSpace:"nowrap",transition:"all .15s"}}>
-                Collapse
-              </button>
-            </div>
-          );
-        })()}
-
-        {/* CSV menu — handled by project header More button */}
+            )}
+          </div>
+          <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
+          {(()=>{
+            const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
+            const allExpanded=parentIds.length>0&&parentIds.every(id=>expanded[id]);
+            const allCollapsed=parentIds.length===0||parentIds.every(id=>!expanded[id]);
+            return(
+              <div style={{display:"flex",gap:4,flexShrink:0}}>
+                <button onClick={()=>setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])))}
+                  style={{padding:"0 10px",height:28,borderRadius:7,
+                    border:`1px solid ${allExpanded?th.accent:th.border}`,
+                    background:allExpanded?th.accent+"15":"none",
+                    color:allExpanded?th.accent:th.textMuted,
+                    cursor:"pointer",fontSize:11,fontWeight:allExpanded?600:400,
+                    whiteSpace:"nowrap",transition:"all .15s"}}>
+                  Expand All
+                </button>
+                <button onClick={()=>setExpanded({})}
+                  style={{padding:"0 10px",height:28,borderRadius:7,
+                    border:`1px solid ${allCollapsed?th.accent:th.border}`,
+                    background:allCollapsed?th.accent+"15":"none",
+                    color:allCollapsed?th.accent:th.textMuted,
+                    cursor:"pointer",fontSize:11,fontWeight:allCollapsed?600:400,
+                    whiteSpace:"nowrap",transition:"all .15s"}}>
+                  Collapse All
+                </button>
+              </div>
+            );
+          })()}
+        </>)}
       </div>
 
       {/* ── Column headers ── */}
@@ -1831,7 +1907,7 @@ function FilterPill({label,value,opts,onChange,colorMap,th}){
       {open&&(
         <div style={{
           position:"absolute",top:"calc(100% + 5px)",left:0,
-          zIndex:500,minWidth:160,
+          zIndex:1000,minWidth:160,
           background:th.cardBg,
           border:`1px solid ${th.border}`,
           borderRadius:10,
@@ -1883,11 +1959,10 @@ const ZOOM_CONFIG = {
   Month:{blockW:80, totalBlocks:12, unit:"month"},
 };
 
-function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search="",taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes}){
+function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes}){
   const th=useTheme();
   const [zoom,setZoom]=useState("Week");
   const [dragging,setDragging]=useState(null);
-  // collapsed = set of ids that ARE collapsed (children hidden). Default = all open.
   const [collapsedInternal,setCollapsedInternal]=useState(new Set());
   const [grpCollapsedInternal,setGrpCollapsedInternal]=useState({});
   const collapsed=collapsedProp!==undefined?collapsedProp:collapsedInternal;
@@ -1911,6 +1986,9 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const [filterAssigneeInternal,setFilterAssigneeInternal]=useState("All");
   const filterAssignee=filterAssigneeProp!==undefined?filterAssigneeProp:filterAssigneeInternal;
   const setFilterAssignee=setFilterAssigneeProp||setFilterAssigneeInternal;
+  const [searchInternal,setSearchInternal]=useState("");
+  const search=searchProp!==undefined?searchProp:searchInternal;
+  const setSearch=setSearchProp||setSearchInternal;
   const internalScrollRef=useRef(null);
   const scrollRef=timelineScrollRef||internalScrollRef;   // timeline scroll container
   const labelRef=useRef(null);    // label column scroll (synced)
@@ -2102,58 +2180,119 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Toolbar ── */}
-      <div style={{minHeight:52,padding:"0 16px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:6,flexShrink:0,background:th.cardBg,flexWrap:isSmall?"wrap":"nowrap"}}>
+      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20}}>
 
-        {/* ── Group 1: Panel toggle + Assignee — hide on mobile (SplitView uses tabs instead) ── */}
-        {onToggleTaskPanel&&!isMobile&&(<>
-          <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th}/>
-          <div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>
-        </>)}
-
-        {/* ── Group 2: Zoom ── */}
-        {!compact&&(<>
-          {!isMobile&&<span style={{color:th.textMuted,fontSize:10,fontWeight:600,flexShrink:0}}>Zoom</span>}
-          <div style={{display:"flex",gap:2,background:th.panelBg,borderRadius:20,padding:"3px"}}>
-            {["Day","Week","Month"].map(z=>(
-              <button key={z} onClick={()=>setZoom(z)} className="chip"
-                style={{padding:"4px 12px",borderRadius:16,border:"none",background:zoom===z?(th.night?th.accent+"33":"#fff"):("transparent"),color:zoom===z?th.accent:th.textMuted,cursor:"pointer",fontSize:11,fontWeight:zoom===z?600:500,whiteSpace:"nowrap",boxShadow:zoom===z&&!th.night?"0 1px 3px rgba(0,0,0,.1)":"none",transition:"all .12s"}}>{z}</button>
-            ))}
-          </div>
-          {!isMobile&&<div style={{width:1,height:20,background:th.border,margin:"0 4px",flexShrink:0}}/>}
-        </>)}
-
-        {/* ── Group 3: Expand / Collapse — hide on mobile ── */}
-        {!isMobile&&(
-          <div style={{display:"flex",gap:2}}>
-            <button onClick={()=>setCollapsed(new Set())} className="btn-ghost"
-              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-              ↕ Expand
-            </button>
-            <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}} className="btn-ghost"
-              style={{padding:"3px 9px",borderRadius:5,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:10,fontWeight:500,whiteSpace:"nowrap"}}>
-              ↕ Collapse
-            </button>
-          </div>
+        {/* Search — left-aligned. Hidden in Split view */}
+        {searchProp===undefined&&(
+          <>
+            <div style={{position:"relative",flexShrink:0,width:220}}>
+              <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks…"
+                style={{...mkIS(th),paddingLeft:28,height:30,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
+              {search&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
+            </div>
+            {/* | after search */}
+            {!isMobile&&<div style={{width:1,height:18,background:th.border,flexShrink:0}}/>}
+          </>
         )}
 
-        {/* ── Right: Add task + mobile overflow ── */}
-        <div style={{marginLeft:"auto",display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
-          {isMobile&&(
-            <div style={{position:"relative"}}>
-              <button onClick={()=>setToolbarOpen(v=>!v)} className="btn-ghost"
-                style={{width:32,height:32,borderRadius:6,border:`1px solid ${th.border}`,background:"none",color:th.textMuted,cursor:"pointer",fontSize:15,display:"flex",alignItems:"center",justifyContent:"center"}}>⋯</button>
-              {toolbarOpen&&(
-                <div style={{position:"absolute",right:0,top:"100%",marginTop:4,zIndex:50,background:th.modalBg,border:`1px solid ${th.borderSub}`,borderRadius:10,boxShadow:"0 8px 24px rgba(0,0,0,.3)",padding:6,minWidth:160}} onClick={()=>setToolbarOpen(false)}>
-                  
-                  <button onClick={()=>setCollapsed(new Set())} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>↕ Expand All</button>
-                  <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>↕ Collapse All</button>
-                  {onManageGroups&&<button onClick={onManageGroups} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>📂 Groups</button>}
-                  {onManageTypes&&<button onClick={onManageTypes} style={{width:"100%",padding:"8px 12px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:6}}>🏷️ Types</button>}
-                </div>
-              )}
+        {/* Assignee + Zoom — desktop only */}
+        {!isMobile&&(
+          <>
+            {/* | before Assignee in Split view (no search bar) */}
+            {searchProp!==undefined&&<div style={{width:1,height:18,background:th.border,flexShrink:0}}/>}
+            <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th}/>
+            <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
+            {!compact&&(
+              <div style={{display:"flex",gap:2,background:th.inputBg,borderRadius:20,padding:"3px",border:`1px solid ${th.border}`,flexShrink:0}}>
+                {["Day","Week","Month"].map(z=>(
+                  <button key={z} onClick={()=>setZoom(z)}
+                    style={{padding:"0 10px",height:24,borderRadius:16,border:"none",
+                      background:zoom===z?(th.night?th.accent+"40":"#fff"):"transparent",
+                      color:zoom===z?th.accent:th.textMuted,
+                      cursor:"pointer",fontSize:11,fontWeight:zoom===z?600:400,
+                      whiteSpace:"nowrap",
+                      boxShadow:zoom===z&&!th.night?"0 1px 4px rgba(0,0,0,.1)":"none",
+                      transition:"all .12s"}}>
+                    {z}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Spacer */}
+        <div style={{flex:1}}/>
+
+        {/* | before Expand All — right-aligned, desktop only */}
+        {!isMobile&&(()=>{
+          const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
+          const allExpanded=parentIds.length>0&&parentIds.every(id=>!collapsed.has(id));
+          const allCollapsed2=parentIds.length===0||parentIds.every(id=>collapsed.has(id));
+          return(<>
+            <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
+            <div style={{display:"flex",gap:4,flexShrink:0}}>
+              <button onClick={()=>setCollapsed(new Set())}
+                style={{padding:"0 10px",height:28,borderRadius:7,
+                  border:`1px solid ${allExpanded?th.accent:th.border}`,
+                  background:allExpanded?th.accent+"15":"none",
+                  color:allExpanded?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:allExpanded?600:400,
+                  whiteSpace:"nowrap",transition:"all .15s"}}>
+                Expand All
+              </button>
+              <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}}
+                style={{padding:"0 10px",height:28,borderRadius:7,
+                  border:`1px solid ${allCollapsed2?th.accent:th.border}`,
+                  background:allCollapsed2?th.accent+"15":"none",
+                  color:allCollapsed2?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:allCollapsed2?600:400,
+                  whiteSpace:"nowrap",transition:"all .15s"}}>
+                Collapse All
+              </button>
             </div>
-          )}
-        </div>
+          </>);
+        })()}
+
+        {/* Mobile overflow ⋯ */}
+        {isMobile&&(
+          <div style={{position:"relative",marginLeft:"auto"}}>
+            <button onClick={()=>setToolbarOpen(v=>!v)}
+              style={{width:28,height:28,borderRadius:7,
+                border:`1px solid ${toolbarOpen?th.accent:th.border}`,
+                background:toolbarOpen?th.accent+"12":"none",
+                color:toolbarOpen?th.accent:th.textMuted,
+                cursor:"pointer",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center",
+                transition:"all .15s"}}>⋯</button>
+            {toolbarOpen&&(
+              <div style={{position:"absolute",right:0,top:"calc(100% + 5px)",zIndex:500,
+                background:th.cardBg,border:`1px solid ${th.border}`,
+                borderRadius:10,boxShadow:"0 4px 20px rgba(0,0,0,.1)",
+                padding:4,minWidth:160,animation:"fadeIn .1s ease"}}
+                onClick={()=>setToolbarOpen(false)}>
+                <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>Zoom</div>
+                {["Day","Week","Month"].map(z=>(
+                  <button key={z} onClick={()=>setZoom(z)}
+                    style={{width:"100%",padding:"7px 10px",border:"none",
+                      background:zoom===z?th.accent+"15":"none",
+                      color:zoom===z?th.accent:th.textPrimary,
+                      cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,fontWeight:zoom===z?600:400}}>
+                    {z}
+                  </button>
+                ))}
+                <div style={{height:1,background:th.border,margin:"4px 8px"}}/>
+                <button onClick={()=>setCollapsed(new Set())} style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}} className="row-hover">Expand All</button>
+                <button onClick={()=>{const ids=new Set();collectAll(project.tasks).forEach(t=>{if((t.children||[]).length>0)ids.add(t.id);});setCollapsed(ids);}} style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}} className="row-hover">Collapse All</button>
+                {(onManageGroups||onManageTypes)&&<div style={{height:1,background:th.border,margin:"4px 8px"}}/>}
+                {onManageGroups&&<button onClick={onManageGroups} style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}} className="row-hover">Manage Groups</button>}
+                {onManageTypes&&<button onClick={onManageTypes} style={{width:"100%",padding:"7px 10px",border:"none",background:"none",color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7}} className="row-hover">Manage Types</button>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Main body: label col (optional) + timeline col ── */}
@@ -2392,8 +2531,7 @@ function GanttView({project,members,onUpdateProject}){
       grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
       taskPanelVisible={false} onToggleTaskPanel={null}
       draftTask={null}
-      filterAssignee="All" setFilterAssignee={()=>{}}
-      search="" taskPanelScrollRef={null}
+      taskPanelScrollRef={null}
       timelineScrollRef={null} scrollSyncingRef={scrollSyncingRef}
     />
   );
@@ -2467,11 +2605,14 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-      <div style={{height:44,padding:"0 10px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",flexShrink:0,background:th.cardBg}}>
-        <div style={{position:"relative",flex:1}}>
-          <span style={{position:"absolute",left:7,top:"50%",transform:"translateY(-50%)",color:th.textFaint,fontSize:11,pointerEvents:"none"}}>🔍</span>
+      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20}}>
+        <div style={{position:"relative",flexShrink:0,width:220}}>
+          <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
           <input value={search} onChange={e=>onSearchChange?.(e.target.value)} placeholder="Search tasks…"
-            style={{...tIS,paddingLeft:24,height:28,fontSize:11,width:"100%"}}/>
+            style={{...tIS,paddingLeft:28,height:30,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
+          {search&&<button onClick={()=>onSearchChange?.("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
         </div>
       </div>
 
