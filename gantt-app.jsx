@@ -15,9 +15,11 @@ function useBreakpoint(){
 // ─── THEME ────────────────────────────────────────────────────────────────────
 const ThemeCtx = createContext(null);
 const useTheme = () => useContext(ThemeCtx);
-const ProjectModalCtx = createContext(null); // push descriptor {m,project,groups,taskTypes,typeMeta,members} or null
+const ProjectModalCtx = createContext(null);
 const useProjectModal = () => useContext(ProjectModalCtx);
-const TaskFilterCtx = createContext(null); // initial filter values when navigating to tasks view
+const TaskFilterCtx = createContext(null);
+const ToastCtx = createContext(null);
+const useToast = () => useContext(ToastCtx);
 
 const DARK = {
   night: true,
@@ -156,6 +158,7 @@ const G = ({th}) => (
     .chip:hover{background:${th.chipHoverBg}!important;}
     @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
     @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes slideInRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
     @keyframes tooltipIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
     .fade-in{animation:fadeIn .2s ease both;}
     .slide-in{animation:slideIn .16s ease both;}
@@ -3107,6 +3110,7 @@ function SplitView({project,members,onUpdateProject}){
 function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(undefined);
   const th=useTheme();
+  const showToast=useToast();
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
@@ -3241,7 +3245,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     Edit
                   </button>
-                  <button onClick={()=>{onUpdateProject({...project,members:project.members.filter(x=>x!==sel.id)});setSel(null);}}
+                  <button onClick={()=>{onUpdateProject({...project,members:project.members.filter(x=>x!==sel.id)});showToast(`${sel.name} removed from team`,"delete");setSel(null);}}
                     style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
                       border:"1px solid #fecaca",background:"none",color:"#ef4444",
                       cursor:"pointer",fontSize:11,fontWeight:500}}>
@@ -3370,8 +3374,8 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
           member={editMember}
           onSave={(form)=>{
             const exists=members.find(m=>m.id===form.id);
-            if(exists) setMembers(prev=>prev.map(m=>m.id===form.id?form:m));
-            else{setMembers(prev=>[...prev,form]);onUpdateProject({...project,members:[...project.members,form.id]});}
+            if(exists){setMembers(prev=>prev.map(m=>m.id===form.id?form:m));showToast(`${form.name} updated`,"success");}
+            else{setMembers(prev=>[...prev,form]);onUpdateProject({...project,members:[...project.members,form.id]});showToast(`${form.name} added to team`,"success");}
             setEditMember(undefined);
           }}
           onClose={()=>setEditMember(undefined)}
@@ -4206,7 +4210,47 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
 }
 
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
+// ─── TOAST CONTAINER ─────────────────────────────────────────────────────────
+function ToastContainer({toasts}){
+  const ICONS={success:(
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  ),error:(
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  ),info:(
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+  ),delete:(
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+  )};
+  const COLORS={success:"#22c55e",error:"#ef4444",info:"#3b82f6",delete:"#f97316"};
+  return(
+    <div style={{position:"fixed",top:20,right:20,zIndex:99999,display:"flex",flexDirection:"column",gap:8,pointerEvents:"none"}}>
+      {toasts.map(t=>(
+        <div key={t.id} style={{
+          display:"flex",alignItems:"center",gap:9,
+          padding:"10px 16px",borderRadius:10,
+          background:COLORS[t.type]||COLORS.success,
+          color:"#fff",
+          fontSize:13,fontWeight:500,
+          boxShadow:"0 4px 20px rgba(0,0,0,.18)",
+          animation:"slideInRight .2s cubic-bezier(.4,0,.2,1)",
+          pointerEvents:"auto",
+          maxWidth:320,
+        }}>
+          <span style={{flexShrink:0,display:"flex"}}>{ICONS[t.type]||ICONS.success}</span>
+          <span>{t.message}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function App(){
+  const [toasts,setToasts]=useState([]);
+  const showToast=useCallback((message,type="success")=>{
+    const id=Date.now()+Math.random();
+    setToasts(prev=>[...prev,{id,message,type}]);
+    setTimeout(()=>setToasts(prev=>prev.filter(t=>t.id!==id)),2800);
+  },[]);
   const [projects,setProjects]=useState([SEED_PROJECT,SEED_PROJECT2,SEED_PROJECT3,SEED_PROJECT4,SEED_PROJECT5]);
   const [members,setMembers]=useState(SEED_MEMBERS);
   // Navigation state
@@ -4236,7 +4280,7 @@ export default function App(){
     if(activeProject?.id===updated.id)setActiveProject(updated);
   },[activeProject]);
 
-  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);};
+  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);showToast(`Project "${p.name}" created`,"success");};
 
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
@@ -4268,13 +4312,13 @@ export default function App(){
 
   const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
   const deleteProject=(id)=>{
+    const p=projects.find(x=>x.id===id);
     setProjects(prev=>prev.filter(p=>p.id!==id));
     setNavPage("projects");setActiveProject(null);
+    showToast(`Project "${p?.name||"Project"}" deleted`,"delete");
   };
 
   // ── CSV import/export handlers for active project ──
-  const [csvImportError,setCsvImportError]=useState(null);
-  const [csvImportSuccess,setCsvImportSuccess]=useState(null);
   const csvParseCsvRows=(text)=>{
     const clean=text.replace(/^\ufeff/,"");
     const lines=clean.split(/\r?\n/).filter(Boolean);
@@ -4297,21 +4341,21 @@ export default function App(){
     reader.onload=(ev)=>{
       try{
         const{rows,headers}=csvParseCsvRows(ev.target.result);
-        if(!rows.length){setCsvImportError("CSV has no data rows");e.target.value="";return;}
+        if(!rows.length){showToast("CSV has no data rows","error");e.target.value="";return;}
         const isMembersFile=forceType==="members"||(forceType!=="tasks"&&headers.includes("email")&&headers.includes("name")&&!headers.includes("task name"));
         if(isMembersFile){
           const newMembers=rows.filter(r=>r.name).map(r=>({id:"m"+uid(),name:r.name,email:r.email||"",role:r.role||"Member",avatar:r.name.split(" ").filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase(),color:["#4f6ee8","#3b82f6","#22c55e","#f97316","#ec4899","#8b5cf6","#14b8a6"][Math.floor(Math.random()*7)]}));
-          if(!newMembers.length){setCsvImportError("No valid members found in CSV");e.target.value="";return;}
+          if(!newMembers.length){showToast("No valid members found in CSV","error");e.target.value="";return;}
           setMembers(prev=>{const byEmail={};prev.forEach(m=>{byEmail[m.email||m.id]=m;});newMembers.forEach(m=>{const k=m.email||m.id;if(!byEmail[k])byEmail[k]=m;});return Object.values(byEmail);});
           const existingIds=new Set(project.members||[]);
           const allM=[...(members||[]),...newMembers.filter(m=>!(members||[]).some(e2=>e2.email===m.email))];
           const byEmail2={};allM.forEach(m=>{if(m.email)byEmail2[m.email]=m;});
           const newIds=newMembers.map(m=>byEmail2[m.email]?.id||m.id).filter(id=>!existingIds.has(id));
           if(newIds.length)updateProject({...project,members:[...(project.members||[]),...newIds]});
-          setCsvImportError(null);setCsvImportSuccess(`✓ ${newMembers.length} member${newMembers.length!==1?"s":""} imported`);setTimeout(()=>setCsvImportSuccess(null),3500);
+          showToast(`${newMembers.length} member${newMembers.length!==1?"s":""} imported`,"success");
         } else {
           const firstRow=rows[0];
-          if(!("task name" in firstRow)){setCsvImportError("CSV must have a 'Task Name' column");e.target.value="";return;}
+          if(!("task name" in firstRow)){showToast("CSV must have a 'Task Name' column","error");e.target.value="";return;}
           const memberByName={};(members||[]).forEach(m=>memberByName[m.name.toLowerCase()]=m);
           const getDate=(r,key)=>r[key]||r[key+" (dd/mm/yyyy)"]||"";
           const flat=rows.filter(r=>r["task name"]).map(r=>{
@@ -4324,9 +4368,9 @@ export default function App(){
           const byName={};flat.forEach(t=>byName[t.name]=t);
           const roots=[];flat.forEach(t=>{if(t.parentName&&byName[t.parentName])byName[t.parentName].children.push(t);else roots.push(t);delete t.parentName;});
           updateProject({...project,tasks:[...(project.tasks||[]),...roots]});
-          setCsvImportError(null);setCsvImportSuccess(`✓ ${flat.length} task${flat.length!==1?"s":""} imported`);setTimeout(()=>setCsvImportSuccess(null),3500);
+          showToast(`${flat.length} task${flat.length!==1?"s":""} imported`,"success");
         }
-      }catch(err){setCsvImportError("Failed to parse CSV: "+err.message);}
+      }catch(err){showToast("Failed to parse CSV: "+err.message,"error");}
       e.target.value="";
     };
     reader.readAsText(file);
@@ -4348,6 +4392,7 @@ export default function App(){
   const showBottomNav=isSmall&&navPage==="project"&&!!activeProject;
 
   return(
+    <ToastCtx.Provider value={showToast}>
     <ProjectModalCtx.Provider value={setProjectModal}>
     <ThemeCtx.Provider value={th}>
     <div style={{fontFamily:"'Inter',sans-serif",background:th.rootBg,width:"100%",height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",transition:"background .25s"}}>
@@ -4424,19 +4469,6 @@ export default function App(){
             )}
             {navPage==="project"&&activeProject&&(
               <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",background:th.rootBg}}>
-                {/* CSV import/export toasts */}
-                {csvImportError&&(
-                  <div style={{margin:"8px 16px 0",padding:"7px 12px",borderRadius:8,background:"#fef2f2",border:"1px solid #fecaca",color:"#dc2626",fontSize:11,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
-                    <span>⚠ {csvImportError}</span>
-                    <button onClick={()=>setCsvImportError(null)} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:13}}>✕</button>
-                  </div>
-                )}
-                {csvImportSuccess&&(
-                  <div style={{margin:"8px 16px 0",padding:"7px 12px",borderRadius:8,background:"#f0fdf4",border:"1px solid #bbf7d0",color:"#16a34a",fontSize:11,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
-                    <span>{csvImportSuccess}</span>
-                    <button onClick={()=>setCsvImportSuccess(null)} style={{background:"none",border:"none",color:"#16a34a",cursor:"pointer",fontSize:13}}>✕</button>
-                  </div>
-                )}
                 {/* Header — transparent, sits on grey background */}
                 <ProjectHeader
                   project={activeProject} members={members}
@@ -4499,12 +4531,14 @@ export default function App(){
             else tasks=[...freshProj.tasks,{...form,id:"t"+uid()}];
             const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
             updateProject({...freshProj,tasks,groups:updGroups});
+            showToast(m?.mode==="edit"?`Task "${form.name}" updated`:`Task "${form.name}" created`,"success");
             onSave&&onSave(form);
           }}
           onDelete={(id)=>{
             const {project:proj,onDelete}=projectModal;
             const freshProj=projects.find(p=>p.id===proj.id)||proj;
             updateProject({...freshProj,tasks:deleteById(freshProj.tasks,id)});
+            showToast("Task deleted","delete");
             onDelete&&onDelete(id);
           }}
           onClose={()=>projectModal.onClose&&projectModal.onClose()}
@@ -4532,7 +4566,7 @@ export default function App(){
       )}
 
       {showAddProject&&<AddProjectModal onSave={addProject} onClose={()=>setShowAddProject(false)}/>}
-      {editProjectData&&<AddProjectModal existing={editProjectData} onSave={(updated)=>{updateProject(updated);setEditProjectData(null);}} onClose={()=>setEditProjectData(null)}/>}
+      {editProjectData&&<AddProjectModal existing={editProjectData} onSave={(updated)=>{updateProject(updated);setEditProjectData(null);showToast(`Project "${updated.name}" saved`,"success");}} onClose={()=>setEditProjectData(null)}/>}
       {activeProject&&showManageGroups&&<ManageGroupsModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageGroups(false)}/>}
       {activeProject&&showManageTypes&&<ManageTypesModal project={activeProject} onUpdateProject={updateProject} onClose={()=>setShowManageTypes(false)}/>}
       {activeProject&&showAddTask&&(
@@ -4545,6 +4579,7 @@ export default function App(){
           onSave={(form)=>{
             const newTask={...form,id:"t"+uid()};
             updateProject({...activeProject,tasks:[...activeProject.tasks,newTask]});
+            showToast(`Task "${newTask.name}" created`,"success");
             setShowAddTask(false);
           }}
           onDelete={()=>{}}
@@ -4552,8 +4587,10 @@ export default function App(){
         />
       )}
     </div>
+    <ToastContainer toasts={toasts}/>
     </ThemeCtx.Provider>
     </ProjectModalCtx.Provider>
+    </ToastCtx.Provider>
   );
 }
 
@@ -4561,14 +4598,12 @@ export default function App(){
 function ManageGroupsInline({project,onUpdateProject}){
   const th=useTheme();
   const tIS=mkIS(th);
+  const showToast=useToast();
   const [groups,setGroups]=useState(project.groups||["General"]);
   const [newName,setNewName]=useState("");
   const [editing,setEditing]=useState(null);
-  const [saved,setSaved]=useState(false);
   const renamesRef=useRef({});
   useEffect(()=>{renamesRef.current={};},[]);
-
-  const showToast=()=>{setSaved(true);setTimeout(()=>setSaved(false),2200);};
 
   const save=(grpsOverride)=>{
     const grps=grpsOverride||groups;
@@ -4579,7 +4614,7 @@ function ManageGroupsInline({project,onUpdateProject}){
     const applyRenames=(ts)=>ts.map(t=>{const newGroup=renames[t.group]!=null?renames[t.group]:t.group;return{...t,group:newGroup,children:applyRenames(t.children||[])};});
     const tasks=Object.keys(renames).length>0?applyRenames(project.tasks):project.tasks;
     onUpdateProject({...project,groups:finalGroups,tasks});
-    showToast();
+    showToast("Groups saved","success");
   };
   const commitEdit=(idx)=>{
     if(!editing||editing.idx!==idx)return;
@@ -4594,13 +4629,6 @@ function ManageGroupsInline({project,onUpdateProject}){
 
   return(
     <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
-      {/* Toast */}
-      {saved&&(
-        <div style={{position:"fixed",bottom:28,right:28,zIndex:999,background:"#22c55e",color:"#fff",padding:"8px 18px",borderRadius:10,fontSize:13,fontWeight:600,boxShadow:"0 4px 20px rgba(0,0,0,.15)",display:"flex",alignItems:"center",gap:7,animation:"fadeIn .2s ease"}}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          Groups saved
-        </div>
-      )}
       <div style={{maxWidth:480}}>
         {/* Header row */}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
@@ -4649,24 +4677,17 @@ function ManageGroupsInline({project,onUpdateProject}){
 function ManageTypesInline({project,onUpdateProject}){
   const th=useTheme();
   const tIS=mkIS(th);
+  const showToast=useToast();
   const [types,setTypes]=useState(project.taskTypes||["Epic","Story","Task","Subtask","Bug","Spike","Milestone"]);
   const [meta,setMeta]=useState(project.typeMeta||TYPE_META);
   const [newType,setNewType]=useState({name:"",icon:"🔧",color:"#4f46e5"});
-  const [saved,setSaved]=useState(false);
   const updateMeta=(name,key,val)=>setMeta(m=>({...m,[name]:{...m[name],[key]:val}}));
   const addType=()=>{const n=newType.name.trim();if(!n||types.includes(n))return;setTypes(t=>[...t,n]);setMeta(m=>({...m,[n]:{icon:newType.icon,color:newType.color}}));setNewType({name:"",icon:"🔧",color:"#4f46e5"});};
   const removeType=(idx)=>{const name=types[idx];if(["Task","Epic","Story","Bug","Milestone"].includes(name))return;setTypes(t=>t.filter((_,i)=>i!==idx));setMeta(m=>{const next={...m};delete next[name];return next;});};
-  const save=()=>{onUpdateProject({...project,taskTypes:types,typeMeta:meta});setSaved(true);setTimeout(()=>setSaved(false),2200);};
+  const save=()=>{onUpdateProject({...project,taskTypes:types,typeMeta:meta});showToast("Task types saved","success");};
 
   return(
     <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
-      {/* Toast */}
-      {saved&&(
-        <div style={{position:"fixed",bottom:28,right:28,zIndex:999,background:"#22c55e",color:"#fff",padding:"8px 18px",borderRadius:10,fontSize:13,fontWeight:600,boxShadow:"0 4px 20px rgba(0,0,0,.15)",display:"flex",alignItems:"center",gap:7,animation:"fadeIn .2s ease"}}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          Task types saved
-        </div>
-      )}
       <div style={{maxWidth:560}}>
         {/* Header row */}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
