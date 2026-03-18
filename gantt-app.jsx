@@ -15,7 +15,7 @@ function useBreakpoint(){
 // ─── THEME ────────────────────────────────────────────────────────────────────
 const ThemeCtx = createContext(null);
 const useTheme = () => useContext(ThemeCtx);
-const ProjectModalCtx = createContext(null); // {setModal} for lifting modals to App level
+const ProjectModalCtx = createContext(null); // push descriptor {m,project,groups,taskTypes,typeMeta,members} or null
 const useProjectModal = () => useContext(ProjectModalCtx);
 
 const DARK = {
@@ -580,7 +580,7 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta}){
       </Field>
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:10}}>
         <Field label="Status">
-          <select style={tSS} value={form.status} onChange={e=>s("status",e.target.value)}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select>
+          <select style={tSS} value={form.status} onChange={e=>{const st=e.target.value;s("status",st);if(st==="Done")s("progress",100);else if(st==="To Do")s("progress",0);}}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select>
         </Field>
         <Field label="Priority">
           <select style={tSS} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select>
@@ -647,7 +647,7 @@ function ChildRow({child,members,onSave,onDelete,typeMeta}){
       </div>
       {/* Row 2: status + priority + assignee + save */}
       <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-        <select value={form.status} onChange={e=>s("status",e.target.value)}
+        <select value={form.status} onChange={e=>{const st=e.target.value;s("status",st);if(st==="Done")s("progress",100);else if(st==="To Do")s("progress",0);}}
           style={{...tSS,fontSize:11,height:26,flex:"1 1 80px",minWidth:80}}>
           {STATUSES.map(x=><option key={x}>{x}</option>)}
         </select>
@@ -684,7 +684,7 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
       </div>
       {/* Row 2: status + priority + assignee + cancel + add */}
       <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
-        <select value={form.status} onChange={e=>s("status",e.target.value)}
+        <select value={form.status} onChange={e=>{const st=e.target.value;s("status",st);if(st==="Done")s("progress",100);else if(st==="To Do")s("progress",0);}}
           style={{...tSS,fontSize:11,height:26,flex:"1 1 80px",minWidth:80}}>
           {STATUSES.map(x=><option key={x}>{x}</option>)}
         </select>
@@ -799,7 +799,12 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
           <Field label="Status">
             <div style={{position:"relative"}}>
-              <select style={selectStyle} value={form.status} onChange={e=>s("status",e.target.value)}>
+              <select style={selectStyle} value={form.status} onChange={e=>{
+                const st=e.target.value;
+                s("status",st);
+                if(st==="Done")s("progress",100);
+                else if(st==="To Do")s("progress",0);
+              }}>
                 {STATUSES.map(x=><option key={x}>{x}</option>)}
               </select>
               <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
@@ -1358,18 +1363,10 @@ function TaskListView({project,members,onUpdateProject}){
   const [modal,setModalRaw]=useState(null);
   const setModal=(m)=>{
     setModalRaw(m);
-    if(m)pushModal&&pushModal(()=>(
-      <TaskModal
-        task={m.mode==="edit"?m.task:null}
-        parentType={m.parentType||null}
-        members={members} groups={groups}
-        taskTypes={taskTypes} typeMeta={typeMeta}
-        onSave={(form)=>{saveTask(form,m.parentId,m);setModalRaw(null);pushModal&&pushModal(null);}}
-        onDelete={(id)=>{deleteTask(id);setModalRaw(null);pushModal&&pushModal(null);}}
-        onClose={()=>{setModalRaw(null);pushModal&&pushModal(null);}}
-        defaultGroup={m.defaultGroup}
-      />
-    ));
+    if(m)pushModal&&pushModal({m,project,groups,taskTypes,typeMeta,members,
+      onSave:(form)=>{saveTask(form,m.parentId,m);setModalRaw(null);pushModal&&pushModal(null);},
+      onDelete:(id)=>{deleteTask(id);setModalRaw(null);pushModal&&pushModal(null);},
+      onClose:()=>{setModalRaw(null);pushModal&&pushModal(null);}});
     else pushModal&&pushModal(null);
   };
   const groups=useMemo(()=>project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"],[project.groups,project.tasks]);
@@ -1718,20 +1715,10 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const setModal=(m)=>{
     setModalBase(m);
     if(!setModalProp){
-      if(m)pushModal&&pushModal(()=>(
-        <TaskModal
-          task={m.mode==="edit"?m.task:null}
-          parentType={m.parentType||null}
-          members={members}
-          groups={allGroups.length?allGroups:["General"]}
-          taskTypes={taskTypes}
-          typeMeta={typeMeta}
-          onSave={(form)=>{saveTask(form,m.parentId,m);setModalBase(null);pushModal&&pushModal(null);}}
-          onDelete={(id)=>{deleteTask(id);setModalBase(null);pushModal&&pushModal(null);}}
-          onClose={()=>{setModalBase(null);pushModal&&pushModal(null);}}
-          defaultGroup={(project.groups||["General"])[0]}
-        />
-      ));
+      if(m)pushModal&&pushModal({m,project,groups:allGroups.length?allGroups:["General"],taskTypes,typeMeta,members,
+        onSave:(form)=>{saveTask(form,m.parentId,m);setModalBase(null);pushModal&&pushModal(null);},
+        onDelete:(id)=>{deleteTask(id);setModalBase(null);pushModal&&pushModal(null);},
+        onClose:()=>{setModalBase(null);pushModal&&pushModal(null);}});
       else pushModal&&pushModal(null);
     }
   };
@@ -2407,19 +2394,10 @@ function SplitView({project,members,onUpdateProject}){
 
   const setModal=(m)=>{
     if(m){
-      pushModal&&pushModal(()=>(
-        <TaskModal
-          task={m.mode==="edit"?m.task:null}
-          parentType={m.parentType||null}
-          members={members} groups={groups.length?groups:["General"]}
-          taskTypes={taskTypes} typeMeta={typeMeta}
-          onSave={(form)=>{saveTask(form,m.parentId,m);pushModal&&pushModal(null);setDraftTask(null);}}
-          onDelete={(id)=>{deleteTask(id);pushModal&&pushModal(null);setDraftTask(null);}}
-          onClose={()=>{pushModal&&pushModal(null);setDraftTask(null);}}
-          onFormChange={setDraftTask}
-          defaultGroup={m.defaultGroup}
-        />
-      ));
+      pushModal&&pushModal({m,project,groups:groups.length?groups:["General"],taskTypes,typeMeta,members,
+        onSave:(form)=>{saveTask(form,m.parentId,m);pushModal&&pushModal(null);setDraftTask(null);},
+        onDelete:(id)=>{deleteTask(id);pushModal&&pushModal(null);setDraftTask(null);},
+        onClose:()=>{pushModal&&pushModal(null);setDraftTask(null);}});
     } else {
       pushModal&&pushModal(null);
     }
@@ -3686,7 +3664,37 @@ export default function App(){
       </div>
 
       {/* Project-level modal (rendered outside zoom wrapper for correct positioning) */}
-      {projectModal&&(typeof projectModal==="function"?projectModal():projectModal)}
+      {projectModal&&(typeof projectModal==="function"?projectModal():(
+        <TaskModal
+          key={projectModal.m?.task?.id||"new"}
+          task={projectModal.m?.mode==="edit"?projectModal.m.task:null}
+          parentType={projectModal.m?.parentType||null}
+          members={projectModal.members}
+          groups={projectModal.groups}
+          taskTypes={projectModal.taskTypes}
+          typeMeta={projectModal.typeMeta}
+          onSave={(form)=>{
+            const {m,project:proj,groups:grps,onSave}=projectModal;
+            // Use fresh activeProject tasks for the save
+            const freshProj=projects.find(p=>p.id===proj.id)||proj;
+            let tasks;
+            if(m?.mode==="edit") tasks=updateById(freshProj.tasks,form.id,()=>({...form}));
+            else if(m?.mode==="newChild"&&m.parentId) tasks=addChild(freshProj.tasks,m.parentId,{...form,id:"t"+uid()});
+            else tasks=[...freshProj.tasks,{...form,id:"t"+uid()}];
+            const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
+            updateProject({...freshProj,tasks,groups:updGroups});
+            onSave&&onSave(form);
+          }}
+          onDelete={(id)=>{
+            const {project:proj,onDelete}=projectModal;
+            const freshProj=projects.find(p=>p.id===proj.id)||proj;
+            updateProject({...freshProj,tasks:deleteById(freshProj.tasks,id)});
+            onDelete&&onDelete(id);
+          }}
+          onClose={()=>projectModal.onClose&&projectModal.onClose()}
+          defaultGroup={projectModal.m?.defaultGroup}
+        />
+      ))}
 
       {/* Mobile bottom nav */}
       {showBottomNav&&(
