@@ -4590,6 +4590,177 @@ function ToastContainer({toasts}){
   );
 }
 
+// ─── COMMAND PALETTE ─────────────────────────────────────────────────────────
+function CommandPalette({projects,members,onClose,onSelectProject,onAddProject,onAddTask,activeProject,navPage}){
+  const th=useTheme();
+  const [query,setQuery]=useState("");
+  const inputRef=useRef(null);
+  useEffect(()=>{inputRef.current?.focus();},[]);
+
+  const allTasks=useMemo(()=>
+    projects.flatMap(p=>collectAll(p.tasks||[]).map(t=>({...t,_project:p})))
+  ,[projects]);
+
+  const q=query.toLowerCase().trim();
+
+  // Actions
+  const ACTIONS=[
+    {id:"new-task",label:"New Task",icon:"✚",desc:"Create a task in current project",show:!!activeProject,action:()=>{onAddTask();onClose();}},
+    {id:"new-project",label:"New Project",icon:"📁",desc:"Create a new project",show:true,action:()=>{onAddProject();onClose();}},
+    {id:"go-dashboard",label:"Go to Dashboard",icon:"⊞",desc:"Main dashboard",show:true,action:()=>{onSelectProject(null,"dashboard");onClose();}},
+    {id:"go-projects",label:"Go to Projects",icon:"⊟",desc:"Projects list",show:true,action:()=>{onSelectProject(null,"projects");onClose();}},
+  ].filter(a=>a.show&&(!q||a.label.toLowerCase().includes(q)||a.desc.toLowerCase().includes(q)));
+
+  // Projects
+  const matchProjects=q?projects.filter(p=>p.name.toLowerCase().includes(q)):projects.slice(0,5);
+
+  // Tasks
+  const matchTasks=q?allTasks.filter(t=>t.name.toLowerCase().includes(q)).slice(0,6):[];
+
+  // All results grouped
+  const sections=[
+    ACTIONS.length&&{title:"Actions",items:ACTIONS.map(a=>({type:"action",...a}))},
+    matchProjects.length&&{title:"Projects",items:matchProjects.map(p=>({type:"project",id:p.id,label:p.name,desc:`${collectAll(p.tasks||[]).length} tasks`,color:p.color,action:()=>{onSelectProject(p);onClose();}}))},
+    matchTasks.length&&{title:"Tasks",items:matchTasks.map(t=>({type:"task",id:t.id,label:t.name,desc:t._project.name,color:COLORS_S[t.status],status:t.status,action:()=>{onSelectProject(t._project);onClose();}}))},
+  ].filter(Boolean);
+
+  const allItems=sections.flatMap(s=>s.items);
+  const [sel,setSel]=useState(0);
+  useEffect(()=>setSel(0),[query]);
+
+  const handleKey=(e)=>{
+    if(e.key==="ArrowDown"){e.preventDefault();setSel(s=>Math.min(s+1,allItems.length-1));}
+    if(e.key==="ArrowUp"){e.preventDefault();setSel(s=>Math.max(s-1,0));}
+    if(e.key==="Enter"&&allItems[sel]){allItems[sel].action();}
+    if(e.key==="Escape"){onClose();}
+  };
+
+  let itemIdx=0;
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:99999,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"15vh 16px 0"}}
+      onClick={onClose}>
+      <div style={{width:"100%",maxWidth:560,background:th.cardBg,borderRadius:14,
+        boxShadow:"0 24px 80px rgba(0,0,0,.3)",overflow:"hidden",animation:"fadeIn .12s ease"}}
+        onClick={e=>e.stopPropagation()}>
+        {/* Search input */}
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"14px 16px",borderBottom:`1px solid ${th.border}`}}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={th.textMuted} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input ref={inputRef} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={handleKey}
+            placeholder="Search tasks, projects, or type a command…"
+            style={{flex:1,background:"none",border:"none",outline:"none",fontSize:15,color:th.textPrimary,fontFamily:"inherit"}}/>
+          <kbd style={{fontSize:10,padding:"2px 6px",borderRadius:5,background:th.border,color:th.textMuted,fontFamily:"inherit"}}>ESC</kbd>
+        </div>
+        {/* Results */}
+        <div style={{maxHeight:360,overflowY:"auto"}}>
+          {sections.length===0?(
+            <div style={{padding:"32px 16px",textAlign:"center",color:th.textMuted,fontSize:13}}>No results for "{query}"</div>
+          ):sections.map(sec=>(
+            <div key={sec.title}>
+              <div style={{padding:"8px 16px 4px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.8}}>{sec.title}</div>
+              {sec.items.map(item=>{
+                const isSelected=itemIdx===sel;
+                const myIdx=itemIdx++;
+                return(
+                  <div key={item.id} onClick={item.action}
+                    onMouseEnter={()=>setSel(myIdx)}
+                    style={{display:"flex",alignItems:"center",gap:10,padding:"9px 16px",cursor:"pointer",
+                      background:isSelected?(th.night?"rgba(255,255,255,0.08)":th.accent+"0f"):"transparent",
+                      transition:"background .08s"}}>
+                    {item.type==="project"?(
+                      <div style={{width:28,height:28,borderRadius:7,background:item.color||th.accent,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                      </div>
+                    ):item.type==="task"?(
+                      <div style={{width:28,height:28,borderRadius:7,background:(item.color||"#9ca3af")+"20",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+                        <div style={{width:8,height:8,borderRadius:"50%",background:item.color||"#9ca3af"}}/>
+                      </div>
+                    ):(
+                      <div style={{width:28,height:28,borderRadius:7,background:th.accent+"15",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,color:th.accent}}>{item.icon}</div>
+                    )}
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:13,fontWeight:500,color:isSelected?th.accent:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.label}</div>
+                      {item.desc&&<div style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.desc}</div>}
+                    </div>
+                    {isSelected&&<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {/* Footer */}
+        <div style={{padding:"8px 16px",borderTop:`1px solid ${th.border}`,display:"flex",gap:12,alignItems:"center"}}>
+          {[["↑↓","Navigate"],["↵","Select"],["ESC","Close"]].map(([k,l])=>(
+            <span key={k} style={{display:"flex",alignItems:"center",gap:4,fontSize:11,color:th.textFaint}}>
+              <kbd style={{padding:"1px 5px",borderRadius:4,background:th.border,fontSize:10,color:th.textMuted,fontFamily:"inherit"}}>{k}</kbd>{l}
+            </span>
+          ))}
+          <span style={{marginLeft:"auto",fontSize:11,color:th.textFaint}}>⌘K to toggle</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── SHORTCUTS HELP OVERLAY ───────────────────────────────────────────────────
+function ShortcutsHelp({onClose}){
+  const th=useTheme();
+  const GROUPS=[
+    {title:"Navigation",shortcuts:[
+      ["⌘K","Open command palette"],
+      ["1","Go to Dashboard"],
+      ["2","Go to Projects"],
+      ["← →","Switch project tabs"],
+    ]},
+    {title:"Actions",shortcuts:[
+      ["N","New task (in project)"],
+      ["P","New project"],
+      ["?","Show this help"],
+      ["Esc","Close modal / palette"],
+    ]},
+    {title:"View",shortcuts:[
+      ["⌘ +","Zoom in"],
+      ["⌘ −","Zoom out"],
+    ]},
+  ];
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:99999,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}
+      onClick={onClose}>
+      <div style={{background:th.cardBg,borderRadius:14,boxShadow:"0 24px 80px rgba(0,0,0,.3)",
+        padding:"24px",width:"100%",maxWidth:440,animation:"fadeIn .12s ease"}}
+        onClick={e=>e.stopPropagation()}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
+          <div>
+            <div style={{fontSize:16,fontWeight:700,color:th.textPrimary}}>Keyboard Shortcuts</div>
+            <div style={{fontSize:12,color:th.textMuted,marginTop:2}}>Press ? anytime to show this</div>
+          </div>
+          <button onClick={onClose}
+            style={{width:28,height:28,borderRadius:7,border:`1px solid ${th.border}`,background:"none",
+              color:th.textMuted,cursor:"pointer",fontSize:15,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:20}}>
+          {GROUPS.map(g=>(
+            <div key={g.title}>
+              <div style={{fontSize:10,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>{g.title}</div>
+              <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                {g.shortcuts.map(([key,label])=>(
+                  <div key={key} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
+                    <span style={{fontSize:11,color:th.textMuted}}>{label}</span>
+                    <kbd style={{fontSize:10,padding:"2px 7px",borderRadius:5,
+                      background:th.night?"rgba(255,255,255,0.08)":th.border,
+                      color:th.textPrimary,border:`1px solid ${th.border}`,
+                      fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>{key}</kbd>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App(){
   const [toasts,setToasts]=useState([]);
   const showToast=useCallback((message,type="success")=>{
@@ -4609,6 +4780,8 @@ export default function App(){
   const [showManageGroups,setShowManageGroups]=useState(false);
   const [showManageTypes,setShowManageTypes]=useState(false);
   const [showAddTask,setShowAddTask]=useState(false);
+  const [showCmdPalette,setShowCmdPalette]=useState(false);
+  const [showShortcuts,setShowShortcuts]=useState(false);
   const [navCollapsed,setNavCollapsed]=useState(true);
   const [iconMode,setIconMode]=useState(false);
   const [projectModal,setProjectModal]=useState(null);
@@ -4649,12 +4822,55 @@ export default function App(){
 
   useEffect(()=>{
     const onKey=(e)=>{
-      if((e.ctrlKey||e.metaKey)&&(e.key==="="||e.key==="+")){e.preventDefault();setZoom(z=>Math.min(150,z+10));}
-      if((e.ctrlKey||e.metaKey)&&e.key==="-"){e.preventDefault();setZoom(z=>Math.max(75,z-10));}
+      const tag=document.activeElement?.tagName;
+      const inInput=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||document.activeElement?.isContentEditable;
+
+      // Always-on shortcuts
+      if((e.ctrlKey||e.metaKey)&&(e.key==="="||e.key==="+")){e.preventDefault();setZoom(z=>Math.min(150,z+10));return;}
+      if((e.ctrlKey||e.metaKey)&&e.key==="-"){e.preventDefault();setZoom(z=>Math.max(75,z-10));return;}
+
+      // ⌘K / Ctrl+K — command palette
+      if((e.ctrlKey||e.metaKey)&&e.key==="k"){e.preventDefault();setShowCmdPalette(v=>!v);return;}
+
+      // Escape — close modals / palette
+      if(e.key==="Escape"){
+        if(showCmdPalette){setShowCmdPalette(false);return;}
+        if(showShortcuts){setShowShortcuts(false);return;}
+        return;
+      }
+
+      // ? — shortcuts help (not in input)
+      if(!inInput&&e.key==="?"){setShowShortcuts(v=>!v);return;}
+
+      // Skip remaining shortcuts when typing in inputs or modal is open
+      if(inInput||projectModal)return;
+
+      // N — new task (when in project view)
+      if(e.key==="n"&&navPage==="project"&&activeProject){
+        e.preventDefault();
+        setShowAddTask(true);
+        return;
+      }
+      // P — new project
+      if(e.key==="p"&&!e.ctrlKey&&!e.metaKey){
+        e.preventDefault();
+        setShowAddProject(true);
+        return;
+      }
+      // G then D — go to dashboard
+      if(e.key==="1"){setNavPage("dashboard");setActiveProject(null);return;}
+      if(e.key==="2"){setNavPage("projects");setActiveProject(null);return;}
+      // Tab navigation within project
+      if(navPage==="project"&&activeProject){
+        const PAGES=["project-dashboard","tasks","gantt","split","members"];
+        const idx=PAGES.indexOf(activePage);
+        if(e.key==="ArrowRight"&&!e.shiftKey&&idx<PAGES.length-1){e.preventDefault();setActivePage(PAGES[idx+1]);return;}
+        if(e.key==="ArrowLeft"&&!e.shiftKey&&idx>0){e.preventDefault();setActivePage(PAGES[idx-1]);return;}
+      }
     };
     window.addEventListener("keydown",onKey);
     return()=>window.removeEventListener("keydown",onKey);
-  },[]);
+  },[navPage,activePage,activeProject,projectModal,showCmdPalette,showShortcuts]);
 
   const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
   const deleteProject=(id)=>{
@@ -4936,6 +5152,34 @@ export default function App(){
       )}
     </div>
     <ToastContainer toasts={toasts}/>
+    {showCmdPalette&&(
+      <CommandPalette
+        projects={projects} members={members}
+        activeProject={activeProject} navPage={navPage}
+        onClose={()=>setShowCmdPalette(false)}
+        onSelectProject={(p,page)=>{
+          if(p){selectProject(p);}
+          else if(page==="dashboard"){setNavPage("dashboard");setActiveProject(null);}
+          else if(page==="projects"){setNavPage("projects");setActiveProject(null);}
+        }}
+        onAddProject={()=>setShowAddProject(true)}
+        onAddTask={()=>activeProject&&setShowAddTask(true)}
+      />
+    )}
+    {showShortcuts&&<ShortcutsHelp onClose={()=>setShowShortcuts(false)}/>}
+    {/* ? help button */}
+    {!isSmall&&(
+      <button onClick={()=>setShowShortcuts(v=>!v)}
+        title="Keyboard shortcuts (?)"
+        style={{position:"fixed",bottom:20,right:20,zIndex:9000,
+          width:32,height:32,borderRadius:"50%",
+          border:`1px solid ${th.border}`,
+          background:th.cardBg,color:th.textMuted,
+          cursor:"pointer",fontSize:14,fontWeight:700,
+          display:"flex",alignItems:"center",justifyContent:"center",
+          boxShadow:"0 2px 8px rgba(0,0,0,.12)",
+          transition:"all .15s"}}>?</button>
+    )}
     </ThemeCtx.Provider>
     </ProjectModalCtx.Provider>
     </ToastCtx.Provider>
