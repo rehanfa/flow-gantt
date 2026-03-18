@@ -810,7 +810,7 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
 }
 
 // ─── TASK MODAL — GENERIC FULL ────────────────────────────────────────────────
-function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup}){
+function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup,allTasks=[]}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   const tMeta=typeMeta||TYPE_META;
@@ -830,12 +830,47 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   };
   const [form,setForm]=useState(isNew?blank:normTask(task));
   const [addCF,setAddCF]=useState(null);
+  const [depSearch,setDepSearch]=useState("");
+  const [depOpen,setDepOpen]=useState(false);
+  const depRef=useRef(null);
+
   useEffect(()=>{if(onFormChange&&form.startDate&&form.endDate)onFormChange({...form,id:task?.id});},[form]);
+  useEffect(()=>{
+    if(!depOpen)return;
+    const h=(e)=>{if(depRef.current&&!depRef.current.contains(e.target))setDepOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[depOpen]);
+
   const handleClose=()=>{onFormChange?.(null);onClose();};
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const setType=(t)=>{s("type",t);s("milestone",t==="Milestone");};
   const meta=tMeta[form.type]||tMeta.Task||TYPE_META.Task;
   const childCount=(form.children||[]).length;
+
+  // Date badge — days remaining or overdue
+  const dateBadge=()=>{
+    if(!form.endDate)return null;
+    const end=new Date(form.endDate); end.setHours(0,0,0,0);
+    const now=new Date(); now.setHours(0,0,0,0);
+    const diff=Math.round((end-now)/86400000);
+    if(form.status==="Done")return{label:"Completed",color:"#22c55e",bg:"#22c55e15"};
+    if(diff<0)return{label:`${Math.abs(diff)}d overdue`,color:"#ef4444",bg:"#ef444415"};
+    if(diff===0)return{label:"Due today",color:"#f97316",bg:"#f9731615"};
+    if(diff<=3)return{label:`${diff}d left`,color:"#f97316",bg:"#f9731615"};
+    return{label:`${diff}d left`,color:th.textMuted,bg:th.night?"rgba(255,255,255,0.06)":th.border};
+  };
+  const badge=dateBadge();
+
+  // Dependencies
+  const deps=form.dependencies||[];
+  const availableTasks=allTasks.filter(t=>
+    t.id!==task?.id &&
+    !deps.includes(t.id) &&
+    (depSearch===''||t.name.toLowerCase().includes(depSearch.toLowerCase()))
+  ).slice(0,8);
+  const addDep=(id)=>{s("dependencies",[...deps,id]);setDepSearch("");setDepOpen(false);};
+  const removeDep=(id)=>s("dependencies",deps.filter(d=>d!==id));
+  const depTaskMap=Object.fromEntries(allTasks.map(t=>[t.id,t]));
 
   const saveChild=(cf)=>{const c={...cf,id:"t"+uid(),children:cf.children||[]};if(c.startDate&&c.endDate)c.duration=workingDaysBetween(c.startDate,c.endDate);s("children",[...(form.children||[]),c]);setAddCF(null);};
   const updateChild=(idx,upd)=>s("children",(form.children||[]).map((c,i)=>i===idx?{...c,...upd}:c));
@@ -843,6 +878,16 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 
   const inputStyle={...mkIS(th)};
   const selectStyle={...mkSS(th)};
+
+  const SectionDivider=({label})=>(
+    <div style={{display:"flex",alignItems:"center",gap:8,margin:"4px 0 2px"}}>
+      <span style={{fontSize:10,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.8,whiteSpace:"nowrap"}}>{label}</span>
+      <div style={{flex:1,height:1,background:th.border}}/>
+    </div>
+  );
+
+  const PRIORITY_COLORS={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"};
+  const STATUS_COLORS={"To Do":"#9ca3af","In Progress":"#3b82f6","In Review":"#f59e0b","Done":"#22c55e","Blocked":"#ef4444"};
 
   const Footer=(
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:isMobile?"16px 20px 24px":"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg,gap:8}}>
@@ -871,7 +916,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
       <ModalHeader title={isNew?(parentType?`Add Child Task`:"New Task"):`Edit Task`} onClose={handleClose}/>
 
       {/* Task type pills */}
-      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:12}}>
+      <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:14}}>
         {tTypes.map(tp=>{
           const m=tMeta[tp]||{icon:"✅",color:"#5b5bd6"};
           const active=form.type===tp;
@@ -887,32 +932,40 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
       </div>
 
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
+
         {/* Title */}
         <Field label="Title" required>
-          <input style={inputStyle} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
+          <input style={{...inputStyle,fontSize:14,fontWeight:500}} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
         </Field>
 
-        {/* Status + Priority */}
+        <SectionDivider label="Details"/>
+
+        {/* Status + Priority with color indicators */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
           <Field label="Status">
-            <div style={{position:"relative"}}>
-              <select style={selectStyle} value={form.status} onChange={e=>{
-                const st=e.target.value;
-                s("status",st);
-                if(st==="Done")s("progress",100);
-                else if(st==="To Do")s("progress",0);
-              }}>
-                {STATUSES.map(x=><option key={x}>{x}</option>)}
-              </select>
-              <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <div style={{width:8,height:8,borderRadius:"50%",background:STATUS_COLORS[form.status]||"#9ca3af",flexShrink:0}}/>
+              <div style={{position:"relative",flex:1}}>
+                <select style={{...selectStyle,width:"100%"}} value={form.status} onChange={e=>{
+                  const st=e.target.value; s("status",st);
+                  if(st==="Done")s("progress",100);
+                  else if(st==="To Do")s("progress",0);
+                }}>
+                  {STATUSES.map(x=><option key={x}>{x}</option>)}
+                </select>
+                <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+              </div>
             </div>
           </Field>
           <Field label="Priority">
-            <div style={{position:"relative"}}>
-              <select style={selectStyle} value={form.priority} onChange={e=>s("priority",e.target.value)}>
-                {PRIORITIES.map(x=><option key={x}>{x}</option>)}
-              </select>
-              <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <div style={{width:8,height:8,borderRadius:"50%",background:PRIORITY_COLORS[form.priority]||"#9ca3af",flexShrink:0}}/>
+              <div style={{position:"relative",flex:1}}>
+                <select style={{...selectStyle,width:"100%"}} value={form.priority} onChange={e=>s("priority",e.target.value)}>
+                  {PRIORITIES.map(x=><option key={x}>{x}</option>)}
+                </select>
+                <span style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:11}}>▾</span>
+              </div>
             </div>
           </Field>
         </div>
@@ -940,7 +993,9 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
           )}
         </div>
 
-        {/* Dates */}
+        <SectionDivider label="Schedule"/>
+
+        {/* Dates with badge */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
           <Field label="Start Date">
             <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
@@ -949,7 +1004,13 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
               else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
             }}/>
           </Field>
-          <Field label="End Date">
+          <Field label={
+            <div style={{display:"flex",alignItems:"center",gap:6}}>
+              <span>End Date</span>
+              {badge&&<span style={{fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:10,
+                background:badge.bg,color:badge.color,letterSpacing:.2}}>{badge.label}</span>}
+            </div>
+          }>
             <input style={inputStyle} type="date" value={form.endDate||addWorkingDays(today,4)} onChange={e=>{
               const ed=e.target.value; s("endDate",ed);
               if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
@@ -957,37 +1018,130 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
           </Field>
         </div>
 
-        {/* Progress */}
-        <Field label={`Progress — ${form.progress||0}%`}>
-          <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)}
-            style={{width:"100%",accentColor:th.accent,height:4,cursor:"pointer"}}/>
+        {/* Progress slider — visual with colored track */}
+        <Field label={
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <span>Progress</span>
+            <span style={{fontSize:12,fontWeight:700,color:meta.color}}>{form.progress||0}%</span>
+          </div>
+        }>
+          <div style={{position:"relative",paddingTop:4}}>
+            <input type="range" min={0} max={100} step={5} value={form.progress||0}
+              onChange={e=>s("progress",+e.target.value)}
+              style={{width:"100%",height:6,cursor:"pointer",
+                accentColor:meta.color,
+                appearance:"none",WebkitAppearance:"none",
+                background:`linear-gradient(to right, ${meta.color} ${form.progress||0}%, ${th.night?"rgba(255,255,255,0.1)":th.border} ${form.progress||0}%)`,
+                borderRadius:3,outline:"none"}}/>
+            {/* Step markers */}
+            <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+              {[0,25,50,75,100].map(v=>(
+                <span key={v} style={{fontSize:9,color:th.textFaint,cursor:"pointer"}}
+                  onClick={()=>s("progress",v)}>{v}%</span>
+              ))}
+            </div>
+          </div>
         </Field>
+
+        <SectionDivider label="Description"/>
 
         {/* Description */}
-        <Field label="Description">
-          <textarea style={{...inputStyle,height:42,resize:"none"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Optional details..."/>
+        <Field label="">
+          <textarea style={{...inputStyle,height:68,resize:"vertical",minHeight:44,lineHeight:1.5}}
+            value={form.description||""} onChange={e=>s("description",e.target.value)}
+            placeholder="Add a description, notes, or acceptance criteria…"/>
         </Field>
 
-        {/* Children */}
-        <div>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
-            <span style={{fontSize:12,fontWeight:500,color:th.textMuted}}>
-              Child Tasks {childCount>0&&`(${childCount})`}
-            </span>
-            <button onClick={()=>{const sd=form.startDate||today;setAddCF({name:"",type:"Task",description:"",startDate:sd,endDate:addWorkingDays(sd,2),priority:"Normal",status:"To Do",assigneeId:"",dependencies:[],progress:0,milestone:false,children:[]});}}
-              style={{padding:"3px 10px",borderRadius:6,border:`1px solid ${th.accent}`,background:"none",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
-              + Add Child
-            </button>
+        {/* Dependencies */}
+        {!parentType&&allTasks.length>0&&(<>
+          <SectionDivider label="Dependencies"/>
+          <div>
+            {/* Current deps as pills */}
+            {deps.length>0&&(
+              <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:8}}>
+                {deps.map(id=>{
+                  const t=depTaskMap[id];
+                  if(!t)return null;
+                  const m=tMeta[t.type]||tMeta.Task||TYPE_META.Task;
+                  return(
+                    <span key={id} style={{display:"inline-flex",alignItems:"center",gap:5,
+                      padding:"3px 8px",borderRadius:20,fontSize:11,fontWeight:500,
+                      background:m.color+"15",color:m.color,border:`1px solid ${m.color}30`}}>
+                      <span style={{fontSize:10}}>{m.icon}</span>
+                      <span style={{maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
+                      <button onClick={()=>removeDep(id)}
+                        style={{background:"none",border:"none",color:m.color,cursor:"pointer",
+                          fontSize:12,lineHeight:1,padding:0,opacity:.7,marginLeft:1}}>×</button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            {/* Add dependency */}
+            <div ref={depRef} style={{position:"relative"}}>
+              <div style={{position:"relative"}}>
+                <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",
+                  color:th.textFaint,pointerEvents:"none",display:"flex"}}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input value={depSearch}
+                  onChange={e=>{setDepSearch(e.target.value);setDepOpen(true);}}
+                  onFocus={()=>setDepOpen(true)}
+                  placeholder="Search tasks to block this one…"
+                  style={{...inputStyle,paddingLeft:28,fontSize:12}}/>
+              </div>
+              {depOpen&&availableTasks.length>0&&(
+                <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,right:0,
+                  zIndex:500,background:th.cardBg,border:`1px solid ${th.border}`,
+                  borderRadius:10,boxShadow:"0 4px 20px rgba(0,0,0,.12)",
+                  padding:4,maxHeight:180,overflowY:"auto",animation:"fadeIn .1s ease"}}>
+                  {availableTasks.map(t=>{
+                    const m=tMeta[t.type]||tMeta.Task||TYPE_META.Task;
+                    return(
+                      <button key={t.id} onClick={()=>addDep(t.id)}
+                        style={{width:"100%",display:"flex",alignItems:"center",gap:8,
+                          padding:"7px 10px",border:"none",background:"none",
+                          cursor:"pointer",borderRadius:7,textAlign:"left"}}
+                        className="row-hover">
+                        <span style={{fontSize:12,flexShrink:0}}>{m.icon}</span>
+                        <span style={{flex:1,fontSize:12,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
+                        <span style={{fontSize:10,color:th.textFaint,flexShrink:0}}>{t.status}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-          {(form.children||[]).map((child,ci)=>(
-            <ChildRow key={child.id||ci} child={child} members={members}
-              onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
-          ))}
-          {addCF&&(
-            <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
-              onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={th.accent}/>
-          )}
-        </div>
+        </>)}
+
+        {/* Children */}
+        {!parentType&&(<>
+          <SectionDivider label={`Child Tasks${childCount>0?` (${childCount})`:""}`}/>
+          <div>
+            <div style={{display:"flex",justifyContent:"flex-end",marginBottom:6}}>
+              <button onClick={()=>{const sd=form.startDate||today;setAddCF({name:"",type:"Task",description:"",startDate:sd,endDate:addWorkingDays(sd,2),priority:"Normal",status:"To Do",assigneeId:"",dependencies:[],progress:0,milestone:false,children:[]});}}
+                style={{padding:"3px 10px",borderRadius:6,border:`1px solid ${th.accent}`,background:"none",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
+                + Add Child
+              </button>
+            </div>
+            {(form.children||[]).map((child,ci)=>(
+              <ChildRow key={child.id||ci} child={child} members={members}
+                onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
+            ))}
+            {addCF&&(
+              <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
+                onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={th.accent}/>
+            )}
+          </div>
+        </>)}
+
+        {/* Milestone toggle */}
+        <label style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginTop:2}}>
+          <input type="checkbox" checked={!!form.milestone} onChange={e=>s("milestone",e.target.checked)} style={{accentColor:"#ec4899",width:13,height:13}}/>
+          <span style={{color:th.textSub,fontSize:12}}>Mark as Milestone ◆</span>
+        </label>
+
       </div>
       <div style={{height:4}}/>
     </Modal>
@@ -4584,6 +4738,7 @@ export default function App(){
           groups={projectModal.groups}
           taskTypes={projectModal.taskTypes}
           typeMeta={projectModal.typeMeta}
+          allTasks={collectAll(projects.find(p=>p.id===projectModal.project?.id)?.tasks||[])}
           onSave={(form)=>{
             const {m,project:proj,groups:grps,onSave}=projectModal;
             // Use fresh activeProject tasks for the save
@@ -4639,6 +4794,7 @@ export default function App(){
           groups={activeProject.groups||["General"]}
           taskTypes={activeProject.taskTypes||TASK_TYPES}
           typeMeta={activeProject.typeMeta||TYPE_META}
+          allTasks={collectAll(activeProject.tasks||[])}
           onSave={(form)=>{
             const newTask={...form,id:"t"+uid()};
             updateProject({...activeProject,tasks:[...activeProject.tasks,newTask]});
