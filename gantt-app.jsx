@@ -44,10 +44,10 @@ const DARK = {
   rowBg1:      "rgba(26,28,36,.25)",
   rowBg2:      "rgba(26,28,36,.35)",
   // text
-  textPrimary: "#FFFFFF",
-  textSub:     "#B8B5C7",
-  textMuted:   "#8A8799",
-  textFaint:   "#6C757D",
+  textPrimary: "#E8E9EE",
+  textSub:     "#A0A0B8",
+  textMuted:   "#72737F",
+  textFaint:   "#52535A",
   // borders
   border:      "#22242e",
   borderSub:   "#2a2c38",
@@ -1499,87 +1499,127 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const COL="30px 1fr 100px 82px 106px 72px 30px";
   const mobileCOL="1fr 80px 28px";
 
-  const renderRows=(tasks,depth=0)=>tasks.map(t=>{
+  const renderRows=(tasks,depth=0)=>tasks.map((t,ti)=>{
     const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
     const m=memberMap[t.assigneeId];
     const hasKids=(t.children||[]).length>0;
     const isExp=expanded[t.id];
-    const pl=20+depth*20;
+    const pl=20+depth*22;
     const doneSubs=(t.children||[]).filter(c=>c.status==="Done").length;
     const isDone=t.status==="Done";
+    const isOverdue=t.endDate&&new Date(t.endDate)<new Date()&&t.status!=="Done";
 
-    // Status badge styles matching screenshot
-    const statusStyle={
-      "To Do":     {bg:"transparent",color:"#9ca3af",border:"none"},
-      "In Progress":{bg:"#dbeafe",   color:"#1d4ed8",border:"none"},
-      "In Review": {bg:"#fef9c3",    color:"#b45309",border:"none"},
-      "Done":      {bg:"#dcfce7",    color:"#15803d",border:"none"},
-      "Blocked":   {bg:"#fee2e2",    color:"#dc2626",border:"none"},
+    const STATUS_PILL={
+      "To Do":     {bg:th.night?"rgba(156,163,175,0.15)":"rgba(156,163,175,0.12)", color:"#9ca3af"},
+      "In Progress":{bg:th.night?"rgba(59,130,246,0.2)":"#dbeafe",  color:"#2563eb"},
+      "In Review": {bg:th.night?"rgba(245,158,11,0.2)":"#fef3c7",  color:"#d97706"},
+      "Done":      {bg:th.night?"rgba(34,197,94,0.2)":"#dcfce7",   color:"#16a34a"},
+      "Blocked":   {bg:th.night?"rgba(239,68,68,0.2)":"#fee2e2",   color:"#dc2626"},
     };
-    const ss=statusStyle[t.status]||statusStyle["To Do"];
+    const sp=STATUS_PILL[t.status]||STATUS_PILL["To Do"];
+
+    const PRIORITY_DOT={"Critical":"#ef4444","High":"#f97316","Medium":"#f59e0b","Low":"#22c55e"};
+    const prioColor=PRIORITY_DOT[t.priority]||"#9ca3af";
 
     return(
       <div key={t.id}>
         <div className="row-hover"
-          style={{display:"flex",alignItems:"center",padding:`0 20px 0 ${pl}px`,minHeight:42,
-            borderBottom:`1px solid ${th.border}18`,gap:0,
-            background:"transparent",cursor:"pointer"}}
+          style={{display:"flex",alignItems:"center",
+            padding:`0 16px 0 ${pl}px`,
+            minHeight:depth===0?46:40,
+            borderBottom:`1px solid ${th.border}22`,
+            background:"transparent",
+            cursor:"pointer",gap:0,transition:"background .1s"}}
           onClick={()=>setModal({mode:"edit",task:t})}>
 
           {/* Expand toggle */}
-          <div style={{width:20,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}} onClick={hasKids?e=>{e.stopPropagation();toggleExpand(t.id);}:undefined}>
+          <div style={{width:22,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}
+            onClick={hasKids?e=>{e.stopPropagation();toggleExpand(t.id);}:undefined}>
             {hasKids
-              ?<span style={{color:th.textFaint,fontSize:10,cursor:"pointer",userSelect:"none"}}>{isExp?"∨":"›"}</span>
-              :<span/>
-            }
+              ?<span style={{color:th.textFaint,fontSize:9,cursor:"pointer",userSelect:"none",
+                  transition:"transform .15s",display:"inline-block",transform:isExp?"rotate(90deg)":"rotate(0deg)"}}>▶</span>
+              :<span/>}
           </div>
 
-          {/* Dot */}
-          <div style={{width:10,height:10,borderRadius:"50%",background:meta.color,flexShrink:0,marginRight:10}}/>
+          {/* Type color bar + icon */}
+          <div style={{display:"flex",alignItems:"center",gap:6,marginRight:10,flexShrink:0}}>
+            <div style={{width:3,height:depth===0?26:20,borderRadius:2,background:meta.color,flexShrink:0}}/>
+            <span style={{fontSize:13,flexShrink:0,opacity:.85}}>{meta.icon}</span>
+          </div>
 
-          {/* Name */}
-          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:8}}>
+          {/* Name + child count + overdue badge */}
+          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:7}}>
             <span style={{
-              fontSize:13,
-              color: depth===0 ? th.textPrimary : th.textSub,
-              fontWeight: depth===0 ? 600 : 400,
+              fontSize:depth===0?13:12,
+              color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
+              fontWeight:depth===0?600:400,
               overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-              textDecoration: isDone ? "line-through" : "none",
+              textDecoration:isDone?"line-through":"none",
             }}>{t.name}</span>
-            {hasKids&&<span style={{color:th.textFaint,fontSize:10,background:th.border,padding:"1px 5px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>{doneSubs}/{(t.children||[]).length}</span>}
+            {hasKids&&(
+              <span style={{fontSize:9,fontWeight:700,color:th.textFaint,
+                background:th.night?"rgba(255,255,255,0.08)":th.border,
+                padding:"1px 6px",borderRadius:10,flexShrink:0,whiteSpace:"nowrap"}}>
+                {doneSubs}/{(t.children||[]).length}
+              </span>
+            )}
+            {isOverdue&&<span style={{fontSize:9,fontWeight:600,color:"#ef4444",background:"#ef444418",padding:"1px 6px",borderRadius:10,flexShrink:0}}>Overdue</span>}
           </div>
 
-          {/* Assignee email */}
-          {!(isSmall||toolbarCompact)&&(
-            <div style={{width:160,flexShrink:0,textAlign:"right",paddingRight:16}}>
-              <span style={{color:th.textMuted,fontSize:12}}>{m?m.email:"—"}</span>
+          {/* Progress mini-bar */}
+          {!(isSmall||toolbarCompact)&&depth===0&&(
+            <div style={{width:52,flexShrink:0,marginRight:14,display:"flex",flexDirection:"column",gap:2,alignItems:"flex-end"}}>
+              <span style={{fontSize:9,color:th.textFaint,fontWeight:600}}>{t.progress||0}%</span>
+              <div style={{width:"100%",height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
+                <div style={{width:`${t.progress||0}%`,height:"100%",borderRadius:2,
+                  background:isDone?"#22c55e":meta.color,transition:"width .3s"}}/>
+              </div>
             </div>
           )}
 
-          {/* Status badge */}
-          <div style={{width:100,flexShrink:0,display:"flex",justifyContent:"flex-end"}}>
-            <span style={{
-              display:"inline-flex",alignItems:"center",
-              padding:"3px 10px",borderRadius:20,
-              fontSize:11,fontWeight:500,
-              background:ss.bg,color:ss.color,
-              whiteSpace:"nowrap",
-              border:ss.bg==="transparent"?"none":undefined,
-            }}>{t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="In Review"?"in review":t.status==="Done"?"done":"blocked"}</span>
+          {/* Assignee */}
+          {!(isSmall||toolbarCompact)&&(
+            <div style={{width:140,flexShrink:0,display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end",paddingRight:14}}>
+              {m?<>
+                <Avatar name={m.avatar} color={m.color} size={20}/>
+                <span style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:90}}>{m.name}</span>
+              </>:<span style={{fontSize:11,color:th.textFaint}}>—</span>}
+            </div>
+          )}
+
+          {/* Priority dot */}
+          <div style={{width:8,height:8,borderRadius:"50%",background:prioColor,flexShrink:0,marginRight:10}} title={t.priority}/>
+
+          {/* Status pill */}
+          <div style={{width:86,flexShrink:0,display:"flex",justifyContent:"flex-end"}}>
+            <span style={{display:"inline-flex",alignItems:"center",gap:4,
+              padding:"3px 9px",borderRadius:20,
+              fontSize:10,fontWeight:600,
+              background:sp.bg,color:sp.color,
+              whiteSpace:"nowrap"}}>
+              {t.status==="In Progress"?"In Progress":t.status==="In Review"?"In Review":t.status}
+            </span>
           </div>
 
           {/* Add child */}
-          <button title={`Add child`} onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}} className="btn-ghost"
-            style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:14,padding:"2px 6px",borderRadius:4,lineHeight:1,marginLeft:6,flexShrink:0}}>+</button>
+          <button title="Add child task"
+            onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
+            className="btn-ghost"
+            style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
+              fontSize:15,padding:"2px 4px",borderRadius:4,lineHeight:1,marginLeft:4,flexShrink:0,width:22,
+              display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
         </div>
 
-        {/* Children connector line */}
+        {/* Children */}
         {isExp&&hasKids&&(
-          <div className="slide-in" style={{position:"relative"}}>
-            <div style={{position:"absolute",left:pl+24,top:0,bottom:0,width:1,background:th.border,pointerEvents:"none"}}/>
+          <div style={{position:"relative"}}>
+            <div style={{position:"absolute",left:pl+28,top:0,bottom:8,width:1,
+              background:th.night?"rgba(255,255,255,0.08)":th.border,pointerEvents:"none"}}/>
             {renderRows(t.children||[],depth+1)}
             <div className="btn-ghost"
-              style={{padding:`5px 20px 5px ${pl+30}px`,cursor:"pointer",display:"flex",alignItems:"center",gap:5,borderBottom:`1px solid ${th.border}10`}}
+              style={{padding:`5px 16px 5px ${pl+36}px`,cursor:"pointer",
+                display:"flex",alignItems:"center",gap:5,
+                borderBottom:`1px solid ${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)"}`}}
               onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})}>
               <span style={{color:th.textFaint,fontSize:11}}>+ Add child to <em style={{fontStyle:"normal",color:meta.color}}>{t.name}</em></span>
             </div>
@@ -1757,18 +1797,26 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
       </div>
 
       {/* ── Column headers ── */}
-      <div style={{display:"flex",alignItems:"center",padding:"0 20px",height:32,borderBottom:`1px solid ${th.border}`,background:th.cardBg,flexShrink:0,gap:0}}>
-        <div style={{width:30,flexShrink:0}}/>
+      <div style={{display:"flex",alignItems:"center",padding:"0 16px",height:32,
+        borderBottom:`1px solid ${th.border}`,
+        background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
+        flexShrink:0,gap:0}}>
+        <div style={{width:22,flexShrink:0}}/>
+        <div style={{width:3+6+10,flexShrink:0}}/>
         <div style={{flex:1}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
         </div>
-        {!isMobile&&<div style={{width:160,flexShrink:0,textAlign:"right",paddingRight:16}}>
+        {!(isSmall||toolbarCompact)&&<div style={{width:52+14,flexShrink:0,textAlign:"right",paddingRight:14}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Progress</span>
+        </div>}
+        {!(isSmall||toolbarCompact)&&<div style={{width:140,flexShrink:0,textAlign:"right",paddingRight:14}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
         </div>}
-        <div style={{width:100,flexShrink:0,textAlign:"right"}}>
+        <div style={{width:8+10,flexShrink:0}}/>
+        <div style={{width:86,flexShrink:0,textAlign:"right"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Status</span>
         </div>
-        <div style={{width:34,flexShrink:0}}/>
+        <div style={{width:26,flexShrink:0}}/>
       </div>
 
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",background:th.cardBg}}>
@@ -1776,12 +1824,17 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           const tasks=grouped[grp]||[];
           return(
           <div key={grp}>
-            <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 20px",background:th.cardBg,cursor:"pointer",borderBottom:`1px solid ${th.border}18`,userSelect:"none"}}
+            <div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 16px",
+              background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
+              cursor:"pointer",borderBottom:`1px solid ${th.border}22`,userSelect:"none"}}
               onClick={()=>setCollapsed(c=>({...c,[grp]:!c[grp]}))}>
-              <span style={{color:th.textFaint,fontSize:10,width:12,transition:"transform .15s",display:"inline-block",transform:collapsed[grp]?"rotate(-90deg)":"rotate(0deg)"}}>{collapsed[grp]?"▼":"▼"}</span>
-              <span style={{fontWeight:700,fontSize:12,color:th.textSub,textTransform:"uppercase",letterSpacing:.9}}>{grp}</span>
-              <span style={{color:th.textFaint,fontSize:11,marginLeft:2}}>({tasks.length})</span>
-              <div style={{flex:1,height:1,background:th.border,marginLeft:8}}/>
+              <span style={{color:th.textFaint,fontSize:9,transition:"transform .15s",display:"inline-block",
+                transform:collapsed[grp]?"rotate(-90deg)":"rotate(0deg)"}}>▼</span>
+              <span style={{fontWeight:700,fontSize:11,color:th.textMuted,textTransform:"uppercase",letterSpacing:1}}>{grp}</span>
+              <span style={{fontSize:10,color:th.textFaint,fontWeight:500,
+                background:th.night?"rgba(255,255,255,0.07)":th.border,
+                padding:"0px 7px",borderRadius:10,lineHeight:"18px"}}>{tasks.length}</span>
+              <div style={{flex:1,height:1,background:th.night?"rgba(255,255,255,0.07)":th.border,marginLeft:4}}/>
             </div>
             {!collapsed[grp]&&renderRows(tasks)}
             {!collapsed[grp]&&(
@@ -2494,15 +2547,15 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                 {Array.from({length:totalBlocks+1},(_,i)=>(
                   <div key={"v"+i} style={{position:"absolute",left:i*blockW,top:0,width:1,height:"100%",
                     background:th.night
-                      ?(i===totalBlocks?th.border:"rgba(255,255,255,0.06)")
-                      :(i===totalBlocks?th.border:"rgba(0,0,0,0.06)"),
+                      ?(i===totalBlocks?th.border:"rgba(255,255,255,0.04)")
+                      :(i===totalBlocks?th.border:"rgba(0,0,0,0.04)"),
                     pointerEvents:"none",zIndex:2}}/>
                 ))}
 
                 {/* Horizontal row lines */}
                 {flatRows.reduce((acc,r,i)=>{const y=(i?acc[i-1]:0)+rowH(r);return[...acc,y];},[]).map((y,i)=>(
                   <div key={"h"+i} style={{position:"absolute",left:0,top:y,width:"100%",height:1,
-                    background:th.night?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)",
+                    background:th.night?"rgba(255,255,255,0.035)":"rgba(0,0,0,0.035)",
                     pointerEvents:"none",zIndex:2}}/>
                 ))}
 
@@ -2543,13 +2596,13 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   const barW=isMilestone?0:Math.max(barWidth(tData),4);
                   const barH=depth===0?22:depth===1?18:14;
                   const progress=tData.progress||0;
-                  const rowBg=ri%2===0?"transparent":(th.night?"rgba(255,255,255,0.015)":"rgba(0,0,0,0.015)");
+                  const rowBg="transparent";
 
                   return(
                     <div key={t.id+"_row"}
                       style={{position:"absolute",top:y,left:0,right:0,height:rh,zIndex:3,
                         background:rowBg,
-                        borderBottom:`1px solid ${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)"}`}}>
+                        borderBottom:`1px solid ${th.border}18`}}>
 
                       {isMilestone?(
                         // ── Milestone diamond ──
@@ -2741,12 +2794,15 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
         </div>
       </div>
 
-      <div style={{display:"flex",alignItems:"center",padding:"0 10px",height:HEADER_H,borderBottom:`1px solid ${th.border}`,background:th.cardBg,flexShrink:0,gap:6}}>
-        <span style={{flex:1,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
-        <span style={{width:7,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>S</span>
-        <span style={{width:22,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>P</span>
-        <span style={{width:18,color:th.textMuted,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Who</span>
-        <span style={{width:14}}/>
+      <div style={{display:"flex",alignItems:"center",padding:"0 6px 0 8px",height:HEADER_H,
+        borderBottom:`1px solid ${th.border}`,
+        background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
+        flexShrink:0,gap:4}}>
+        <span style={{flex:1,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
+        <span style={{width:6,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5}} title="Status">S</span>
+        <span style={{width:6,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5,marginLeft:2}} title="Priority">P</span>
+        <span style={{width:16,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5,textAlign:"center"}}>Who</span>
+        <span style={{width:16}}/>
       </div>
 
       <div ref={taskPanelScrollRef} style={{flex:1,overflowY:"auto",background:th.cardBg,position:"relative"}}
@@ -2759,16 +2815,19 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
           </div>
         ):(
         <div style={{height:totalH}}>
-          {flatRows.map((row)=>{
+          {flatRows.map((row,ri)=>{
             const rh=rowH(row);
             if(row.type==="group"){
               return(
                 <div key={row.key}
                   style={{height:rh,display:"flex",alignItems:"center",padding:"0 10px",gap:6,
-                    background:th.cardBg,borderBottom:`1px solid ${th.border}33`,cursor:"pointer",userSelect:"none"}}
+                    background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
+                    borderBottom:`1px solid ${th.border}22`,cursor:"pointer",userSelect:"none"}}
                   onClick={()=>setGrpCollapsed(c=>({...c,[row.key]:!c[row.key]}))}>
-                  <span style={{color:th.textFaint,fontSize:8}}>{grpCollapsed[row.key]?"▶":"▼"}</span>
-                  <span style={{color:th.textSub,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{row.label}</span>
+                  <span style={{color:th.textFaint,fontSize:8,transition:"transform .15s",display:"inline-block",
+                    transform:grpCollapsed[row.key]?"rotate(-90deg)":"rotate(0deg)"}}>▼</span>
+                  <span style={{color:th.textMuted,fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,
+                    overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1}}>{row.label}</span>
                 </div>
               );
             }
@@ -2777,30 +2836,47 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
             const hasKids=(t.children||[]).length>0;
             const isCollapsed=collapsed.has(t.id);
             const m=memberMap[t.assigneeId];
+            const isDone=t.status==="Done";
+            const prioColor={"Critical":"#ef4444","High":"#f97316","Medium":"#f59e0b","Low":"#22c55e"}[t.priority]||"#9ca3af";
             return(
               <div key={t.id} className="row-hover"
-                style={{height:rh,display:"flex",alignItems:"center",paddingLeft:10+depth*14,paddingRight:6,gap:5,
-                  borderBottom:`1px solid ${th.border}18`,
-                  background:depth===0?th.rowBg0:depth===1?th.rowBg1:th.rowBg2,cursor:"pointer"}}
+                style={{height:rh,display:"flex",alignItems:"center",
+                  paddingLeft:8+depth*14,paddingRight:6,gap:4,
+                  borderBottom:`1px solid ${th.border}22`,
+                  background:"transparent",
+                  cursor:"pointer"}}
                 onClick={()=>setModal({mode:"edit",task:t})}>
-                <span style={{width:12,flexShrink:0,cursor:hasKids?"pointer":"default",color:meta.color,fontSize:9,userSelect:"none"}}
+                {/* Expand toggle */}
+                <span style={{width:12,flexShrink:0,cursor:hasKids?"pointer":"default",
+                  color:th.textFaint,fontSize:8,userSelect:"none",
+                  transition:"transform .15s",display:"inline-block",
+                  transform:hasKids&&!isCollapsed?"rotate(90deg)":"rotate(0deg)"}}
                   onClick={e=>{e.stopPropagation();hasKids&&toggleCollapse(t.id);}}>
-                  {hasKids?(isCollapsed?"▸":"▾"):""}
+                  {hasKids?"▶":""}
                 </span>
-                <span style={{fontSize:10,flexShrink:0}}>{meta.icon}</span>
-                <span style={{flex:1,fontSize:11,color:depth===0?th.textPrimary:th.textSub,fontWeight:depth===0?600:400,
-                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                {/* Color bar */}
+                <div style={{width:2,height:depth===0?20:16,borderRadius:1,background:meta.color,flexShrink:0,marginRight:4}}/>
+                {/* Name */}
+                <span style={{flex:1,fontSize:depth===0?13:12,
+                  color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
+                  fontWeight:depth===0?600:400,
+                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                  textDecoration:isDone?"line-through":"none"}}>
                   {t.name}
                 </span>
-                <span style={{width:7,height:7,borderRadius:"50%",background:COLORS_S[t.status],flexShrink:0}} title={t.status}/>
-                <span style={{padding:"1px 5px",borderRadius:3,fontSize:9,fontWeight:700,
-                  background:COLORS_P[t.priority]+"22",color:COLORS_P[t.priority],
-                  border:`1px solid ${COLORS_P[t.priority]}33`,flexShrink:0,whiteSpace:"nowrap"}}>
-                  {t.priority[0]}
-                </span>
-                {m?<Avatar name={m.avatar} color={m.color} size={16}/>:<span style={{width:16,height:16,borderRadius:"50%",border:`1px dashed ${th.textFaint}`,flexShrink:0}}/>}
+                {/* Status dot */}
+                <div style={{width:6,height:6,borderRadius:"50%",background:COLORS_S[t.status]||"#9ca3af",flexShrink:0}} title={t.status}/>
+                {/* Priority dot */}
+                <div style={{width:6,height:6,borderRadius:"50%",background:prioColor,flexShrink:0,marginLeft:2}} title={t.priority}/>
+                {/* Avatar */}
+                {m
+                  ?<Avatar name={m.avatar} color={m.color} size={16}/>
+                  :<span style={{width:16,height:16,borderRadius:"50%",border:`1px dashed ${th.textFaint}`,flexShrink:0,display:"inline-block"}}/>}
+                {/* Add child */}
                 <button title="Add child" onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
-                  className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:11,padding:"1px 2px",borderRadius:3,lineHeight:1,flexShrink:0}}>+</button>
+                  className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
+                    fontSize:12,padding:"1px 3px",borderRadius:3,lineHeight:1,flexShrink:0,
+                    display:"flex",alignItems:"center",justifyContent:"center",width:16}}>+</button>
               </div>
             );
           })}
