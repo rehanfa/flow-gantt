@@ -2708,6 +2708,8 @@ function ProjectCard({project,members,onClick}){
 
 function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllProjects}){
   const th=useTheme();
+  const {isMobile,isTablet}=useBreakpoint();
+  const isSmall=isMobile||isTablet;
   const allTasks=useMemo(()=>projects.flatMap(p=>collectAll(p.tasks||[])),[projects]);
   const inProgress=allTasks.filter(t=>t.status==="In Progress").length;
   const today=new Date();
@@ -2740,122 +2742,206 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
   ];
 
   return(
-    <div style={{flex:1,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",padding:"24px 28px",boxSizing:"border-box"}}>
-      <div style={{marginBottom:20}}>
-        <h1 style={{fontSize:22,fontWeight:700,color:th.textPrimary,margin:0}}>Dashboard</h1>
-        <p style={{color:th.textMuted,fontSize:13,marginTop:3}}>Overview of your projects and tasks</p>
+    <div style={{flex:1,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",padding:isSmall?"16px":"24px 28px",boxSizing:"border-box"}}>
+      <div style={{marginBottom:isSmall?14:20}}>
+        <h1 style={{fontSize:isSmall?18:22,fontWeight:700,color:th.textPrimary,margin:0}}>Dashboard</h1>
+        <p style={{color:th.textMuted,fontSize:12,marginTop:3}}>Overview of your projects and tasks</p>
       </div>
 
-      <div style={{
-        display:"grid",
-        gridTemplateColumns:"minmax(0,1fr) 260px",
-        gridTemplateRows:"auto auto auto",
-        gridTemplateAreas:`"stats stats" "projects donut" "recent recent"`,
-        gap:"18px",
-        alignItems:"stretch",
-        minWidth:0,
-      }}>
+      {isSmall?(
+        /* ── Mobile: fully stacked single column ── */
+        <div style={{display:"flex",flexDirection:"column",gap:16}}>
 
-        {/* ── Stat cards — full width ── */}
-        <div style={{gridArea:"stats",display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:12,minWidth:0,alignSelf:"start"}}>
-          {STATS.map(s=>(
-            <div key={s.label} className="stat-card" style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",transition:"box-shadow .18s",minWidth:0,overflow:"hidden"}}>
-              <div style={{minWidth:0}}>
-                <div style={{color:th.textMuted,fontSize:11,fontWeight:400,marginBottom:6}}>{s.label}</div>
-                <div style={{color:th.textPrimary,fontSize:26,fontWeight:700,lineHeight:1}}>{s.value}</div>
-              </div>
-              <div style={{width:42,height:42,borderRadius:11,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",color:s.iconColor,flexShrink:0}}>
-                {s.icon}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Projects 2-col ── */}
-        <div style={{gridArea:"projects",minWidth:0,alignSelf:"start"}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-            <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:0}}>Projects</h2>
-            {projects.length>4&&(
-              <button onClick={onViewAllProjects}
-                style={{background:"none",border:"none",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500,padding:0}}>
-                View all {projects.length} →
-              </button>
-            )}
-          </div>
-          {projects.length===0?(
-            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted}}>
-              <div style={{fontSize:28,marginBottom:8}}>📁</div>
-              <div style={{marginBottom:12,fontSize:13}}>No projects yet</div>
-              <button onClick={onAddProject} style={{padding:"7px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ New Project</button>
-            </div>
-          ):(
-            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
-              {latestProjects.map(p=><ProjectCard key={p.id} project={p} members={members} onClick={()=>onSelectProject(p)}/>)}
-            </div>
-          )}
-        </div>
-
-        {/* ── Task Distribution — label outside card like Projects/Recent Tasks ── */}
-        <div style={{gridArea:"donut",display:"flex",flexDirection:"column",alignSelf:"stretch"}}>
-          <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:"0 0 12px"}}>Task Distribution</h2>
-          <div style={{
-            background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"18px",
-            display:"flex",flexDirection:"column",gap:14,
-            flex:1,
-          }}>
-          <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <svg width={DONUT_C*2} height={DONUT_C*2} viewBox={`0 0 ${DONUT_C*2} ${DONUT_C*2}`}>
-              {donutSegs.map((seg_,i)=>{
-                const dash=seg(seg_.val);
-                const gap=circ-dash;
-                const el=<circle key={i} cx={DONUT_C} cy={DONUT_C} r={DONUT_R}
-                  fill="none" stroke={seg_.color} strokeWidth={STROKE}
-                  strokeDasharray={`${dash} ${gap}`}
-                  strokeDashoffset={-offset}
-                  transform={`rotate(-90 ${DONUT_C} ${DONUT_C})`}/>;
-                offset+=dash;
-                return el;
-              })}
-            </svg>
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:8}}>
-            {donutSegs.map(s=>(
-              <div key={s.label} style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:th.textMuted}}>
-                <span style={{width:9,height:9,borderRadius:"50%",background:s.color,flexShrink:0,display:"inline-block"}}/>
-                <span style={{flex:1}}>{s.label}</span>
-                <span style={{fontWeight:600,color:th.textPrimary,fontSize:11}}>({s.val})</span>
+          {/* Stat cards 2×2 */}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            {STATS.map(s=>(
+              <div key={s.label} style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",minWidth:0,overflow:"hidden"}}>
+                <div style={{minWidth:0}}>
+                  <div style={{color:th.textMuted,fontSize:10,marginBottom:4}}>{s.label}</div>
+                  <div style={{color:th.textPrimary,fontSize:22,fontWeight:700,lineHeight:1}}>{s.value}</div>
+                </div>
+                <div style={{width:36,height:36,borderRadius:9,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",color:s.iconColor,flexShrink:0}}>
+                  {s.icon}
+                </div>
               </div>
             ))}
           </div>
-          </div>
-        </div>
 
-        {/* ── Recent Tasks — spans both columns ── */}
-        <div style={{gridArea:"recent",minWidth:0,alignSelf:"start"}}>
-          <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:12}}>Recent Tasks</h2>
-          <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
-            {recentTasks.length===0?(
-              <div style={{padding:28,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
-            ):recentTasks.map((t,i)=>{
-              const p=taskProj(t);
-              const sc=COLORS_S[t.status]||"#6b7280";
-              return(
-                <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:i<recentTasks.length-1?`1px solid ${th.border}`:"none"}}>
-                  <span style={{width:7,height:7,borderRadius:"50%",background:p?.color||sc,flexShrink:0,display:"inline-block"}}/>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:12,fontWeight:500,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
-                    <div style={{fontSize:11,color:th.textMuted}}>{p?.name||""}</div>
+          {/* Projects single column */}
+          <div>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+              <h2 style={{fontSize:13,fontWeight:600,color:th.textPrimary,margin:0}}>Projects</h2>
+              {projects.length>4&&(
+                <button onClick={onViewAllProjects} style={{background:"none",border:"none",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500,padding:0}}>
+                  View all {projects.length} →
+                </button>
+              )}
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              {latestProjects.map(p=><ProjectCard key={p.id} project={p} members={members} onClick={()=>onSelectProject(p)}/>)}
+            </div>
+          </div>
+
+          {/* Task Distribution horizontal on mobile */}
+          <div>
+            <h2 style={{fontSize:13,fontWeight:600,color:th.textPrimary,margin:"0 0 10px"}}>Task Distribution</h2>
+            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",gap:16}}>
+              <svg width={DONUT_C*1.4} height={DONUT_C*1.4} viewBox={`0 0 ${DONUT_C*2} ${DONUT_C*2}`} style={{flexShrink:0}}>
+                {donutSegs.map((seg_,i)=>{
+                  const dash=seg(seg_.val);
+                  const gap=circ-dash;
+                  const el=<circle key={i} cx={DONUT_C} cy={DONUT_C} r={DONUT_R}
+                    fill="none" stroke={seg_.color} strokeWidth={STROKE}
+                    strokeDasharray={`${dash} ${gap}`}
+                    strokeDashoffset={-offset}
+                    transform={`rotate(-90 ${DONUT_C} ${DONUT_C})`}/>;
+                  offset+=dash;
+                  return el;
+                })}
+              </svg>
+              <div style={{display:"flex",flexDirection:"column",gap:8,flex:1}}>
+                {donutSegs.map(s=>(
+                  <div key={s.label} style={{display:"flex",alignItems:"center",gap:7,fontSize:12,color:th.textMuted}}>
+                    <span style={{width:8,height:8,borderRadius:"50%",background:s.color,flexShrink:0,display:"inline-block"}}/>
+                    <span style={{flex:1}}>{s.label}</span>
+                    <span style={{fontWeight:600,color:th.textPrimary,fontSize:11}}>({s.val})</span>
                   </div>
-                  <span style={{fontSize:11,whiteSpace:"nowrap",background:sc+"15",padding:"2px 9px",borderRadius:20,fontWeight:500,color:sc}}>
-                    {t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="In Review"?"in review":t.status==="Done"?"done":"blocked"}
-                  </span>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Tasks */}
+          <div>
+            <h2 style={{fontSize:13,fontWeight:600,color:th.textPrimary,marginBottom:10}}>Recent Tasks</h2>
+            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
+              {recentTasks.length===0?(
+                <div style={{padding:20,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+              ):recentTasks.map((t,i)=>{
+                const p=taskProj(t);
+                const sc=COLORS_S[t.status]||"#6b7280";
+                return(
+                  <div key={t.id+i} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderBottom:i<recentTasks.length-1?`1px solid ${th.border}`:"none"}}>
+                    <span style={{width:7,height:7,borderRadius:"50%",background:p?.color||sc,flexShrink:0,display:"inline-block"}}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:12,fontWeight:500,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
+                      <div style={{fontSize:11,color:th.textMuted}}>{p?.name||""}</div>
+                    </div>
+                    <span style={{fontSize:10,whiteSpace:"nowrap",background:sc+"15",padding:"2px 8px",borderRadius:20,fontWeight:500,color:sc}}>
+                      {t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="Done"?"done":t.status==="In Review"?"in review":"blocked"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
+      ):(
+        /* ── Desktop: CSS grid layout ── */
+        <div style={{
+          display:"grid",
+          gridTemplateColumns:"minmax(0,1fr) 260px",
+          gridTemplateRows:"auto auto auto",
+          gridTemplateAreas:`"stats stats" "projects donut" "recent recent"`,
+          gap:"18px",
+          alignItems:"stretch",
+          minWidth:0,
+        }}>
+          {/* Stat cards */}
+          <div style={{gridArea:"stats",display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:12,minWidth:0,alignSelf:"start"}}>
+            {STATS.map(s=>(
+              <div key={s.label} className="stat-card" style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",transition:"box-shadow .18s",minWidth:0,overflow:"hidden"}}>
+                <div style={{minWidth:0}}>
+                  <div style={{color:th.textMuted,fontSize:11,fontWeight:400,marginBottom:6}}>{s.label}</div>
+                  <div style={{color:th.textPrimary,fontSize:26,fontWeight:700,lineHeight:1}}>{s.value}</div>
+                </div>
+                <div style={{width:42,height:42,borderRadius:11,background:s.iconBg,display:"flex",alignItems:"center",justifyContent:"center",color:s.iconColor,flexShrink:0}}>
+                  {s.icon}
+                </div>
+              </div>
+            ))}
+          </div>
 
-      </div>
+          {/* Projects 2-col */}
+          <div style={{gridArea:"projects",minWidth:0,alignSelf:"start"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+              <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:0}}>Projects</h2>
+              {projects.length>4&&(
+                <button onClick={onViewAllProjects} style={{background:"none",border:"none",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500,padding:0}}>
+                  View all {projects.length} →
+                </button>
+              )}
+            </div>
+            {projects.length===0?(
+              <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted}}>
+                <div style={{fontSize:28,marginBottom:8}}>📁</div>
+                <div style={{marginBottom:12,fontSize:13}}>No projects yet</div>
+                <button onClick={onAddProject} style={{padding:"7px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ New Project</button>
+              </div>
+            ):(
+              <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
+                {latestProjects.map(p=><ProjectCard key={p.id} project={p} members={members} onClick={()=>onSelectProject(p)}/>)}
+              </div>
+            )}
+          </div>
+
+          {/* Task Distribution */}
+          <div style={{gridArea:"donut",display:"flex",flexDirection:"column",alignSelf:"stretch"}}>
+            <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,margin:"0 0 12px"}}>Task Distribution</h2>
+            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:"18px",display:"flex",flexDirection:"column",gap:14,flex:1}}>
+              <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
+                <svg width={DONUT_C*2} height={DONUT_C*2} viewBox={`0 0 ${DONUT_C*2} ${DONUT_C*2}`}>
+                  {donutSegs.map((seg_,i)=>{
+                    const dash=seg(seg_.val);
+                    const gap=circ-dash;
+                    const el=<circle key={i} cx={DONUT_C} cy={DONUT_C} r={DONUT_R}
+                      fill="none" stroke={seg_.color} strokeWidth={STROKE}
+                      strokeDasharray={`${dash} ${gap}`}
+                      strokeDashoffset={-offset}
+                      transform={`rotate(-90 ${DONUT_C} ${DONUT_C})`}/>;
+                    offset+=dash;
+                    return el;
+                  })}
+                </svg>
+              </div>
+              <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                {donutSegs.map(s=>(
+                  <div key={s.label} style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:th.textMuted}}>
+                    <span style={{width:9,height:9,borderRadius:"50%",background:s.color,flexShrink:0,display:"inline-block"}}/>
+                    <span style={{flex:1}}>{s.label}</span>
+                    <span style={{fontWeight:600,color:th.textPrimary,fontSize:11}}>({s.val})</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Tasks */}
+          <div style={{gridArea:"recent",minWidth:0,alignSelf:"start"}}>
+            <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:12}}>Recent Tasks</h2>
+            <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
+              {recentTasks.length===0?(
+                <div style={{padding:28,textAlign:"center",color:th.textMuted,fontSize:13}}>No tasks yet</div>
+              ):recentTasks.map((t,i)=>{
+                const p=taskProj(t);
+                const sc=COLORS_S[t.status]||"#6b7280";
+                return(
+                  <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:i<recentTasks.length-1?`1px solid ${th.border}`:"none"}}>
+                    <span style={{width:7,height:7,borderRadius:"50%",background:p?.color||sc,flexShrink:0,display:"inline-block"}}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:12,fontWeight:500,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
+                      <div style={{fontSize:11,color:th.textMuted}}>{p?.name||""}</div>
+                    </div>
+                    <span style={{fontSize:11,whiteSpace:"nowrap",background:sc+"15",padding:"2px 9px",borderRadius:20,fontWeight:500,color:sc}}>
+                      {t.status==="To Do"?"todo":t.status==="In Progress"?"in progress":t.status==="In Review"?"in review":t.status==="Done"?"done":"blocked"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
