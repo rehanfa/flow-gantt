@@ -25,62 +25,62 @@ const DARK = {
   night: true,
   accent:      "#60a5fa",
   accentLight: "#93c5fd",
-  accentSoftBg:"rgba(96,165,250,0.12)",
+  accentSoftBg:"rgba(96,165,250,0.14)",
   // root bg — outer wrapper
-  rootBg:      "#12141a",
-  // sidebar — gradient (unchanged)
-  sidebarBg:   "#111318",
-  sidebarGradient:"#111318",
-  sidebarBorder: "#22242e",
+  rootBg:      "#0f1117",
+  // sidebar
+  sidebarBg:   "#0d0f14",
+  sidebarGradient:"#0d0f14",
+  sidebarBorder: "#252836",
   // main card / content area
   cardBg:      "#161820",
-  cardBorder:  "#22242e",
+  cardBorder:  "#252836",
   // topbar / toolbars
-  barBg:       "#1a1c24",
-  barBorder:   "#22242e",
+  barBg:       "#1a1c26",
+  barBorder:   "#252836",
   // panel / section bg
-  panelBg:     "#1a1c24",
-  panelBg2:    "#1e2028",
+  panelBg:     "#1a1c26",
+  panelBg2:    "#1e2030",
   // rows
   rowBg0:      "transparent",
-  rowBg1:      "rgba(26,28,36,.25)",
-  rowBg2:      "rgba(26,28,36,.35)",
+  rowBg1:      "rgba(26,28,38,.3)",
+  rowBg2:      "rgba(26,28,38,.45)",
   // text
-  textPrimary: "#E8E9EE",
-  textSub:     "#A0A0B8",
-  textMuted:   "#72737F",
-  textFaint:   "#52535A",
-  // borders
-  border:      "#22242e",
-  borderSub:   "#2a2c38",
-  // input
-  inputBg:     "#1e2028",
-  inputBorder: "#2a2c38",
-  inputColor:  "#FFFFFF",
+  textPrimary: "#EAEBF0",
+  textSub:     "#A2A3B8",
+  textMuted:   "#73748A",
+  textFaint:   "#52536A",
+  // borders — stronger for visibility
+  border:      "#252836",
+  borderSub:   "#2e3148",
+  // input — slightly lighter than card for contrast
+  inputBg:     "#1e2030",
+  inputBorder: "#2e3148",
+  inputColor:  "#EAEBF0",
   // modal
-  modalBg:     "#1a1c24",
+  modalBg:     "#191b25",
   // group header
-  groupBg:     "#1a1c2488",
-  groupBg2:    "#1e202888",
+  groupBg:     "#1a1c2688",
+  groupBg2:    "#1e203088",
   // gantt label col
-  labelBg:     "#1a1c24",
-  labelHeaderBg:"#1e2028",
+  labelBg:     "#1a1c26",
+  labelHeaderBg:"#1e2030",
   // member panel
-  memberStatBg:"#1a1c24",
+  memberStatBg:"#1a1c26",
   // scrollbar
-  scrollThumb: "#2a2c38",
-  scrollHover: "#36384a",
+  scrollThumb: "#2e3148",
+  scrollHover: "#3d4060",
   // hover classes
-  rowHoverBg:  "rgba(96,165,250,0.08)",
+  rowHoverBg:  "rgba(96,165,250,0.07)",
   rowSelectedBg:"rgba(96,165,250,0.12)",
-  rowSelectedBorder:"#2a2c38",
-  btnGhostBg:  "rgba(255,255,255,0.08)",
+  rowSelectedBorder:"#2e3148",
+  btnGhostBg:  "rgba(255,255,255,0.07)",
   navItemHoverBg: "rgba(255,255,255,0.06)",
-  navItemActiveBg: "rgba(255,255,255,0.08)",
-  navItemActiveText: "#ffffff",
-  sidebarText:   "#FFFFFF",
-  sidebarTextMuted:"#8A8799",
-  tooltipBg:     "#1a1c24",
+  navItemActiveBg: "rgba(96,165,250,0.15)",
+  navItemActiveText: "#93c5fd",
+  sidebarText:   "#EAEBF0",
+  sidebarTextMuted:"#8A8BA0",
+  tooltipBg:     "#1e2030",
   chipHoverBg:   "rgba(96,165,250,0.22)",
   focusOutline:  "#60a5fa",
 };
@@ -151,11 +151,20 @@ const G = ({th}) => (
     .nav-item.active span{color:${th.navItemActiveText}!important;}
     .row-hover:hover{background:${th.rowHoverBg}!important;}
     .btn-ghost:hover{background:${th.btnGhostBg}!important;border-radius:6px!important;}
-    .task-bar:hover{filter:brightness(1.1);}
-    .proj-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.08)!important;transform:translateY(-1px);transition:all .18s;}
-    .stat-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.07)!important;}
-    input:focus,select:focus,textarea:focus{outline:2px solid ${th.focusOutline}!important;outline-offset:0;border-radius:8px!important;}
+    .task-bar:hover{filter:brightness(1.12);}
+    .proj-card:hover{box-shadow:${th.night?"0 4px 24px rgba(96,165,250,0.08),0 1px 0 rgba(255,255,255,0.04)":"0 4px 20px rgba(0,0,0,.10)"}!important;transform:translateY(-2px);transition:all .18s;}
+    .stat-card:hover{box-shadow:${th.night?"0 2px 16px rgba(96,165,250,0.07)":"0 4px 16px rgba(0,0,0,.07)"}!important;}
+    input:focus,select:focus,textarea:focus{
+      outline:none!important;
+      border-color:${th.focusOutline}!important;
+      box-shadow:0 0 0 3px ${th.focusOutline}${th.night?"33":"22"}!important;
+      border-radius:8px!important;
+    }
     .chip:hover{background:${th.chipHoverBg}!important;}
+    .proj-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:none;cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s;min-width:0;}
+    .proj-tab.active{background:${th.night?"rgba(96,165,250,0.15)":"#fff"};color:${th.night?th.accentLight:th.textPrimary};box-shadow:${th.night?"0 0 0 1px rgba(96,165,250,0.25)":"0 1px 4px rgba(0,0,0,.10)"};font-weight:600;}
+    .proj-tab:not(.active):hover{background:${th.night?"rgba(255,255,255,0.05)":"rgba(0,0,0,.04)"};}
+    .proj-tab svg{flex-shrink:0;}
     @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
     @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
     @keyframes slideInRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
@@ -172,11 +181,6 @@ const G = ({th}) => (
     input,select,textarea,button{font-family:inherit;}
     .mobile-drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;backdrop-filter:blur(4px);}
     .mobile-drawer{position:fixed;left:0;top:0;bottom:0;z-index:2001;transition:transform .25s cubic-bezier(.4,0,.2,1);}
-    /* ── Project tab bar pill style ── */
-    .proj-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:none;cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s;min-width:0;}
-    .proj-tab.active{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.10);font-weight:600;}
-    .proj-tab:not(.active):hover{background:rgba(0,0,0,.04);}
-    .proj-tab svg{flex-shrink:0;}
     /* hide scrollbar on tab row */
     .tab-scroll-row::-webkit-scrollbar{display:none!important;}
     @media(max-width:639px){
@@ -637,7 +641,7 @@ function TaskPanel({onClose,children,footer,title,isNew}){
         width:Math.min(480,window.innerWidth-60),
         zIndex:9000,
         background:th.modalBg,
-        borderLeft:`1px solid ${th.border}`,
+        borderLeft:`1px solid ${th.borderSub}`,
         display:"flex",flexDirection:"column",
         boxShadow:"-8px 0 40px rgba(0,0,0,.15)",
         animation:"slideInRight .2s cubic-bezier(.4,0,.2,1)",
