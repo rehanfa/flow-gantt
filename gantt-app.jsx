@@ -3105,7 +3105,7 @@ function SplitView({project,members,onUpdateProject}){
 
 // ─── MEMBERS VIEW ─────────────────────────────────────────────────────────────
 function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
-  const [editMember,setEditMember]=useState(undefined); // undefined=closed, null=add new, object=edit
+  const [editMember,setEditMember]=useState(undefined);
   const th=useTheme();
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
@@ -3114,34 +3114,83 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const allItems=useMemo(()=>collectAll(project.tasks),[project.tasks]);
   const memberItems=sel?allItems.filter(x=>x.assigneeId===sel.id):[];
 
-  const openMemberModal=(member)=>{
-    setEditMember(member??null);
-  };
-  const ROLE_C={Admin:th.accent,Member:"#3b82f6",Viewer:"#64748b"};
+  const openMemberModal=(member)=>setEditMember(member??null);
+  const ROLE_C={Admin:"#7c3aed",Member:"#2563eb",Viewer:"#64748b"};
+  const ROLE_BG={Admin:"#7c3aed18",Member:"#2563eb15",Viewer:"#64748b12"};
   const typeMeta=project.typeMeta||TYPE_META;
+
+  const done=memberItems.filter(t=>t.status==="Done").length;
+  const active=memberItems.filter(t=>t.status==="In Progress").length;
+  const blocked=memberItems.filter(t=>t.status==="Blocked").length;
+  const completion=memberItems.length?Math.round((done/memberItems.length)*100):0;
 
   // ── Member list panel ──
   const MemberList=(
-    <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isSmall?"0":"0 0 0 14px"}}>
-      <div style={{padding:"10px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",background:th.cardBg,flexShrink:0,gap:6}}>
-        <span style={{color:th.textPrimary,fontSize:13,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",flex:1}}>Members ({projectMembers.length})</span>
-        <button onClick={()=>openMemberModal(null)} style={{padding:"5px 11px",borderRadius:7,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>+ Add</button>
+    <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isSmall?"0":"0 0 0 14px",background:th.cardBg}}>
+      {/* Header */}
+      <div style={{padding:"14px 16px 12px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",flexShrink:0,gap:8}}>
+        <div style={{flex:1}}>
+          <div style={{fontSize:14,fontWeight:700,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>Team</div>
+          <div style={{fontSize:11,color:th.textMuted,marginTop:1}}>{projectMembers.length} member{projectMembers.length!==1?"s":""}</div>
+        </div>
+        <button onClick={()=>openMemberModal(null)}
+          style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,border:"none",
+            background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,
+            boxShadow:`0 2px 6px ${th.accent}44`}}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add
+        </button>
       </div>
-      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"7px",background:th.cardBg}}>
-        {projectMembers.map(m=>{
+
+      {/* Member list */}
+      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px"}}>
+        {projectMembers.length===0?(
+          <div style={{padding:"40px 20px",textAlign:"center"}}>
+            <div style={{fontSize:32,marginBottom:8}}>👤</div>
+            <div style={{fontSize:12,color:th.textMuted,marginBottom:12}}>No members yet</div>
+            <button onClick={()=>openMemberModal(null)}
+              style={{padding:"6px 14px",borderRadius:7,border:`1px solid ${th.accent}`,
+                background:th.accent+"12",color:th.accent,cursor:"pointer",fontSize:12,fontWeight:500}}>
+              Add first member
+            </button>
+          </div>
+        ):projectMembers.map(m=>{
           const cnt=allItems.filter(x=>x.assigneeId===m.id).length;
+          const doneC=allItems.filter(x=>x.assigneeId===m.id&&x.status==="Done").length;
+          const pct=cnt?Math.round((doneC/cnt)*100):0;
           const isSel=sel?.id===m.id;
           return(
             <div key={m.id} onClick={()=>setSel(isSel?null:m)}
-              style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",borderRadius:8,marginBottom:3,cursor:"pointer",background:isSel?(th.accent+"0f"):"transparent",border:`1px solid ${isSel?(th.accent+"25"):"transparent"}`}} className={isSel?"":"row-hover"}>
-              <Avatar name={m.avatar} color={m.color} size={34}/>
-              <div style={{flex:1,overflow:"hidden"}}>
-                <div style={{color:th.textPrimary,fontSize:12,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.name}</div>
-                <div style={{color:th.textMuted,fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.email}</div>
+              style={{
+                display:"flex",alignItems:"center",gap:10,
+                padding:"10px 12px",borderRadius:10,marginBottom:4,cursor:"pointer",
+                background:isSel?th.accent+"0f":th.night?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.01)",
+                border:`1px solid ${isSel?th.accent+"30":th.border+"66"}`,
+                transition:"all .12s",
+              }}
+              className={isSel?"":"row-hover"}>
+              <div style={{position:"relative",flexShrink:0}}>
+                <Avatar name={m.avatar} color={m.color} size={38}/>
+                {/* Online dot */}
+                <div style={{position:"absolute",bottom:0,right:0,width:10,height:10,borderRadius:"50%",
+                  background:"#22c55e",border:`2px solid ${th.cardBg}`}}/>
               </div>
-              <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:3}}>
-                <Badge label={m.role} color={ROLE_C[m.role]}/>
-                <span style={{color:th.textFaint,fontSize:9}}>{cnt} items</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
+                  <span style={{color:th.textPrimary,fontSize:13,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.name}</span>
+                  <span style={{fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:10,
+                    background:ROLE_BG[m.role]||"transparent",color:ROLE_C[m.role]||th.textMuted,
+                    flexShrink:0,textTransform:"uppercase",letterSpacing:.4}}>{m.role}</span>
+                </div>
+                <div style={{fontSize:10,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:4}}>{m.email}</div>
+                {cnt>0&&(
+                  <div style={{display:"flex",alignItems:"center",gap:5}}>
+                    <div style={{flex:1,height:2,borderRadius:1,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
+                      <div style={{width:`${pct}%`,height:"100%",borderRadius:1,background:isSel?th.accent:"#22c55e",transition:"width .3s"}}/>
+                    </div>
+                    <span style={{fontSize:9,color:th.textFaint,flexShrink:0,whiteSpace:"nowrap"}}>{doneC}/{cnt}</span>
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -3155,61 +3204,148 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
     <div style={{flex:1,overflow:"hidden",display:"flex",flexDirection:"column",background:th.cardBg}}>
       {sel?(
         <>
-          <div style={{padding:"12px 14px",borderBottom:`1px solid ${th.border}`,background:th.cardBg,display:"flex",alignItems:"center",gap:10,flexShrink:0,flexWrap:"wrap"}}>
+          {/* Hero header */}
+          <div style={{
+            padding:"20px 24px 16px",flexShrink:0,
+            background:th.cardBg,
+            borderBottom:`1px solid ${th.border}`,
+          }}>
             {isSmall&&(
               <button onClick={()=>setSel(null)} className="btn-ghost"
-                style={{background:"none",border:`1px solid ${th.border}`,borderRadius:6,color:th.textMuted,cursor:"pointer",fontSize:12,padding:"4px 8px",flexShrink:0}}>← Back</button>
+                style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",
+                  fontSize:12,padding:0,marginBottom:12,display:"flex",alignItems:"center",gap:4}}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Back
+              </button>
             )}
-            <Avatar name={sel.avatar} color={sel.color} size={isSmall?32:40}/>
-            <div style={{flex:1,minWidth:0}}>
-              <div style={{color:th.textPrimary,fontSize:isSmall?13:15,fontWeight:700,fontFamily:"'Plus Jakarta Sans',sans-serif",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.name}</div>
-              <div style={{color:th.textMuted,fontSize:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sel.email}</div>
+            <div style={{display:"flex",alignItems:"flex-start",gap:14}}>
+              <div style={{position:"relative",flexShrink:0}}>
+                <Avatar name={sel.avatar} color={sel.color} size={52}/>
+                <div style={{position:"absolute",bottom:2,right:2,width:12,height:12,borderRadius:"50%",
+                  background:"#22c55e",border:`2px solid ${th.cardBg}`}}/>
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:3}}>
+                  <span style={{fontSize:17,fontWeight:700,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{sel.name}</span>
+                  <span style={{fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:20,
+                    background:ROLE_BG[sel.role],color:ROLE_C[sel.role],
+                    textTransform:"uppercase",letterSpacing:.5}}>{sel.role}</span>
+                </div>
+                <div style={{fontSize:12,color:th.textMuted,marginBottom:8}}>{sel.email}</div>
+                <div style={{display:"flex",gap:6}}>
+                  <button onClick={()=>openMemberModal(sel)}
+                    style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
+                      border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
+                      cursor:"pointer",fontSize:11,fontWeight:500}}
+                    className="btn-ghost">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Edit
+                  </button>
+                  <button onClick={()=>{onUpdateProject({...project,members:project.members.filter(x=>x!==sel.id)});setSel(null);}}
+                    style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
+                      border:"1px solid #fecaca",background:"none",color:"#ef4444",
+                      cursor:"pointer",fontSize:11,fontWeight:500}}>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                    Remove
+                  </button>
+                </div>
+              </div>
+              {/* Completion ring */}
+              {!isSmall&&memberItems.length>0&&(
+                <div style={{flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
+                  <svg width={52} height={52}>
+                    <circle cx={26} cy={26} r={22} fill="none" stroke={th.border} strokeWidth={4}/>
+                    <circle cx={26} cy={26} r={22} fill="none" stroke="#22c55e" strokeWidth={4}
+                      strokeDasharray={`${(completion/100)*138.2} 138.2`}
+                      strokeDashoffset={34.6} strokeLinecap="round"
+                      style={{transition:"stroke-dasharray .4s"}}/>
+                    <text x={26} y={30} textAnchor="middle" fontSize={11} fontWeight="700" fill={th.textPrimary}>{completion}%</text>
+                  </svg>
+                  <span style={{fontSize:9,color:th.textMuted}}>Complete</span>
+                </div>
+              )}
             </div>
-            <button onClick={()=>openMemberModal(sel)} style={{padding:"5px 10px",borderRadius:7,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:11,flexShrink:0}} className="btn-ghost">✎ Edit</button>
-            <button onClick={()=>{onUpdateProject({...project,members:project.members.filter(x=>x!==sel.id)});setSel(null);}} style={{padding:"5px 10px",borderRadius:7,border:"1px solid #ef444444",background:"#ef444411",color:"#ef4444",cursor:"pointer",fontSize:11,flexShrink:0}}>Remove</button>
           </div>
-          <div style={{display:"flex",borderBottom:`1px solid ${th.border}`,flexShrink:0}}>
-            {[["Total",memberItems.length,th.accent],["Done",memberItems.filter(t=>t.status==="Done").length,"#22c55e"],["Active",memberItems.filter(t=>t.status==="In Progress").length,"#3b82f6"],["Blocked",memberItems.filter(t=>t.status==="Blocked").length,"#ef4444"]].map(([l,v,c])=>(
-              <div key={l} style={{flex:1,padding:isSmall?"8px 6px":"12px 16px",borderRight:`1px solid ${th.border}`,background:th.cardBg,textAlign:isSmall?"center":"left"}}>
-                <div style={{color:c,fontSize:isSmall?16:20,fontWeight:800,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{v}</div>
-                <div style={{color:th.textMuted,fontSize:9,marginTop:1}}>{l}</div>
+
+          {/* Stats row */}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:0,borderBottom:`1px solid ${th.border}`,flexShrink:0,background:th.cardBg}}>
+            {[
+              {label:"Total",value:memberItems.length,color:th.accent,icon:"📋"},
+              {label:"Done",value:done,color:"#22c55e",icon:"✅"},
+              {label:"Active",value:active,color:"#3b82f6",icon:"⚡"},
+              {label:"Blocked",value:blocked,color:"#ef4444",icon:"🚫"},
+            ].map(({label,value,color,icon})=>(
+              <div key={label} style={{padding:"12px 16px",borderRight:`1px solid ${th.border}`,textAlign:"center"}}>
+                <div style={{fontSize:20,fontWeight:800,color,fontFamily:"'Plus Jakarta Sans',sans-serif",lineHeight:1}}>{value}</div>
+                <div style={{fontSize:10,color:th.textMuted,marginTop:3,fontWeight:500}}>{label}</div>
               </div>
             ))}
           </div>
-          <div style={{flex:1,overflowY:"auto"}}>
-            <div style={{padding:"8px 14px",color:th.textMuted,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,borderBottom:`1px solid ${th.border}`,background:th.cardBg}}>Assigned Work Items</div>
-            {memberItems.length===0
-              ?<div style={{padding:36,textAlign:"center",color:th.textFaint,fontSize:12}}>No items assigned</div>
-              :memberItems.map((t,i)=>{
-                const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
-                return(
-                  <div key={t.id+i} className="row-hover" style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",borderBottom:`1px solid ${th.border}18`,flexWrap:isSmall?"wrap":"nowrap"}}>
-                    <Dot color={COLORS_S[t.status]} size={6}/>
-                    <div style={{flex:1,overflow:"hidden",minWidth:0}}>
-                      <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:1,flexWrap:"wrap"}}>
-                        <TypePill type={t.type} typeMeta={typeMeta}/>
-                        <span style={{fontSize:12,color:th.textPrimary,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</span>
-                      </div>
+
+          {/* Assigned items */}
+          <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+            <div style={{padding:"10px 16px 6px",display:"flex",alignItems:"center",gap:6}}>
+              <span style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",letterSpacing:.8}}>Assigned Tasks</span>
+              <span style={{fontSize:10,color:th.textFaint,background:th.night?"rgba(255,255,255,0.06)":th.border,
+                padding:"1px 7px",borderRadius:10,fontWeight:600}}>{memberItems.length}</span>
+            </div>
+            {memberItems.length===0?(
+              <div style={{padding:"32px 24px",textAlign:"center"}}>
+                <div style={{fontSize:28,marginBottom:8}}>📭</div>
+                <div style={{fontSize:12,color:th.textMuted}}>No tasks assigned</div>
+              </div>
+            ):memberItems.map((t,i)=>{
+              const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
+              const sc=COLORS_S[t.status]||"#9ca3af";
+              const prioColor={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"}[t.priority]||"#9ca3af";
+              return(
+                <div key={t.id+i} className="row-hover"
+                  style={{display:"flex",alignItems:"center",gap:10,
+                    padding:"9px 16px",
+                    borderBottom:`1px solid ${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)"}`,
+                    background:"transparent",cursor:"default"}}>
+                  <div style={{width:3,height:32,borderRadius:2,background:meta.color,flexShrink:0}}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:"flex",alignItems:"center",gap:5,marginBottom:3}}>
+                      <span style={{fontSize:10,flexShrink:0}}>{meta.icon}</span>
+                      <span style={{fontSize:13,fontWeight:500,color:th.textPrimary,
+                        overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                        textDecoration:t.status==="Done"?"line-through":"none"}}>{t.name}</span>
                     </div>
-                    <div style={{display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
-                      <Badge label={t.status} color={COLORS_S[t.status]} bg={!th.night?STATUS_BG[t.status]:undefined}/>
-                      {!isSmall&&<Badge label={t.priority} color={COLORS_P[t.priority]}/>}
-                      <div style={{width:40,flexShrink:0}}>
-                        <div style={{height:3,borderRadius:2,background:th.border,overflow:"hidden"}}>
-                          <div style={{width:`${t.progress}%`,height:"100%",background:meta.color,borderRadius:2}}/>
-                        </div>
-                        <span style={{color:th.textMuted,fontSize:9}}>{t.progress}%</span>
-                      </div>
+                    <div style={{display:"flex",alignItems:"center",gap:6}}>
+                      <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:10,
+                        background:sc+"18",color:sc}}>{t.status}</span>
+                      <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:10,
+                        background:prioColor+"18",color:prioColor}}>{t.priority}</span>
                     </div>
                   </div>
-                );
-              })}
+                  <div style={{flexShrink:0,minWidth:50}}>
+                    <div style={{display:"flex",alignItems:"center",gap:4,marginBottom:2,justifyContent:"flex-end"}}>
+                      <span style={{fontSize:9,color:th.textFaint,fontWeight:600}}>{t.progress||0}%</span>
+                    </div>
+                    <div style={{width:50,height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
+                      <div style={{width:`${t.progress||0}%`,height:"100%",borderRadius:2,background:meta.color,transition:"width .3s"}}/>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </>
       ):(
-        <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flex:1,color:th.textFaint,gap:10}}>
-          <div style={{fontSize:36}}>👥</div>
-          <div style={{fontSize:13,color:th.textMuted}}>Select a member to view their work items</div>
+        /* Empty state — no member selected */
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",flex:1,gap:12,padding:40}}>
+          <div style={{width:64,height:64,borderRadius:20,background:th.accent+"12",
+            display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div style={{textAlign:"center"}}>
+            <div style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:4}}>Select a member</div>
+            <div style={{fontSize:12,color:th.textMuted}}>Click on any team member to view their assigned tasks and progress</div>
+          </div>
         </div>
       )}
     </div>
@@ -3223,13 +3359,12 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
         </div>
       ):(
         <>
-          <div style={{width:300,borderRight:`1px solid ${th.border}`,flexShrink:0,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:"0 0 0 14px"}}>
+          <div style={{width:280,borderRight:`1px solid ${th.border}`,flexShrink:0,display:"flex",flexDirection:"column",overflow:"hidden",borderRadius:"0 0 0 14px"}}>
             {MemberList}
           </div>
           {MemberDetail}
         </>
       )}
-      {/* Member add/edit modal — rendered inline to avoid stale closure issues */}
       {editMember!==undefined&&(
         <MemberModal
           member={editMember}
