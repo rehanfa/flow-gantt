@@ -1999,8 +1999,23 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
                 {doneSubs}/{(t.children||[]).length}
               </span>
             )}
-            {isOverdue&&<span style={{fontSize:9,fontWeight:600,color:"#ef4444",background:"#ef444418",padding:"1px 6px",borderRadius:10,flexShrink:0}}>Overdue</span>}
           </div>
+
+          {/* Due date — desktop only */}
+          {!(isSmall||toolbarCompact)&&depth===0&&(
+            <div style={{width:88,flexShrink:0,paddingRight:10,display:"flex",justifyContent:"flex-end"}}>
+              {t.endDate?(
+                <span style={{
+                  fontSize:10,fontWeight:600,padding:"2px 7px",borderRadius:8,whiteSpace:"nowrap",
+                  background:isOverdue?"#ef444418":new Date(t.endDate)-new Date()<7*86400000&&t.status!=="Done"?"#f9731618":"transparent",
+                  color:isOverdue?"#ef4444":new Date(t.endDate)-new Date()<7*86400000&&t.status!=="Done"?"#f97316":th.textFaint,
+                }}>
+                  {isOverdue?"Overdue ":""}{new Date(t.endDate).toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+                </span>
+              ):<span style={{fontSize:10,color:th.textFaint}}>—</span>}
+            </div>
+          )}
+          {!(isSmall||toolbarCompact)&&depth>0&&<div style={{width:88,flexShrink:0}}/>}
 
           {/* Progress mini-bar */}
           {!(isSmall||toolbarCompact)&&depth===0&&(
@@ -2520,7 +2535,7 @@ const ZOOM_CONFIG = {
   Month:{blockW:80, totalBlocks:12, unit:"month"},
 };
 
-function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes}){
+function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
   const [zoom,setZoom]=useState("Week");
   const [dragging,setDragging]=useState(null);
@@ -2553,6 +2568,20 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const setSearch=setSearchProp||setSearchInternal;
   const internalScrollRef=useRef(null);
   const scrollRef=timelineScrollRef||internalScrollRef;   // timeline scroll container
+  // Scroll to today on first mount
+  useEffect(()=>{
+    const el=scrollRef.current;
+    if(!el)return;
+    // Small delay to let layout settle
+    const timer=setTimeout(()=>{
+      if(todayLineLeft>0){
+        const center=todayLineLeft-(el.clientWidth/2);
+        el.scrollLeft=Math.max(0,center);
+      }
+    },120);
+    return()=>clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const labelRef=useRef(null);    // label column scroll (synced)
   const headerMirrorRef=useRef(null); // frozen header inner div — mirrors horizontal scroll
   const [timelineContainerW,setTimelineContainerW]=useState(null);
@@ -3020,6 +3049,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
               if(headerMirrorRef.current)headerMirrorRef.current.scrollLeft=e.currentTarget.scrollLeft;
               if(hideLabelColumn)syncScroll(scrollRef,taskPanelScrollRef)(e);
               else syncScroll(scrollRef,labelRef)(e);
+              onTimelineScroll&&onTimelineScroll(e);
             }}>
             <div style={{width:timelineW,minWidth:"100%",overflow:"hidden",background:th.cardBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0,touchAction:dragging?"none":"auto"}}>
@@ -3274,6 +3304,25 @@ function GanttView({project,members,onUpdateProject}){
   const [collapsed,setCollapsed]=useState(new Set());
   const [grpCollapsed,setGrpCollapsed]=useState({});
   const scrollSyncingRef=useRef(false);
+  const savedScrollRef=useRef(0);  // persists scroll position across tab switches
+  const ganttScrollRef=useRef(null);
+
+  // Save scroll position continuously
+  const onScrollSave=useCallback((e)=>{
+    savedScrollRef.current=e.currentTarget.scrollLeft;
+  },[]);
+
+  // Restore saved position after mount (overrides scroll-to-today on revisit)
+  useEffect(()=>{
+    if(savedScrollRef.current>0&&ganttScrollRef.current){
+      const pos=savedScrollRef.current;
+      const timer=setTimeout(()=>{
+        if(ganttScrollRef.current)ganttScrollRef.current.scrollLeft=pos;
+      },150);
+      return()=>clearTimeout(timer);
+    }
+  },[]);
+
   return(
     <GanttPanel
       project={project} members={members} onUpdateProject={onUpdateProject}
@@ -3283,7 +3332,9 @@ function GanttView({project,members,onUpdateProject}){
       taskPanelVisible={false} onToggleTaskPanel={null}
       draftTask={null}
       taskPanelScrollRef={null}
-      timelineScrollRef={null} scrollSyncingRef={scrollSyncingRef}
+      timelineScrollRef={ganttScrollRef}
+      scrollSyncingRef={scrollSyncingRef}
+      onTimelineScroll={onScrollSave}
     />
   );
 }
@@ -3899,9 +3950,10 @@ function ProjectCard({project,members,onClick}){
           </span>
         </div>
 
-        {/* Description */}
-        <p style={{color:th.textMuted,fontSize:12,lineHeight:1.45,margin:0,
-          overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>
+        {/* Description — single line with title tooltip for full text */}
+        <p title={project.description||""}
+          style={{color:th.textMuted,fontSize:12,lineHeight:1.45,margin:0,
+            overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
           {project.description||"No description"}
         </p>
 
@@ -4830,6 +4882,18 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
     {id:"types",label:"Types"},
   ];
 
+  // Compute badge counts for tabs
+  const allTabTasks=useMemo(()=>collectAll(project.tasks||[]),[project.tasks]);
+  const todayTab=new Date(); todayTab.setHours(0,0,0,0);
+  const overdueCount=allTabTasks.filter(t=>t.endDate&&new Date(t.endDate)<todayTab&&t.status!=="Done").length;
+  const TAB_BADGES={
+    tasks: allTabTasks.length>0?allTabTasks.length:null,
+    members: memberCount>0?memberCount:null,
+  };
+  const TAB_ALERTS={
+    tasks: overdueCount>0?overdueCount:null,
+  };
+
   const BtnRow=({icon,label,onClick,isImport,onChange,color})=>(
     isImport
       ?<label style={{display:"flex",alignItems:"center",gap:9,padding:"8px 14px",fontSize:12,
@@ -4978,6 +5042,8 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
             {TABS.map(tab=>{
               const active=activePage===tab.id;
               const icon=TAB_ICONS[tab.id];
+              const badge=TAB_BADGES[tab.id];
+              const alert=TAB_ALERTS[tab.id];
               return(
                 <button key={tab.id} onClick={()=>setActivePage(tab.id)}
                   style={{
@@ -5000,6 +5066,19 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
                     {icon}
                   </span>
                   {tab.label}
+                  {alert&&(
+                    <span style={{
+                      fontSize:9,fontWeight:700,padding:"1px 5px",borderRadius:10,
+                      background:"#ef4444",color:"#fff",marginLeft:2,
+                    }}>{alert}</span>
+                  )}
+                  {badge&&!alert&&(
+                    <span style={{
+                      fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:10,
+                      background:active?th.accent+"25":th.night?"rgba(255,255,255,0.1)":th.border,
+                      color:active?th.accent:th.textFaint,marginLeft:2,
+                    }}>{badge}</span>
+                  )}
                 </button>
               );
             })}
