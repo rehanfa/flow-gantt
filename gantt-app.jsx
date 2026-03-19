@@ -1829,6 +1829,40 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const typeMeta=project.typeMeta||TYPE_META;
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
 
+  // ── Drag-to-reorder state ──
+  const [dragId,setDragId]=useState(null);      // id of task being dragged
+  const [dragOverId,setDragOverId]=useState(null); // id of task being hovered over
+  const dragGroup=useRef(null);                  // group of the dragged task
+
+  const startDrag=(e,t)=>{
+    e.preventDefault();
+    e.stopPropagation();
+    setDragId(t.id);
+    dragGroup.current=t.group||"General";
+    const onUp=()=>{
+      setDragId(id=>{
+        setDragOverId(overId=>{
+          if(id&&overId&&id!==overId){
+            // Reorder project.tasks — only top-level within same group
+            const tasks=[...project.tasks];
+            const fromIdx=tasks.findIndex(x=>x.id===id);
+            const toIdx=tasks.findIndex(x=>x.id===overId);
+            if(fromIdx!==-1&&toIdx!==-1){
+              const [moved]=tasks.splice(fromIdx,1);
+              tasks.splice(toIdx,0,moved);
+              onUpdateProject({...project,tasks});
+            }
+          }
+          return null;
+        });
+        return null;
+      });
+      dragGroup.current=null;
+      window.removeEventListener("mouseup",onUp);
+    };
+    window.addEventListener("mouseup",onUp);
+  };
+
   const today=new Date(); today.setHours(0,0,0,0);
   const matchTask=(t)=>{
     if(search&&!t.name.toLowerCase().includes(search.toLowerCase()))return false;
@@ -1908,11 +1942,33 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
             padding:`0 16px 0 ${pl}px`,
             minHeight:depth===0?46:40,
             borderBottom:`1px solid ${th.border}22`,
-            background:"transparent",
-            cursor:"pointer",gap:0,transition:"background .1s"}}
+            background:dragId===t.id?"rgba(96,165,250,0.06)":"transparent",
+            borderTop:dragOverId===t.id&&dragId!==t.id?`2px solid ${th.accent}`:"2px solid transparent",
+            cursor:"pointer",gap:0,transition:"background .1s",
+            opacity:dragId===t.id?0.5:1,
+          }}
+          onMouseEnter={()=>{if(dragId&&depth===0&&(t.group||"General")===dragGroup.current)setDragOverId(t.id);}}
+          onMouseLeave={()=>{if(dragId)setDragOverId(null);}}
           onClick={()=>setModal({mode:"edit",task:t})}>
 
-          {/* Expand toggle */}
+          {/* Drag handle — depth 0, desktop only */}
+          {depth===0&&!isSmall&&!toolbarCompact?(
+            <div
+              onMouseDown={e=>startDrag(e,t)}
+              onClick={e=>e.stopPropagation()}
+              style={{width:18,height:30,display:"flex",alignItems:"center",justifyContent:"center",
+                cursor:"grab",flexShrink:0,marginLeft:-4,marginRight:4,
+                color:th.textFaint,opacity:.5,userSelect:"none"}}
+              title="Drag to reorder">
+              <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
+                <circle cx="2.5" cy="2.5" r="1.5"/><circle cx="7.5" cy="2.5" r="1.5"/>
+                <circle cx="2.5" cy="7" r="1.5"/><circle cx="7.5" cy="7" r="1.5"/>
+                <circle cx="2.5" cy="11.5" r="1.5"/><circle cx="7.5" cy="11.5" r="1.5"/>
+              </svg>
+            </div>
+          ):(
+            <div style={{width:depth===0&&!isSmall&&!toolbarCompact?18:0,flexShrink:0}}/>
+          )}
           <div style={{width:22,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}
             onClick={hasKids?e=>{e.stopPropagation();toggleExpand(t.id);}:undefined}>
             {hasKids
