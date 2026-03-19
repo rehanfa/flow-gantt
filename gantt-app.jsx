@@ -4321,7 +4321,7 @@ function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdat
 }
 
 // ─── PROJECT DASHBOARD (per-project stats + recent tasks) ─────────────────────
-function ProjectDashboardView({project,members,onNavigateTasks}){
+function ProjectDashboardView({project,members,onNavigateTasks,onAddTask,onGoToMembers,onGoToGantt}){
   const th=useTheme();
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
@@ -4334,6 +4334,8 @@ function ProjectDashboardView({project,members,onNavigateTasks}){
   const pct=total?Math.round(allTasks.reduce((s,t)=>s+(t.progress||0),0)/total):0;
   const memberMap={}; members.forEach(m=>memberMap[m.id]=m);
   const projectMembers=members.filter(m=>(project.members||[]).includes(m.id));
+  const [onboardingDismissed,setOnboardingDismissed]=useState(false);
+  const showOnboarding=!onboardingDismissed&&total===0;
 
   const fmtDate=(s)=>{if(!s)return"";const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
 
@@ -4382,7 +4384,148 @@ function ProjectDashboardView({project,members,onNavigateTasks}){
   return(
     <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",minHeight:0,padding:"20px 24px",background:th.cardBg}}>
 
-      {/* ── Stat cards ── */}
+      {/* ── Onboarding panel — shown when project has no tasks yet ── */}
+      {showOnboarding&&(
+        <div style={{
+          background:th.night?"linear-gradient(135deg,#1a1c30,#161825)":"linear-gradient(135deg,#f0f4ff,#faf5ff)",
+          border:`1px solid ${th.accent}30`,
+          borderRadius:16,padding:"24px 28px",marginBottom:24,
+          position:"relative",overflow:"hidden",
+          animation:"fadeIn .3s ease",
+        }}>
+          {/* Accent glow blob */}
+          <div style={{position:"absolute",top:-40,right:-40,width:180,height:180,
+            borderRadius:"50%",background:th.accent+"0a",pointerEvents:"none"}}/>
+
+          {/* Dismiss */}
+          <button onClick={()=>setOnboardingDismissed(true)}
+            style={{position:"absolute",top:14,right:14,background:"none",border:"none",
+              color:th.textFaint,cursor:"pointer",fontSize:16,lineHeight:1,padding:4}}
+            className="btn-ghost">
+            &#x2715;
+          </button>
+
+          {/* Header */}
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+            <div style={{width:40,height:40,borderRadius:12,background:th.accent+"20",
+              display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </div>
+            <div>
+              <div style={{fontSize:16,fontWeight:700,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>
+                Get started with {project.name}
+              </div>
+              <div style={{fontSize:12,color:th.textMuted,marginTop:2}}>
+                Complete these steps to set up your project
+              </div>
+            </div>
+          </div>
+
+          {/* Steps */}
+          <div style={{display:"grid",gridTemplateColumns:isSmall?"1fr":"repeat(2,1fr)",gap:10}}>
+            {[
+              {
+                num:1, done:false,
+                icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+                title:"Create your first task",
+                desc:"Break your project into actionable tasks",
+                cta:"Add Task",
+                onClick:onAddTask,
+                color:"#3b82f6",
+              },
+              {
+                num:2, done:projectMembers.length>0,
+                icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+                title:"Invite team members",
+                desc:"Collaborate with your team on this project",
+                cta:"Add Members",
+                onClick:onGoToMembers,
+                color:"#8b5cf6",
+              },
+              {
+                num:3, done:false,
+                icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="8" height="3" rx="1"/><rect x="8" y="10" width="10" height="3" rx="1"/><rect x="5" y="15" width="13" height="3" rx="1"/></svg>,
+                title:"View the Gantt chart",
+                desc:"Visualise your timeline once tasks are added",
+                cta:"Open Gantt",
+                onClick:onGoToGantt,
+                color:"#10b981",
+              },
+              {
+                num:4, done:false,
+                icon:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
+                title:"Set up task groups",
+                desc:"Organise tasks into logical sections",
+                cta:"Manage Groups",
+                onClick:()=>onNavigateTasks&&onNavigateTasks({}),
+                color:"#f59e0b",
+              },
+            ].map(step=>(
+              <div key={step.num}
+                style={{
+                  display:"flex",alignItems:"center",gap:12,
+                  padding:"12px 14px",borderRadius:12,
+                  background:step.done
+                    ?(th.night?"rgba(34,197,94,0.08)":"#f0fdf4")
+                    :(th.night?"rgba(255,255,255,0.04)":th.cardBg),
+                  border:`1px solid ${step.done?"#22c55e30":th.border}`,
+                  cursor:step.done?"default":"pointer",
+                  transition:"all .15s",
+                }}
+                onClick={!step.done?step.onClick:undefined}
+                className={step.done?"":"row-hover"}>
+                {/* Step icon / checkmark */}
+                <div style={{
+                  width:34,height:34,borderRadius:10,flexShrink:0,
+                  background:step.done?"#22c55e18":`${step.color}15`,
+                  display:"flex",alignItems:"center",justifyContent:"center",
+                  color:step.done?"#22c55e":step.color,
+                }}>
+                  {step.done
+                    ?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    :step.icon
+                  }
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:13,fontWeight:600,
+                    color:step.done?th.textMuted:th.textPrimary,
+                    textDecoration:step.done?"line-through":"none",
+                    marginBottom:2}}>
+                    {step.title}
+                  </div>
+                  <div style={{fontSize:11,color:th.textFaint,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                    {step.desc}
+                  </div>
+                </div>
+                {!step.done&&(
+                  <span style={{
+                    fontSize:10,fontWeight:600,padding:"3px 9px",borderRadius:20,flexShrink:0,
+                    background:`${step.color}18`,color:step.color,
+                    border:`1px solid ${step.color}30`,whiteSpace:"nowrap",
+                  }}>
+                    {step.cta}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Progress */}
+          <div style={{marginTop:16,display:"flex",alignItems:"center",gap:10}}>
+            <div style={{flex:1,height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.08)":th.border,overflow:"hidden"}}>
+              <div style={{
+                width:`${projectMembers.length>0?25:0}%`,
+                height:"100%",background:th.accent,borderRadius:2,transition:"width .4s"
+              }}/>
+            </div>
+            <span style={{fontSize:11,color:th.textMuted,flexShrink:0}}>
+              {projectMembers.length>0?1:0}/4 complete
+            </span>
+          </div>
+        </div>
+      )}
       <div style={{display:"grid",gridTemplateColumns:`repeat(${isSmall?2:4},1fr)`,gap:12,marginBottom:20}}>
         {STATS.map(s=>(
           <div key={s.key} onClick={()=>onNavigateTasks&&onNavigateTasks(s.nav)}
@@ -5312,7 +5455,11 @@ export default function App(){
                 <div style={{flex:1,overflow:"hidden",padding:isSmall?0:"16px 16px 16px"}} className="fade-in">
                   <div style={{height:"100%",background:th.cardBg,borderRadius:isSmall?0:12,border:isSmall?"none":`1px solid ${th.border}`,overflow:"hidden",display:"flex",flexDirection:"column"}}>
                     {activePage==="project-dashboard"&&<ProjectDashboardView project={activeProject} members={members}
-                      onNavigateTasks={(filter)=>{setTaskFilter(filter);setActivePage("tasks");}}/>}
+                      onNavigateTasks={(filter)=>{setTaskFilter(filter);setActivePage("tasks");}}
+                      onAddTask={()=>setShowAddTask(true)}
+                      onGoToMembers={()=>setActivePage("members")}
+                      onGoToGantt={()=>setActivePage("gantt")}
+                      />}
                     {activePage==="tasks"&&(
                       <TaskFilterCtx.Provider value={taskFilter}>
                         <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
