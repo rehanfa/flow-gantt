@@ -1692,7 +1692,7 @@ function ManageGroupsModal({project,onUpdateProject,onClose}){
 
 // ─── MANAGE TYPES MODAL ───────────────────────────────────────────────────────
 const TYPE_ICONS=["✅","⚡","📖","◎","🐛","⚑","◆","🔧","📌","🎯","🚀","💡","🔥","⭐","🏷️","📋"];
-const TYPE_COLORS=["#1d4ed8","#6d28d9","#047857","#334155","#b91c1c","#b45309","#9d174d","#0369a1","#065f46","#7c2d12","#4f46e5","#0f766e"];
+const TYPE_COLORS=["#3b82f6","#8b5cf6","#10b981","#64748b","#ef4444","#f59e0b","#ec4899","#1d4ed8","#6d28d9","#047857","#334155","#b91c1c","#b45309","#9d174d","#0369a1","#065f46","#4f46e5","#0f766e"];
 
 function ManageTypesModal({project,onUpdateProject,onClose}){
   const th=useTheme();
@@ -2586,10 +2586,11 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
       const saved=sessionStorage.getItem(scrollKey);
       if(saved!==null){
         try{const {left,top}=JSON.parse(saved);el.scrollLeft=left||0;el.scrollTop=top||0;}
-        catch{el.scrollLeft=parseInt(saved,10);}  // fallback for old format
-      } else if(todayLineLeft>0){
-        const center=todayLineLeft-(el.clientWidth/2);
-        el.scrollLeft=Math.max(0,center);
+        catch{el.scrollLeft=parseInt(saved,10);}
+      } else {
+        // No saved state — start at 0,0
+        el.scrollLeft=0;
+        el.scrollTop=0;
       }
     },120);
     return()=>clearTimeout(timer);
@@ -3358,6 +3359,9 @@ function GanttView({project,members,onUpdateProject}){
       if(saved){
         try{const {left,top}=JSON.parse(saved);ganttScrollRef.current.scrollLeft=left||0;ganttScrollRef.current.scrollTop=top||0;}
         catch{ganttScrollRef.current.scrollLeft=parseInt(saved,10);}
+      } else {
+        ganttScrollRef.current.scrollLeft=0;
+        ganttScrollRef.current.scrollTop=0;
       }
     },100);
     return()=>clearTimeout(timer);
@@ -4970,7 +4974,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
     <div style={{flexShrink:0,background:th.rootBg,borderBottom:`1px solid ${th.border}`}}>
 
       {/* ── Row 1: breadcrumb + project info + actions ── */}
-      <div ref={headerRowRef} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",minWidth:0,overflow:"hidden"}}>
+      <div ref={headerRowRef} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",minWidth:0,overflow:"visible"}}>
 
         {/* Back breadcrumb */}
         <button onClick={onBack}
@@ -5520,7 +5524,24 @@ export default function App(){
           });
           const byName={};flat.forEach(t=>byName[t.name]=t);
           const roots=[];flat.forEach(t=>{if(t.parentName&&byName[t.parentName])byName[t.parentName].children.push(t);else roots.push(t);delete t.parentName;});
-          updateProject({...project,tasks:[...(project.tasks||[]),...roots]});
+
+          // Merge any new task types found in the import into the project's type registry
+          const existingTypes=new Set(project.taskTypes||TASK_TYPES);
+          const existingMeta={...TYPE_META,...(project.typeMeta||{})};
+          const newTypes=[];
+          flat.forEach(t=>{
+            if(t.type&&!existingTypes.has(t.type)){
+              existingTypes.add(t.type);
+              newTypes.push(t.type);
+              // Use default meta if available, otherwise create a default
+              if(!existingMeta[t.type]){
+                existingMeta[t.type]={icon:"✅",color:"#64748b"};
+              }
+            }
+          });
+          const mergedTaskTypes=[...(project.taskTypes||TASK_TYPES),...newTypes];
+          updateProject({...project,tasks:[...(project.tasks||[]),...roots],
+            taskTypes:mergedTaskTypes,typeMeta:existingMeta});
           showToast(`${flat.length} task${flat.length!==1?"s":""} imported`,"success");
         }
       }catch(err){showToast("Failed to parse CSV: "+err.message,"error");}
@@ -5789,8 +5810,16 @@ function ManageGroupsInline({project,onUpdateProject}){
   const [groups,setGroups]=useState(project.groups||["General"]);
   const [newName,setNewName]=useState("");
   const [editing,setEditing]=useState(null);
+  const [dirty,setDirty]=useState(false);
   const renamesRef=useRef({});
   useEffect(()=>{renamesRef.current={};},[]);
+
+  // Task count per group
+  const taskCounts=useMemo(()=>{
+    const counts={};
+    collectAll(project.tasks||[]).forEach(t=>{const g=t.group||"General";counts[g]=(counts[g]||0)+1;});
+    return counts;
+  },[project.tasks]);
 
   const save=(grpsOverride)=>{
     const grps=grpsOverride||groups;
@@ -5802,60 +5831,282 @@ function ManageGroupsInline({project,onUpdateProject}){
     const tasks=Object.keys(renames).length>0?applyRenames(project.tasks):project.tasks;
     onUpdateProject({...project,groups:finalGroups,tasks});
     showToast("Groups saved","success");
+    setDirty(false);
   };
+
   const commitEdit=(idx)=>{
     if(!editing||editing.idx!==idx)return;
     const val=editing.value.trim();const oldName=groups[idx];
     if(oldName&&val&&oldName!==val)renamesRef.current[oldName]=val;
-    if(val)setGroups(g=>g.map((x,i)=>i===idx?val:x));
+    if(val){setGroups(g=>g.map((x,i)=>i===idx?val:x));setDirty(true);}
     setEditing(null);
   };
-  const addGroup=()=>{const n=newName.trim();if(!n||groups.includes(n))return;setGroups(g=>[...g,n]);setNewName("");};
-  const removeGroup=(idx)=>{if(groups.length<=1)return;setGroups(g=>g.filter((_,i)=>i!==idx));};
-  const move=(idx,dir)=>{const next=[...groups];const swap=idx+dir;if(swap<0||swap>=next.length)return;[next[idx],next[swap]]=[next[swap],next[idx]];setGroups(next);};
+
+  const [confirmRemove,setConfirmRemove]=useState(null); // {idx, moveTo}
+
+  const addGroup=()=>{
+    const n=newName.trim();
+    if(!n||groups.includes(n))return;
+    setGroups(g=>[...g,n]);
+    setNewName("");
+    setDirty(true);
+  };
+
+  const removeGroup=(idx)=>{
+    if(groups.length<=1)return;
+    const name=groups[idx];
+    const hasTasks=collectAll(project.tasks||[]).some(t=>(t.group||"General")===name);
+    if(hasTasks){
+      // Ask where to move tasks first
+      const defaultTarget=groups.find((_,i)=>i!==idx)||groups[0];
+      setConfirmRemove({idx,moveTo:defaultTarget});
+    } else {
+      setGroups(g=>g.filter((_,i)=>i!==idx));
+      setDirty(true);
+    }
+  };
+
+  const confirmRemoveGroup=()=>{
+    if(!confirmRemove)return;
+    const {idx,moveTo}=confirmRemove;
+    const name=groups[idx];
+    // Move tasks from removed group to target group
+    const moveTasks=(ts)=>ts.map(t=>({
+      ...t,
+      group:(t.group||"General")===name?moveTo:t.group,
+      children:moveTasks(t.children||[]),
+    }));
+    const newTasks=moveTasks(project.tasks||[]);
+    const newGroups=groups.filter((_,i)=>i!==idx);
+    // Update renames to reflect the removal
+    renamesRef.current[name]=moveTo;
+    setGroups(newGroups);
+    setDirty(true);
+    setConfirmRemove(null);
+    // Auto-save immediately since tasks are being moved
+    const applyRenames=(ts)=>ts.map(t=>{const ng=renamesRef.current[t.group]!=null?renamesRef.current[t.group]:t.group;return{...t,group:ng,children:applyRenames(t.children||[])};});
+    onUpdateProject({...project,groups:newGroups,tasks:applyRenames(newTasks)});
+    showToast(`Group removed, tasks moved to "${moveTo}"`,"success");
+    setDirty(false);
+  };
+
+  const resetGroups=()=>{
+    setGroups(project.groups||["General"]);
+    renamesRef.current={};
+    setEditing(null);
+    setDirty(false);
+  };
+
+  const move=(idx,dir)=>{
+    const next=[...groups];const swap=idx+dir;
+    if(swap<0||swap>=next.length)return;
+    [next[idx],next[swap]]=[next[swap],next[idx]];
+    setGroups(next);setDirty(true);
+  };
 
   return(
-    <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
-      <div style={{maxWidth:480}}>
-        {/* Header row */}
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
-          <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Manage Groups</h2>
+    <div style={{flex:1,overflowY:"auto",padding:"24px 28px",background:th.cardBg}}>
+      <div style={{maxWidth:520}}>
+
+        {/* Header */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+          <div>
+            <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Task Groups</h2>
+            <p style={{fontSize:12,color:th.textMuted,marginTop:3,marginBottom:0}}>
+              Reorder, rename or remove groups. Tasks move with their group.
+            </p>
+          </div>
           <button onClick={()=>save()}
-            style={{padding:"6px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5}}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Save
+            style={{
+              padding:"8px 18px",borderRadius:9,border:"none",
+              background:dirty?th.accent:th.border,
+              color:dirty?"#fff":th.textMuted,
+              cursor:dirty?"pointer":"default",
+              fontSize:12,fontWeight:600,
+              display:"flex",alignItems:"center",gap:6,flexShrink:0,
+              transition:"all .15s",
+              boxShadow:dirty?`0 2px 8px ${th.accent}44`:"none",
+            }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            {dirty?"Save Changes":"Saved"}
           </button>
         </div>
-        <p style={{fontSize:13,color:th.textMuted,marginBottom:20}}>Reorder, rename or remove task groups for this project.</p>
-        <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
-          {groups.map((g,i)=>(
-            <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
-              <div style={{display:"flex",flexDirection:"column",gap:1}}>
-                <button onClick={()=>move(i,-1)} className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 4px",lineHeight:1}}>▲</button>
-                <button onClick={()=>move(i,1)}  className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:9,padding:"0 4px",lineHeight:1}}>▼</button>
+
+        {dirty&&(
+          <div style={{fontSize:11,color:th.accent,background:th.accent+"12",border:`1px solid ${th.accent}30`,
+            borderRadius:7,padding:"5px 12px",marginBottom:16,display:"inline-flex",alignItems:"center",gap:8}}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Unsaved changes
+            <button onClick={resetGroups}
+              style={{background:"none",border:`1px solid ${th.accent}40`,borderRadius:5,
+                color:th.accent,cursor:"pointer",fontSize:10,fontWeight:600,padding:"1px 8px",lineHeight:"16px"}}>
+              Reset
+            </button>
+          </div>
+        )}
+
+        {/* Group list */}
+        <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:20,marginTop:dirty?0:16}}>
+          {groups.map((g,i)=>{
+            const count=taskCounts[g]||0;
+            const isEditing=editing?.idx===i;
+            return(
+              <React.Fragment key={i}>
+              <div style={{
+                display:"flex",alignItems:"center",gap:10,
+                padding:"10px 14px",borderRadius:12,
+                border:`1px solid ${isEditing?th.accent:th.border}`,
+                background:isEditing?th.accent+"08":th.night?"rgba(255,255,255,0.025)":th.panelBg||"#f9fafb",
+                transition:"all .12s",
+              }}>
+                {/* Drag/reorder arrows */}
+                <div style={{display:"flex",flexDirection:"column",gap:2,flexShrink:0}}>
+                  <button onClick={()=>move(i,-1)} className="btn-ghost"
+                    style={{background:"none",border:"none",color:i===0?th.textFaint:th.textMuted,
+                      cursor:i===0?"not-allowed":"pointer",fontSize:9,padding:"1px 4px",lineHeight:1,borderRadius:3}}
+                    disabled={i===0}>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                  </button>
+                  <button onClick={()=>move(i,1)} className="btn-ghost"
+                    style={{background:"none",border:"none",color:i===groups.length-1?th.textFaint:th.textMuted,
+                      cursor:i===groups.length-1?"not-allowed":"pointer",fontSize:9,padding:"1px 4px",lineHeight:1,borderRadius:3}}
+                    disabled={i===groups.length-1}>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+
+                {/* Group icon */}
+                <div style={{width:32,height:32,borderRadius:9,flexShrink:0,
+                  background:th.accent+"15",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={th.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+                  </svg>
+                </div>
+
+                {/* Name — inline editable */}
+                <div style={{flex:1,minWidth:0}}>
+                  {isEditing
+                    ?<input autoFocus value={editing.value}
+                        onChange={e=>setEditing(v=>({...v,value:e.target.value}))}
+                        onBlur={()=>commitEdit(i)}
+                        onKeyDown={e=>{if(e.key==="Enter")commitEdit(i);if(e.key==="Escape")setEditing(null);}}
+                        style={{...tIS,width:"100%",height:30,fontSize:13,padding:"4px 8px"}}/>
+                    :<div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <span style={{fontSize:13,color:th.textPrimary,fontWeight:600,
+                          overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                          {g}
+                        </span>
+                        {count>0&&(
+                          <span style={{fontSize:10,fontWeight:600,color:th.textFaint,
+                            background:th.night?"rgba(255,255,255,0.07)":th.border,
+                            padding:"1px 7px",borderRadius:10,flexShrink:0,whiteSpace:"nowrap"}}>
+                            {count} task{count!==1?"s":""}
+                          </span>
+                        )}
+                      </div>
+                  }
+                </div>
+
+                {/* Edit button */}
+                {!isEditing&&(
+                  <button onClick={()=>setEditing({idx:i,value:g})} className="btn-ghost"
+                    title="Rename group"
+                    style={{background:"none",border:`1px solid ${th.border}`,color:th.textMuted,
+                      cursor:"pointer",fontSize:11,padding:"4px 9px",borderRadius:7,flexShrink:0,
+                      display:"flex",alignItems:"center",gap:4}}>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Rename
+                  </button>
+                )}
+                {isEditing&&(
+                  <button onClick={()=>commitEdit(i)}
+                    style={{background:th.accent,border:"none",color:"#fff",
+                      cursor:"pointer",fontSize:11,padding:"4px 10px",borderRadius:7,flexShrink:0,fontWeight:600}}>
+                    Done
+                  </button>
+                )}
+
+                {/* Remove button */}
+                <button onClick={()=>removeGroup(i)} className="btn-ghost"
+                  disabled={groups.length<=1}
+                  title={groups.length<=1?"Need at least one group":"Remove group"}
+                  style={{background:"none",border:`1px solid ${groups.length<=1?"transparent":"#fecaca"}`,
+                    color:groups.length<=1?th.textFaint:"#ef4444",
+                    cursor:groups.length<=1?"not-allowed":"pointer",
+                    fontSize:11,padding:"4px 9px",borderRadius:7,flexShrink:0,
+                    display:"flex",alignItems:"center",gap:4,
+                    opacity:groups.length<=1?0.4:1}}>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  Remove
+                </button>
               </div>
-              <span style={{width:8,height:8,borderRadius:"50%",background:th.accent,display:"inline-block",flexShrink:0,opacity:.5}}/>
-              {editing?.idx===i
-                ?<input autoFocus value={editing.value} onChange={e=>setEditing(v=>({...v,value:e.target.value}))}
-                    onBlur={()=>commitEdit(i)} onKeyDown={e=>{if(e.key==="Enter")commitEdit(i);if(e.key==="Escape")setEditing(null);}}
-                    style={{...tIS,flex:1,height:28,fontSize:13,padding:"4px 8px"}}/>
-                :<span style={{flex:1,fontSize:13,color:th.textPrimary,fontWeight:500,cursor:"text"}} onClick={()=>setEditing({idx:i,value:g})}>{g}</span>
-              }
-              <button onClick={()=>setEditing({idx:i,value:g})} className="btn-ghost" style={{background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,padding:"3px 6px",borderRadius:5}}>✏️</button>
-              <button onClick={()=>removeGroup(i)} className="btn-ghost" disabled={groups.length<=1}
-                style={{background:"none",border:"none",color:groups.length<=1?th.textFaint:"#ef4444",cursor:groups.length<=1?"not-allowed":"pointer",fontSize:13,padding:"3px 6px",borderRadius:5}}>✕</button>
+
+              {confirmRemove?.idx===i&&(
+                <div style={{padding:"12px 16px",borderTop:`1px solid #fecaca`,
+                  background:"#fef2f2",borderRadius:"0 0 12px 12px"}}>
+                  <div style={{fontSize:12,fontWeight:600,color:"#dc2626",marginBottom:8}}>
+                    Move {taskCounts[g]||0} task{(taskCounts[g]||0)!==1?"s":""} from "{g}" to:
+                  </div>
+                  <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                    <select value={confirmRemove.moveTo}
+                      onChange={e=>setConfirmRemove(v=>({...v,moveTo:e.target.value}))}
+                      style={{...tIS,flex:1,minWidth:120,height:32,fontSize:12,background:"#fff"}}>
+                      {groups.filter((_,gi)=>gi!==i).map(grp=>(
+                        <option key={grp} value={grp}>{grp}</option>
+                      ))}
+                    </select>
+                    <button onClick={confirmRemoveGroup}
+                      style={{padding:"4px 14px",height:32,borderRadius:7,border:"none",
+                        background:"#ef4444",color:"#fff",cursor:"pointer",
+                        fontSize:12,fontWeight:600,flexShrink:0}}>
+                      Confirm Remove
+                    </button>
+                    <button onClick={()=>setConfirmRemove(null)}
+                      style={{padding:"4px 10px",height:32,borderRadius:7,
+                        border:"1px solid #fecaca",background:"none",color:"#dc2626",
+                        cursor:"pointer",fontSize:12,flexShrink:0}}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+
+        {/* Add new group */}
+        <div style={{borderRadius:12,border:`1px dashed ${th.border}`,
+          background:th.night?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.01)",
+          padding:"16px"}}>
+          <div style={{fontSize:11,fontWeight:700,color:th.textMuted,
+            textTransform:"uppercase",letterSpacing:.7,marginBottom:12}}>
+            Add New Group
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <input value={newName} onChange={e=>setNewName(e.target.value)}
+              placeholder="e.g. Design, Backend, Release…"
+              onKeyDown={e=>e.key==="Enter"&&addGroup()}
+              style={{...tIS,flex:1,height:36,fontSize:13}}/>
+            <button onClick={addGroup}
+              disabled={!newName.trim()||groups.includes(newName.trim())}
+              style={{
+                padding:"0 18px",height:36,borderRadius:8,border:"none",
+                background:newName.trim()&&!groups.includes(newName.trim())?th.accent:th.border,
+                color:"#fff",cursor:newName.trim()&&!groups.includes(newName.trim())?"pointer":"not-allowed",
+                fontSize:12,fontWeight:600,flexShrink:0,
+                transition:"background .15s",
+              }}>
+              + Add
+            </button>
+          </div>
+          {newName.trim()&&groups.includes(newName.trim())&&(
+            <div style={{fontSize:11,color:"#ef4444",marginTop:6}}>
+              A group named "{newName.trim()}" already exists.
             </div>
-          ))}
+          )}
         </div>
-        <div style={{display:"flex",gap:8}}>
-          <input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="New group name…"
-            onKeyDown={e=>e.key==="Enter"&&addGroup()}
-            style={{...tIS,flex:1,height:36,fontSize:13}}/>
-          <button onClick={addGroup} disabled={!newName.trim()||groups.includes(newName.trim())}
-            style={{padding:"0 16px",height:36,borderRadius:8,border:"none",background:newName.trim()&&!groups.includes(newName.trim())?th.accent:th.border,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0}}>
-            + Add
-          </button>
-        </div>
+
       </div>
     </div>
   );
@@ -5867,87 +6118,305 @@ function ManageTypesInline({project,onUpdateProject}){
   const showToast=useToast();
   const [types,setTypes]=useState(project.taskTypes||["Epic","Story","Task","Subtask","Bug","Spike","Milestone"]);
   const [meta,setMeta]=useState(project.typeMeta||TYPE_META);
-  const [newType,setNewType]=useState({name:"",icon:"🔧",color:"#4f46e5"});
-  const updateMeta=(name,key,val)=>setMeta(m=>({...m,[name]:{...m[name],[key]:val}}));
-  const addType=()=>{const n=newType.name.trim();if(!n||types.includes(n))return;setTypes(t=>[...t,n]);setMeta(m=>({...m,[n]:{icon:newType.icon,color:newType.color}}));setNewType({name:"",icon:"🔧",color:"#4f46e5"});};
-  const removeType=(idx)=>{const name=types[idx];if(["Task","Epic","Story","Bug","Milestone"].includes(name))return;setTypes(t=>t.filter((_,i)=>i!==idx));setMeta(m=>{const next={...m};delete next[name];return next;});};
-  const save=()=>{onUpdateProject({...project,taskTypes:types,typeMeta:meta});showToast("Task types saved","success");};
+  const [newType,setNewType]=useState({name:"",icon:"🔧",color:"#3b82f6"});
+  const [dirty,setDirty]=useState(false);
+
+  const updateMeta=(name,key,val)=>{setMeta(m=>({...m,[name]:{...m[name],[key]:val}}));setDirty(true);};
+  const resetTypes=()=>{setTypes(project.taskTypes||TASK_TYPES);setMeta(project.typeMeta||TYPE_META);setDirty(false);};
+  const addType=()=>{
+    const n=newType.name.trim();
+    if(!n||types.includes(n))return;
+    setTypes(t=>[...t,n]);
+    setMeta(m=>({...m,[n]:{icon:newType.icon,color:newType.color}}));
+    setNewType({name:"",icon:"🔧",color:"#3b82f6"});
+    setDirty(true);
+  };
+  const [confirmRemoveType,setConfirmRemoveType]=useState(null); // {idx, moveTo}
+
+  const removeType=(idx)=>{
+    const name=types[idx];
+    if(["Task","Epic","Story","Bug","Milestone"].includes(name))return;
+    const hasTasks=collectAll(project.tasks||[]).some(t=>t.type===name);
+    if(hasTasks){
+      const defaultTarget=types.find((_,i)=>i!==idx&&!["Task","Epic","Story","Bug","Milestone"].includes(types[i]))||types.find((_,i)=>i!==idx)||"Task";
+      setConfirmRemoveType({idx,moveTo:defaultTarget});
+    } else {
+      setTypes(t=>t.filter((_,i)=>i!==idx));
+      setMeta(m=>{const next={...m};delete next[name];return next;});
+      setDirty(true);
+    }
+  };
+
+  const confirmRemoveTypeAction=()=>{
+    if(!confirmRemoveType)return;
+    const {idx,moveTo}=confirmRemoveType;
+    const name=types[idx];
+    // Move tasks from removed type to target type
+    const moveTasks=(ts)=>ts.map(t=>({
+      ...t,
+      type:t.type===name?moveTo:t.type,
+      children:moveTasks(t.children||[]),
+    }));
+    const newTasks=moveTasks(project.tasks||[]);
+    const newTypes=types.filter((_,i)=>i!==idx);
+    const newMeta={...meta};delete newMeta[name];
+    setTypes(newTypes);
+    setMeta(newMeta);
+    setConfirmRemoveType(null);
+    onUpdateProject({...project,taskTypes:newTypes,typeMeta:newMeta,tasks:newTasks});
+    showToast(`Type removed, tasks moved to "${moveTo}"`,"success");
+    setDirty(false);
+  };
+  const save=()=>{
+    onUpdateProject({...project,taskTypes:types,typeMeta:meta});
+    showToast("Task types saved","success");
+    setDirty(false);
+  };
+
+  const ColorPicker=({value,onChange})=>(
+    <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+      {TYPE_COLORS.map(c=>(
+        <button key={c} onClick={()=>onChange(c)}
+          style={{
+            width:22,height:22,borderRadius:6,background:c,flexShrink:0,
+            border:`2px solid ${value===c?th.night?"#fff":c:"transparent"}`,
+            outline:value===c?`2px solid ${c}`:"none",
+            outlineOffset:2,cursor:"pointer",
+            transform:value===c?"scale(1.15)":"scale(1)",
+            transition:"all .1s",
+          }}
+          title={c}/>
+      ))}
+    </div>
+  );
 
   return(
-    <div style={{flex:1,overflowY:"auto",padding:"28px 32px",background:th.cardBg,position:"relative"}}>
-      <div style={{maxWidth:560}}>
-        {/* Header row */}
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
-          <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Task Types</h2>
+    <div style={{flex:1,overflowY:"auto",padding:"24px 28px",background:th.cardBg}}>
+      <div style={{maxWidth:620}}>
+
+        {/* Header */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+          <div>
+            <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Task Types</h2>
+            <p style={{fontSize:12,color:th.textMuted,marginTop:3,marginBottom:0}}>
+              Customise the icon and colour for each task type in this project.
+            </p>
+          </div>
           <button onClick={save}
-            style={{padding:"6px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5}}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Save
+            style={{
+              padding:"8px 18px",borderRadius:9,border:"none",
+              background:dirty?th.accent:th.border,
+              color:dirty?"#fff":th.textMuted,
+              cursor:dirty?"pointer":"default",
+              fontSize:12,fontWeight:600,
+              display:"flex",alignItems:"center",gap:6,flexShrink:0,
+              transition:"all .15s",
+              boxShadow:dirty?`0 2px 8px ${th.accent}44`:"none",
+            }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            {dirty?"Save Changes":"Saved"}
           </button>
         </div>
-        <p style={{fontSize:13,color:th.textMuted,marginBottom:20}}>Customise the icon and colour for each task type.</p>
 
-        {/* Existing types */}
-        <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:20}}>
+        {dirty&&(
+          <div style={{fontSize:11,color:th.accent,background:th.accent+"12",border:`1px solid ${th.accent}30`,
+            borderRadius:7,padding:"5px 12px",marginBottom:16,display:"inline-flex",alignItems:"center",gap:8}}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Unsaved changes
+            <button onClick={resetTypes}
+              style={{background:"none",border:`1px solid ${th.accent}40`,borderRadius:5,
+                color:th.accent,cursor:"pointer",fontSize:10,fontWeight:600,padding:"1px 8px",lineHeight:"16px"}}>
+              Reset
+            </button>
+          </div>
+        )}
+
+        {/* Type cards */}
+        <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:20,marginTop:dirty?0:16}}>
           {types.map((name,i)=>{
-            const m=meta[name]||{icon:"✅",color:"#047857"};
+            const m=meta[name]||{icon:"✅",color:"#3b82f6"};
             const isCore=["Task","Epic","Story","Bug","Milestone"].includes(name);
             return(
-              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
-                <select value={m.icon} onChange={e=>updateMeta(name,"icon",e.target.value)}
-                  style={{...tIS,width:52,height:32,fontSize:15,padding:"2px",textAlign:"center",flexShrink:0}}>
-                  {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
-                </select>
-                <div style={{flex:1,display:"flex",alignItems:"center",gap:8,minWidth:0}}>
-                  <span style={{width:10,height:10,borderRadius:"50%",background:m.color,flexShrink:0,display:"inline-block"}}/>
-                  <span style={{fontSize:13,color:th.textPrimary,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{name}</span>
-                  {isCore&&<span style={{fontSize:10,color:th.textFaint,background:th.border,padding:"1px 6px",borderRadius:10,flexShrink:0}}>core</span>}
+              <div key={name+i} style={{
+                borderRadius:12,border:`1px solid ${th.border}`,
+                background:th.night?"rgba(255,255,255,0.025)":th.panelBg||"#f9fafb",
+                overflow:"hidden",
+              }}>
+                {/* Card header: preview + name + core badge + remove */}
+                <div style={{display:"flex",alignItems:"center",gap:10,padding:"12px 16px",
+                  borderBottom:`1px solid ${th.border}44`}}>
+                  {/* Live preview pill */}
+                  <span style={{
+                    display:"inline-flex",alignItems:"center",gap:4,
+                    padding:"3px 10px",borderRadius:20,
+                    fontSize:11,fontWeight:700,letterSpacing:.3,
+                    background:m.color+"18",color:m.color,
+                    border:`1px solid ${m.color}30`,
+                    flexShrink:0,
+                  }}>
+                    {m.icon} {name}
+                  </span>
+                  {isCore&&(
+                    <span style={{fontSize:9,fontWeight:700,color:th.textFaint,
+                      background:th.border,padding:"2px 7px",borderRadius:10,
+                      textTransform:"uppercase",letterSpacing:.5,flexShrink:0}}>core</span>
+                  )}
+                  <div style={{flex:1}}/>
+                  <button onClick={()=>removeType(i)} disabled={isCore}
+                    title={isCore?"Core types cannot be removed":"Remove type"}
+                    style={{
+                      background:"none",
+                      border:isCore?"none":`1px solid #fecaca`,
+                      borderRadius:7,
+                      cursor:isCore?"not-allowed":"pointer",
+                      color:isCore?th.textFaint:"#ef4444",
+                      fontSize:11,fontWeight:600,
+                      padding:"4px 9px",flexShrink:0,
+                      display:"flex",alignItems:"center",gap:4,
+                      opacity:isCore?0.35:1,
+                      transition:"all .12s",
+                    }}
+                    className={isCore?"":"btn-ghost"}>
+                    {!isCore&&(
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    )}
+                    {isCore?"Core":"Remove"}
+                  </button>
                 </div>
-                <div style={{display:"flex",gap:4,flexWrap:"wrap",maxWidth:140,flexShrink:0}}>
-                  {TYPE_COLORS.map(c=>(
-                    <button key={c} onClick={()=>updateMeta(name,"color",c)}
-                      style={{width:16,height:16,borderRadius:4,background:c,
-                        border:`2px solid ${m.color===c?"#fff":"transparent"}`,
-                        outline:m.color===c?`2px solid ${c}`:"none",
-                        outlineOffset:1,cursor:"pointer",flexShrink:0}}/>
-                  ))}
+
+                {/* Card body: icon picker + color picker */}
+                <div style={{padding:"12px 16px",display:"flex",flexDirection:"column",gap:12}}>
+                  {/* Icon row */}
+                  <div style={{display:"flex",alignItems:"center",gap:10}}>
+                    <span style={{fontSize:11,fontWeight:600,color:th.textMuted,width:40,flexShrink:0}}>Icon</span>
+                    <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                      {TYPE_ICONS.map(ic=>(
+                        <button key={ic} onClick={()=>updateMeta(name,"icon",ic)}
+                          style={{
+                            width:30,height:30,borderRadius:7,fontSize:14,
+                            background:m.icon===ic?m.color+"18":"none",
+                            border:`1px solid ${m.icon===ic?m.color:th.border}`,
+                            cursor:"pointer",display:"flex",alignItems:"center",
+                            justifyContent:"center",transition:"all .1s",
+                          }}>
+                          {ic}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {/* Color row */}
+                  <div style={{display:"flex",alignItems:"flex-start",gap:10}}>
+                    <span style={{fontSize:11,fontWeight:600,color:th.textMuted,width:40,flexShrink:0,paddingTop:4}}>Color</span>
+                    <ColorPicker value={m.color} onChange={c=>updateMeta(name,"color",c)}/>
+                  </div>
                 </div>
-                <button onClick={()=>removeType(i)} disabled={isCore} title={isCore?"Core type":"Remove"}
-                  className="btn-ghost"
-                  style={{background:"none",border:"none",color:isCore?th.textFaint:"#ef4444",cursor:isCore?"not-allowed":"pointer",fontSize:14,padding:"2px 6px",borderRadius:4,flexShrink:0}}>✕</button>
+
+                {/* Move-tasks confirmation panel */}
+                {confirmRemoveType?.idx===i&&(
+                  <div style={{padding:"12px 16px",borderTop:`1px solid #fecaca`,
+                    background:"#fef2f2",borderRadius:"0 0 12px 12px"}}>
+                    <div style={{fontSize:12,fontWeight:600,color:"#dc2626",marginBottom:8}}>
+                      Move tasks of type "{name}" to:
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                      <select value={confirmRemoveType.moveTo}
+                        onChange={e=>setConfirmRemoveType(v=>({...v,moveTo:e.target.value}))}
+                        style={{...tIS,flex:1,minWidth:120,height:32,fontSize:12,background:"#fff"}}>
+                        {types.filter((_,ti)=>ti!==i).map(t=>(
+                          <option key={t} value={t}>{(meta[t]||{icon:"✅"}).icon} {t}</option>
+                        ))}
+                      </select>
+                      <button onClick={confirmRemoveTypeAction}
+                        style={{padding:"4px 14px",height:32,borderRadius:7,border:"none",
+                          background:"#ef4444",color:"#fff",cursor:"pointer",
+                          fontSize:12,fontWeight:600,flexShrink:0}}>
+                        Confirm Remove
+                      </button>
+                      <button onClick={()=>setConfirmRemoveType(null)}
+                        style={{padding:"4px 10px",height:32,borderRadius:7,
+                          border:"1px solid #fecaca",background:"none",color:"#dc2626",
+                          cursor:"pointer",fontSize:12,flexShrink:0}}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
 
         {/* Add new type */}
-        <div style={{padding:"14px 16px",borderRadius:10,border:`1px solid ${th.border}`,background:th.panelBg}}>
-          <div style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",letterSpacing:.7,marginBottom:12}}>Add New Type</div>
-          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
-            <select value={newType.icon} onChange={e=>setNewType(v=>({...v,icon:e.target.value}))}
-              style={{...tIS,width:52,height:36,fontSize:15,padding:"2px",textAlign:"center",flexShrink:0}}>
-              {TYPE_ICONS.map(ic=><option key={ic} value={ic}>{ic}</option>)}
-            </select>
-            <input value={newType.name} onChange={e=>setNewType(v=>({...v,name:e.target.value}))}
-              placeholder="Type name…" onKeyDown={e=>e.key==="Enter"&&addType()}
-              style={{...tIS,flex:1,minWidth:100,height:36,fontSize:13}}/>
-            <div style={{display:"flex",gap:4,flexWrap:"wrap",maxWidth:120}}>
-              {TYPE_COLORS.map(c=>(
-                <button key={c} onClick={()=>setNewType(v=>({...v,color:c}))}
-                  style={{width:16,height:16,borderRadius:4,background:c,
-                    border:`2px solid ${newType.color===c?"#fff":"transparent"}`,
-                    outline:newType.color===c?`2px solid ${c}`:"none",
-                    outlineOffset:1,cursor:"pointer"}}/>
-              ))}
+        <div style={{borderRadius:12,border:`1px solid ${th.border}`,
+          background:th.night?"rgba(255,255,255,0.025)":th.panelBg||"#f9fafb",
+          padding:"16px"}}>
+          <div style={{fontSize:11,fontWeight:700,color:th.textMuted,
+            textTransform:"uppercase",letterSpacing:.7,marginBottom:14}}>
+            Add New Type
+          </div>
+
+          {/* Preview */}
+          {newType.name.trim()&&(
+            <div style={{marginBottom:12}}>
+              <span style={{display:"inline-flex",alignItems:"center",gap:4,
+                padding:"3px 10px",borderRadius:20,fontSize:11,fontWeight:700,
+                background:newType.color+"18",color:newType.color,
+                border:`1px solid ${newType.color}30`}}>
+                {newType.icon} {newType.name.trim()}
+              </span>
             </div>
-            <button onClick={addType} disabled={!newType.name.trim()||types.includes(newType.name.trim())}
-              style={{padding:"0 16px",height:36,borderRadius:8,border:"none",
-                background:newType.name.trim()&&!types.includes(newType.name.trim())?th.accent:th.border,
-                color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0,whiteSpace:"nowrap"}}>
-              + Add
-            </button>
+          )}
+
+          <div style={{display:"flex",flexDirection:"column",gap:12}}>
+            {/* Name */}
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <span style={{fontSize:11,fontWeight:600,color:th.textMuted,width:40,flexShrink:0}}>Name</span>
+              <input value={newType.name} onChange={e=>setNewType(v=>({...v,name:e.target.value}))}
+                placeholder="e.g. Feature, Chore, Design…"
+                onKeyDown={e=>e.key==="Enter"&&addType()}
+                style={{...tIS,flex:1,height:34,fontSize:13}}/>
+            </div>
+            {/* Icon */}
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <span style={{fontSize:11,fontWeight:600,color:th.textMuted,width:40,flexShrink:0}}>Icon</span>
+              <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                {TYPE_ICONS.map(ic=>(
+                  <button key={ic} onClick={()=>setNewType(v=>({...v,icon:ic}))}
+                    style={{
+                      width:30,height:30,borderRadius:7,fontSize:14,
+                      background:newType.icon===ic?newType.color+"18":"none",
+                      border:`1px solid ${newType.icon===ic?newType.color:th.border}`,
+                      cursor:"pointer",display:"flex",alignItems:"center",
+                      justifyContent:"center",transition:"all .1s",
+                    }}>
+                    {ic}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Color */}
+            <div style={{display:"flex",alignItems:"flex-start",gap:10}}>
+              <span style={{fontSize:11,fontWeight:600,color:th.textMuted,width:40,flexShrink:0,paddingTop:4}}>Color</span>
+              <ColorPicker value={newType.color} onChange={c=>setNewType(v=>({...v,color:c}))}/>
+            </div>
+            {/* Add button */}
+            <div style={{display:"flex",justifyContent:"flex-end"}}>
+              <button onClick={addType}
+                disabled={!newType.name.trim()||types.includes(newType.name.trim())}
+                style={{
+                  padding:"8px 20px",borderRadius:8,border:"none",
+                  background:newType.name.trim()&&!types.includes(newType.name.trim())?newType.color:th.border,
+                  color:"#fff",cursor:newType.name.trim()&&!types.includes(newType.name.trim())?"pointer":"not-allowed",
+                  fontSize:12,fontWeight:600,
+                  boxShadow:newType.name.trim()?`0 2px 6px ${newType.color}44`:"none",
+                  transition:"all .15s",
+                }}>
+                + Add Type
+              </button>
+            </div>
           </div>
         </div>
+
       </div>
     </div>
   );
