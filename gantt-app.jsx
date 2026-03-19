@@ -2262,29 +2262,33 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
         borderBottom:`1px solid ${th.border}`,
         background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
         flexShrink:0,gap:0}}>
-        {/* expand(22) + colorbar+icon(19) */}
-        <div style={{width:22+19,flexShrink:0}}/>
+        {/* drag handle(18) + expand(22) + colorbar+icon(19) */}
+        <div style={{width:!(isSmall||toolbarCompact)?18+22+19:22+19,flexShrink:0}}/>
         {/* Name */}
         <div style={{flex:1}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
         </div>
-        {/* Progress: width:52 + marginRight:14 */}
-        {!(isSmall||toolbarCompact)&&<div style={{width:66,flexShrink:0,textAlign:"right",paddingRight:14}}>
+        {/* Due date: width:88 */}
+        {!(isSmall||toolbarCompact)&&<div style={{width:88,flexShrink:0,textAlign:"center"}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Due</span>
+        </div>}
+        {/* Progress: width:66 */}
+        {!(isSmall||toolbarCompact)&&<div style={{width:66,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Progress</span>
         </div>}
         {/* Assignee: width:140 */}
-        {!(isSmall||toolbarCompact)&&<div style={{width:140,flexShrink:0,textAlign:"right",paddingRight:14}}>
+        {!(isSmall||toolbarCompact)&&<div style={{width:140,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
         </div>}
-        {/* Priority: widen to fit text label */}
+        {/* Priority */}
         <div style={{width:76,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Priority</span>
         </div>
         {/* Status: width:86 */}
-        <div style={{width:86,flexShrink:0,textAlign:"right"}}>
+        <div style={{width:86,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Status</span>
         </div>
-        {/* Add child button: width:22 + marginLeft:4 */}
+        {/* Add child button placeholder */}
         <div style={{width:26,flexShrink:0}}/>
       </div>
 
@@ -2529,6 +2533,8 @@ const LABEL_W = 220; // px — frozen left column width
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dateAt=(dayOffset)=>{const d=new Date(BASE_DATE);d.setDate(d.getDate()+dayOffset);return d;};
 const firstDayOfMonth=(dayOffset)=>daysFromBase(new Date(dateAt(dayOffset).getFullYear(),dateAt(dayOffset).getMonth(),1));
+// Module-level scroll position memory — persists scroll across tab switches per project
+const ganttScrollMemory={};
 const ZOOM_CONFIG = {
   Day:  {blockW:40, totalBlocks:92, unit:"day"},
   Week: {blockW:60, totalBlocks:12, unit:"week"},
@@ -2537,7 +2543,9 @@ const ZOOM_CONFIG = {
 
 function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
-  const [zoom,setZoom]=useState("Week");
+  const zoomKey=`gantt-zoom-${project.id}`;
+  const [zoom,setZoomRaw]=useState(()=>sessionStorage.getItem(zoomKey)||"Week");
+  const setZoom=(z)=>{setZoomRaw(z);sessionStorage.setItem(zoomKey,z);};
   const [dragging,setDragging]=useState(null);
   const [showDeps,setShowDeps]=useState(true);
   const [collapsedInternal,setCollapsedInternal]=useState(new Set());
@@ -2568,13 +2576,18 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const setSearch=setSearchProp||setSearchInternal;
   const internalScrollRef=useRef(null);
   const scrollRef=timelineScrollRef||internalScrollRef;   // timeline scroll container
-  // Scroll to today on first mount
+  const scrollKey=`gantt-scroll-${project.id}`;
+
+  // Restore saved scroll position, or scroll to today on first mount
   useEffect(()=>{
     const el=scrollRef.current;
     if(!el)return;
-    // Small delay to let layout settle
     const timer=setTimeout(()=>{
-      if(todayLineLeft>0){
+      const saved=sessionStorage.getItem(scrollKey);
+      if(saved!==null){
+        try{const {left,top}=JSON.parse(saved);el.scrollLeft=left||0;el.scrollTop=top||0;}
+        catch{el.scrollLeft=parseInt(saved,10);}  // fallback for old format
+      } else if(todayLineLeft>0){
         const center=todayLineLeft-(el.clientWidth/2);
         el.scrollLeft=Math.max(0,center);
       }
@@ -2750,7 +2763,26 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     return firstDayOfMonth(first);
   },[project.tasks]);
   const blockW=unit==="day"?baseBlockW:(timelineContainerW!=null?Math.max(baseBlockW,Math.floor(timelineContainerW/totalBlocks)):baseBlockW);
-  const timelineW=totalBlocks*blockW;
+  // Expand timeline width to fit all task bars — tasks with end dates beyond totalBlocks still show
+  const allTasksForWidth=useMemo(()=>collectAll(project.tasks),[project.tasks]);
+  const timelineW=useMemo(()=>{
+    const base=totalBlocks*blockW;
+    if(!allTasksForWidth.length)return base;
+    const maxRight=allTasksForWidth.reduce((max,t)=>{
+      if(!t.endDate)return max;
+      let right=0;
+      if(unit==="day"){
+        const end=taskEndDay(t);
+        right=(end-dayViewStartDay+1)*blockW;
+      } else if(unit==="week"){
+        right=((taskEndDay(t)-WEEK_START_OFFSET)/daysPerBlock+1)*blockW;
+      } else {
+        right=monthViewBarWidth(taskStartDay(t),taskEndDay(t),blockW)+(taskStartDay(t)/daysPerBlock)*blockW;
+      }
+      return Math.max(max,right);
+    },base);
+    return Math.max(base,maxRight+blockW*2); // +2 blocks padding on the right
+  },[allTasksForWidth,totalBlocks,blockW,unit,dayViewStartDay,daysPerBlock]);
   const barLeft=(t)=>{
     if(unit==="day"){const start=taskStartDay(t);return Math.max(0,(start-dayViewStartDay)*blockW);}
     if(unit==="week")return ((taskStartDay(t)-WEEK_START_OFFSET)/daysPerBlock)*blockW;
@@ -3044,14 +3076,15 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           </div>
 
           {/* ── Scrollable body ── */}
-          <div ref={scrollRef} style={{flex:1,overflow:"auto",minHeight:0,WebkitOverflowScrolling:"touch",maxHeight:"100%"}}
+          <div ref={scrollRef} style={{flex:1,overflowX:"scroll",overflowY:"auto",minHeight:0,WebkitOverflowScrolling:"touch",maxHeight:"100%"}}
             onScroll={e=>{
               if(headerMirrorRef.current)headerMirrorRef.current.scrollLeft=e.currentTarget.scrollLeft;
               if(hideLabelColumn)syncScroll(scrollRef,taskPanelScrollRef)(e);
               else syncScroll(scrollRef,labelRef)(e);
               onTimelineScroll&&onTimelineScroll(e);
+              sessionStorage.setItem(scrollKey,JSON.stringify({left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop}));
             }}>
-            <div style={{width:timelineW,minWidth:"100%",overflow:"hidden",background:th.cardBg}}>
+            <div style={{width:timelineW,overflow:"hidden",background:th.cardBg}}>
               <div style={{width:timelineW,height:totalH,position:"relative",background:th.rowBg0,touchAction:dragging?"none":"auto"}}>
 
                 {/* Weekend column shading (Day view only) */}
@@ -3304,24 +3337,31 @@ function GanttView({project,members,onUpdateProject}){
   const [collapsed,setCollapsed]=useState(new Set());
   const [grpCollapsed,setGrpCollapsed]=useState({});
   const scrollSyncingRef=useRef(false);
-  const savedScrollRef=useRef(0);  // persists scroll position across tab switches
   const ganttScrollRef=useRef(null);
+  const scrollKey=`gantt-scroll-${project.id}`;
 
-  // Save scroll position continuously
+  // Save both axes to sessionStorage (same key as GanttPanel standalone)
   const onScrollSave=useCallback((e)=>{
-    savedScrollRef.current=e.currentTarget.scrollLeft;
-  },[]);
+    sessionStorage.setItem(scrollKey,JSON.stringify({
+      left:e.currentTarget.scrollLeft,
+      top:e.currentTarget.scrollTop,
+    }));
+  },[scrollKey]);
 
-  // Restore saved position after mount (overrides scroll-to-today on revisit)
+  // Restore on mount
   useEffect(()=>{
-    if(savedScrollRef.current>0&&ganttScrollRef.current){
-      const pos=savedScrollRef.current;
-      const timer=setTimeout(()=>{
-        if(ganttScrollRef.current)ganttScrollRef.current.scrollLeft=pos;
-      },150);
-      return()=>clearTimeout(timer);
-    }
-  },[]);
+    const el=ganttScrollRef.current;
+    if(!el)return;
+    const timer=setTimeout(()=>{
+      if(!ganttScrollRef.current)return;
+      const saved=sessionStorage.getItem(scrollKey);
+      if(saved){
+        try{const {left,top}=JSON.parse(saved);ganttScrollRef.current.scrollLeft=left||0;ganttScrollRef.current.scrollTop=top||0;}
+        catch{ganttScrollRef.current.scrollLeft=parseInt(saved,10);}
+      }
+    },100);
+    return()=>clearTimeout(timer);
+  },[scrollKey]);
 
   return(
     <GanttPanel
@@ -3521,6 +3561,21 @@ function SplitView({project,members,onUpdateProject}){
   const taskPanelScrollRef=useRef(null);
   const ganttScrollRef=useRef(null);
   const scrollSyncingRef=useRef(false);
+  const splitScrollKey=`gantt-scroll-${project.id}`;
+
+  // Restore scroll position shared with GanttView
+  useEffect(()=>{
+    const timer=setTimeout(()=>{
+      const el=ganttScrollRef.current;
+      if(!el)return;
+      const saved=sessionStorage.getItem(splitScrollKey);
+      if(saved){
+        try{const {left,top}=JSON.parse(saved);el.scrollLeft=left||0;el.scrollTop=top||0;}
+        catch{el.scrollLeft=parseInt(saved,10);}
+      }
+    },120);
+    return()=>clearTimeout(timer);
+  },[splitScrollKey]);
   const [collapsed,setCollapsed]=useState(new Set());
   const [grpCollapsed,setGrpCollapsed]=useState({});
   const [draftTask,setDraftTask]=useState(null);
