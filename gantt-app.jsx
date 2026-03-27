@@ -392,35 +392,50 @@ const REGION_HOLIDAYS={
 };
 
 // Build a Set of ISO date strings that are holidays/leaves for fast lookup
+// Returns {holidaySet, counts} where counts has breakdown by category
 function buildHolidaySet(project,member){
   const dates=new Set();
-  // Project-level holidays
+  // 1. Custom holidays (region="Custom") — apply to all members
   const ph=project?.holidays?.dates||[];
-  ph.forEach(h=>dates.add(h.date));
-  // Member region holidays
+  ph.filter(h=>!h.region||h.region==="Custom").forEach(h=>dates.add(h.date));
+  // 2. Region holidays — only if saved dates match member's region
   if(member?.region&&member.region!=="None"){
-    const rh=REGION_HOLIDAYS[member.region]||[];
-    rh.forEach(h=>dates.add(h.date));
+    ph.filter(h=>h.region===member.region).forEach(h=>dates.add(h.date));
   }
-  // Member personal leaves
+  // 3. Member personal leaves
   if(member?.leaves){
     member.leaves.forEach(lv=>{
-      const s=new Date(lv.startDate), e=new Date(lv.endDate);
-      const d=new Date(s);
+      const d=new Date(parseDate(lv.startDate));
+      const e=new Date(parseDate(lv.endDate));
       while(d<=e){dates.add(toISO(d));d.setDate(d.getDate()+1);}
     });
   }
   return dates;
 }
 
+// Count all non-working days between two dates (inclusive) — weekends + holidays
+function countNonWorkingDays(startStr,endStr,holidaySet){
+  if(!startStr||!endStr)return{total:0,weekends:0,holidays:0,leaves:0};
+  const d=new Date(parseDate(startStr));
+  const end=new Date(parseDate(endStr));
+  let weekends=0,holidays=0;
+  while(d<=end){
+    const iso=toISO(d);
+    const iswk=isWeekend(d);
+    if(iswk)weekends++;
+    else if(holidaySet&&holidaySet.has(iso))holidays++;
+    d.setDate(d.getDate()+1);
+  }
+  return{total:weekends+holidays,weekends,holidays};
+}
+
 function addWorkingDaysWithHolidays(startStr,n,holidaySet){
+  if(n<=0)return startStr; // duration=1 → end=start
   if(!holidaySet||holidaySet.size===0)return addWorkingDays(startStr,n);
   const d=new Date(parseDate(startStr));
-  let added=0;
-  let safety=0;
+  let added=0,safety=0;
   while(added<n&&safety<500){
-    d.setDate(d.getDate()+1);
-    safety++;
+    d.setDate(d.getDate()+1);safety++;
     if(!isWeekend(d)&&!holidaySet.has(toISO(d)))added++;
   }
   return toISO(d);
@@ -881,11 +896,27 @@ function TypeSelector({value,onChange,taskTypes,typeMeta}){
 }
 
 // ─── SHARED TASK FIELDS ───────────────────────────────────────────────────────
-function TaskFields({form,s,members,groups,showGroup,typeMeta}){
+function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   const tIS=mkIS(th), tSS=mkSS(th);
   const meta=(typeMeta||TYPE_META)[form.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
+
+  // Build holiday set for assignee (project holidays + member region + member leaves)
+  const holidaySet=useMemo(()=>{
+    const assignee=(allMembers||members||[]).find(m=>m.id===form.assigneeId);
+    return buildHolidaySet(project,assignee);
+  },[project,form.assigneeId,allMembers,members]);
+
+  // Count working days between two dates excluding holidays
+  const countWorkingDays=(startStr,endStr)=>{
+    if(!startStr||!endStr)return 1;
+    let count=1;
+    const d=new Date(parseDate(startStr));
+    const end=new Date(parseDate(endStr));
+    while(d<end){d.setDate(d.getDate()+1);if(!isWeekend(d)&&!holidaySet.has(toISO(d)))count++;}
+    return Math.max(1,count);
+  };
   return(
     <div style={{display:"flex",flexDirection:"column",gap:12}}>
       <Field label="Name">
@@ -918,19 +949,44 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta}){
           <input style={tIS} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{
             const sd=e.target.value;
             s("startDate",sd);
-            if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));
-            else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
+            // If duration set, recompute end date skipping holidays
+            if(form.duration&&form.duration>0){
+              s("endDate",addWorkingDaysWithHolidays(sd,form.duration-1,holidaySet));
+            } else if(form.endDate){
+              s("duration",countWorkingDays(sd,form.endDate));
+            }
           }}/>
+        </Field>
+        <Field label="Duration (days)">
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <input style={{...tIS,width:80,flexShrink:0}} type="number" min={1} max={999}
+              value={form.duration||countWorkingDays(form.startDate||toISO(BASE_DATE),form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4))}
+              onChange={e=>{
+                const d=Math.max(1,parseInt(e.target.value)||1);
+                s("duration",d);
+                if(form.startDate){
+                  s("endDate",addWorkingDaysWithHolidays(form.startDate,d-1,holidaySet));
+                }
+              }}/>
+            <span style={{fontSize:11,color:th.textFaint}}>working days</span>
+            {holidaySet.size>0&&(
+              <span style={{fontSize:10,color:th.accent,background:th.accent+"12",
+                padding:"2px 7px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>
+                {holidaySet.size} holiday{holidaySet.size!==1?"s":""} skipped
+              </span>
+            )}
+          </div>
         </Field>
         <Field label="End Date">
-          <input style={tIS} type="date" value={form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4)} onChange={e=>{
-            const ed=e.target.value;
-            s("endDate",ed);
-            if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
-          }}/>
-        </Field>
-        <Field label="Duration (working days)">
-          <span style={{color:th.textSub,fontSize:13}}>{workingDaysBetween(form.startDate||toISO(BASE_DATE),form.endDate||toISO(BASE_DATE))} days</span>
+          <input style={tIS} type="date"
+            value={form.endDate||addWorkingDaysWithHolidays(form.startDate||toISO(BASE_DATE),4,holidaySet)}
+            onChange={e=>{
+              const ed=e.target.value;
+              s("endDate",ed);
+              if(form.startDate){
+                s("duration",countWorkingDays(form.startDate,ed));
+              }
+            }}/>
         </Field>
       </div>
       <Field label={`Progress — ${form.progress||0}%`}>
@@ -1029,7 +1085,7 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
 }
 
 // ─── TASK MODAL — GENERIC FULL ────────────────────────────────────────────────
-function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup,allTasks=[]}){
+function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup,allTasks=[],project}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   const tMeta=typeMeta||TYPE_META;
@@ -1215,28 +1271,77 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 
         <SectionDivider label="Schedule"/>
 
-        {/* Dates with badge */}
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-          <Field label="Start Date">
-            <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
-              const sd=e.target.value; s("startDate",sd);
-              if(form.endDate&&sd>form.endDate)s("endDate",addWorkingDays(sd,(form.duration||1)-1));
-              else if(form.endDate)s("duration",workingDaysBetween(sd,form.endDate));
-            }}/>
-          </Field>
-          <Field label={
-            <div style={{display:"flex",alignItems:"center",gap:6}}>
-              <span>End Date</span>
-              {badge&&<span style={{fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:10,
-                background:badge.bg,color:badge.color,letterSpacing:.2}}>{badge.label}</span>}
+        {/* Dates + Duration — holiday-aware */}
+        {(()=>{
+          const assignee=members.find(m=>m.id===form.assigneeId);
+          const hols=buildHolidaySet(project,assignee);
+          // Count working days between two dates (inclusive), skipping weekends+holidays
+          const countWorkingDays=(sd,ed)=>{
+            if(!sd||!ed)return 1;
+            let c=1;const d=new Date(parseDate(sd));const end=new Date(parseDate(ed));
+            while(d<end){d.setDate(d.getDate()+1);if(!isWeekend(d)&&!hols.has(toISO(d)))c++;}
+            return Math.max(1,c);
+          };
+          const curDuration=form.duration||countWorkingDays(form.startDate||today,form.endDate||addWorkingDays(today,4));
+          const nonWorking=form.startDate&&form.endDate?countNonWorkingDays(form.startDate,form.endDate,hols):{total:0,weekends:0,holidays:0};
+          return(
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                <Field label="Start Date">
+                  <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
+                    const sd=e.target.value;
+                    s("startDate",sd);
+                    const dur=form.duration||curDuration;
+                    s("endDate",addWorkingDaysWithHolidays(sd,dur-1,hols));
+                  }}/>
+                </Field>
+                <Field label={
+                  <div style={{display:"flex",alignItems:"center",gap:6}}>
+                    <span>End Date</span>
+                    {badge&&<span style={{fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:10,
+                      background:badge.bg,color:badge.color,letterSpacing:.2}}>{badge.label}</span>}
+                  </div>
+                }>
+                  <input style={inputStyle} type="date"
+                    value={form.endDate||addWorkingDaysWithHolidays(today,4,hols)}
+                    onChange={e=>{
+                      const ed=e.target.value;
+                      s("endDate",ed);
+                      if(form.startDate)s("duration",countWorkingDays(form.startDate,ed));
+                    }}/>
+                </Field>
+              </div>
+              <Field label="Duration (working days)">
+                <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                  <input style={{...inputStyle,width:80,flexShrink:0}} type="number" min={1} max={999}
+                    value={curDuration}
+                    onChange={e=>{
+                      const d=Math.max(1,parseInt(e.target.value)||1);
+                      s("duration",d);
+                      if(form.startDate)s("endDate",addWorkingDaysWithHolidays(form.startDate,d-1,hols));
+                    }}/>
+                  <span style={{fontSize:11,color:th.textFaint,flexShrink:0}}>working days</span>
+                  {nonWorking.total>0&&(
+                    <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                      {nonWorking.weekends>0&&(
+                        <span style={{fontSize:10,color:th.textMuted,background:th.night?"rgba(255,255,255,0.07)":th.border,
+                          padding:"2px 7px",borderRadius:8,whiteSpace:"nowrap"}}>
+                          {nonWorking.weekends} weekend{nonWorking.weekends!==1?"s":""}
+                        </span>
+                      )}
+                      {nonWorking.holidays>0&&(
+                        <span style={{fontSize:10,color:"#f59e0b",background:"#f59e0b12",
+                          padding:"2px 7px",borderRadius:8,whiteSpace:"nowrap"}}>
+                          {nonWorking.holidays} holiday{nonWorking.holidays!==1?"s":""}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </Field>
             </div>
-          }>
-            <input style={inputStyle} type="date" value={form.endDate||addWorkingDays(today,4)} onChange={e=>{
-              const ed=e.target.value; s("endDate",ed);
-              if(form.startDate)s("duration",workingDaysBetween(form.startDate,ed));
-            }}/>
-          </Field>
-        </div>
+          );
+        })()}
 
         {/* Progress slider — visual with colored track */}
         <Field label={
@@ -2916,29 +3021,39 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     const z=ZOOM_CONFIG[zoom]||ZOOM_CONFIG.Week;
     const dpb=z.unit==="day"?1:z.unit==="week"?7:30;
     const daysPerPx=dpb/z.blockW;
+    const memberMap={};members.forEach(m=>memberMap[m.id]=m);
+
+    // Holiday-aware working day count for a task
+    const taskWorkingDays=(t,sd,ed)=>{
+      const assignee=memberMap[t.assigneeId];
+      const hols=buildHolidaySet(project,assignee);
+      let c=1;const d=new Date(parseDate(sd));const end=new Date(parseDate(ed));
+      while(d<end){d.setDate(d.getDate()+1);if(!isWeekend(d)&&!hols.has(toISO(d)))c++;}
+      return Math.max(1,c);
+    };
 
     const getClientX=(e)=>e.touches?e.touches[0].clientX:e.clientX;
 
     const onMove=(e)=>{
-      if(e.cancelable)e.preventDefault(); // prevent page scroll while dragging
+      if(e.cancelable)e.preventDefault();
       const dd=Math.round((getClientX(e)-dragging.startX)*daysPerPx);
       const updated=updateById(project.tasks,dragging.id,t=>{
         if(dragging.dtype==="move"){
           const newStart=addCalendarDays(dragging.origStart,dd);
           const span=taskCalendarSpan({startDate:dragging.origStart,endDate:dragging.origEnd});
           const newEnd=addCalendarDays(newStart,span-1);
-          return{...t,startDate:newStart,endDate:newEnd,duration:workingDaysBetween(newStart,newEnd)};
+          return{...t,startDate:newStart,endDate:newEnd,duration:taskWorkingDays(t,newStart,newEnd)};
         }
         if(dragging.dtype==="resize-start"){
           const newStart=addCalendarDays(dragging.origStart,dd);
           if(newStart<=dragging.origEnd)
-            return{...t,startDate:newStart,duration:workingDaysBetween(newStart,dragging.origEnd)};
+            return{...t,startDate:newStart,duration:taskWorkingDays(t,newStart,dragging.origEnd)};
           return t;
         }
         if(dragging.dtype==="resize-end"){
           const newEnd=addCalendarDays(dragging.origEnd,dd);
           if(newEnd>=dragging.origStart)
-            return{...t,endDate:newEnd,duration:workingDaysBetween(dragging.origStart,newEnd)};
+            return{...t,endDate:newEnd,duration:taskWorkingDays(t,dragging.origStart,newEnd)};
           return t;
         }
         return t;
@@ -6208,6 +6323,7 @@ export default function App(){
           groups={projectModal.groups}
           taskTypes={projectModal.taskTypes}
           typeMeta={projectModal.typeMeta}
+          project={projectModal.project}
           allTasks={collectAll(projects.find(p=>p.id===projectModal.project?.id)?.tasks||[])}
           onSave={(form)=>{
             const {m,project:proj,groups:grps,onSave}=projectModal;
@@ -6264,6 +6380,7 @@ export default function App(){
           groups={activeProject.groups||["General"]}
           taskTypes={activeProject.taskTypes||TASK_TYPES}
           typeMeta={activeProject.typeMeta||TYPE_META}
+          project={activeProject}
           allTasks={collectAll(activeProject.tasks||[])}
           onSave={(form)=>{
             const newTask={...form,id:"t"+uid()};
