@@ -1618,15 +1618,19 @@ function MemberModal({member,onSave,onClose,project}){
             </select>
             <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
           </div>
-          {form.region&&form.region!=="None"&&(
-            <div style={{fontSize:11,color:th.textMuted,marginTop:6,display:"flex",alignItems:"center",gap:6}}>
-              <span style={{width:8,height:8,borderRadius:"50%",background:REGION_COLORS[form.region]||"#64748b",flexShrink:0,display:"inline-block"}}/>
-              {(REGION_HOLIDAYS[form.region]||[]).length>0
-                ?<span>{(REGION_HOLIDAYS[form.region]||[]).length} pre-loaded holidays for {form.region}</span>
-                :<span>Custom region — add holidays in the Holidays tab</span>
-              }
-            </div>
-          )}
+          {form.region&&form.region!=="None"&&(()=>{
+            const rc=REGION_COLORS[form.region]||"#64748b";
+            const projCount=(project?.holidays?.dates||[]).filter(h=>h.region===form.region).length;
+            return(
+              <div style={{fontSize:11,color:th.textMuted,marginTop:6,display:"flex",alignItems:"center",gap:6}}>
+                <span style={{width:8,height:8,borderRadius:"50%",background:rc,flexShrink:0,display:"inline-block"}}/>
+                {projCount>0
+                  ?<span>{projCount} holiday{projCount!==1?"s":""} loaded in project for {form.region}</span>
+                  :<span style={{color:th.textFaint}}>No holidays loaded for {form.region} — add in the Holidays tab</span>
+                }
+              </div>
+            );
+          })()}
         </Field>
         <Field label="Color">
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -2868,9 +2872,9 @@ const firstDayOfMonth=(dayOffset)=>daysFromBase(new Date(dateAt(dayOffset).getFu
 // Module-level scroll position memory — persists scroll across tab switches per project
 const ganttScrollMemory={};
 const ZOOM_CONFIG = {
-  Day:  {blockW:40, totalBlocks:92, unit:"day"},
-  Week: {blockW:60, totalBlocks:12, unit:"week"},
-  Month:{blockW:80, totalBlocks:12, unit:"month"},
+  Day:  {blockW:40, totalBlocks:183, unit:"day"},   // ~6 months at day resolution
+  Week: {blockW:60, totalBlocks:26,  unit:"week"},  // 26 weeks = ~6 months
+  Month:{blockW:80, totalBlocks:12,  unit:"month"}, // 12 months
 };
 
 function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
@@ -3099,12 +3103,27 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
   const zc=ZOOM_CONFIG[zoom]||ZOOM_CONFIG.Week;
   const {blockW:baseBlockW,totalBlocks,unit}=zc;
   const daysPerBlock=unit==="day"?1:unit==="week"?7:unit==="month"?365/12:30;
+
+  // Day view: starts at the Monday of the month containing the first task
   const dayViewStartDay=useMemo(()=>{
     const all=collectAll(project.tasks);
     if(!all.length)return 0;
     const first=Math.min(...all.map(t=>taskStartDay(t)));
     return firstDayOfMonth(first);
   },[project.tasks]);
+
+  // Week view: starts at the Monday of the week containing the first task
+  const weekViewStartDay=useMemo(()=>{
+    const all=collectAll(project.tasks);
+    if(!all.length)return WEEK_START_OFFSET;
+    const first=Math.min(...all.map(t=>taskStartDay(t)));
+    // Find the Monday of the week containing 'first'
+    const d=new Date(BASE_DATE); d.setDate(d.getDate()+first);
+    const dow=d.getDay(); // 0=Sun,1=Mon...6=Sat
+    const daysToMon=dow===0?-6:1-dow;
+    return first+daysToMon;
+  },[project.tasks]);
+
   const blockW=unit==="day"?baseBlockW:(timelineContainerW!=null?Math.max(baseBlockW,Math.floor(timelineContainerW/totalBlocks)):baseBlockW);
   // Expand timeline width to fit all task bars — tasks with end dates beyond totalBlocks still show
   const allTasksForWidth=useMemo(()=>collectAll(project.tasks),[project.tasks]);
@@ -3118,17 +3137,18 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         const end=taskEndDay(t);
         right=(end-dayViewStartDay+1)*blockW;
       } else if(unit==="week"){
-        right=((taskEndDay(t)-WEEK_START_OFFSET)/daysPerBlock+1)*blockW;
+        right=((taskEndDay(t)-weekViewStartDay)/daysPerBlock+1)*blockW;
       } else {
         right=monthViewBarWidth(taskStartDay(t),taskEndDay(t),blockW)+(taskStartDay(t)/daysPerBlock)*blockW;
       }
       return Math.max(max,right);
     },base);
-    return Math.max(base,maxRight+blockW*2); // +2 blocks padding on the right
-  },[allTasksForWidth,totalBlocks,blockW,unit,dayViewStartDay,daysPerBlock]);
+    return Math.max(base,maxRight+blockW*2);
+  },[allTasksForWidth,totalBlocks,blockW,unit,dayViewStartDay,weekViewStartDay,daysPerBlock]);
+
   const barLeft=(t)=>{
     if(unit==="day"){const start=taskStartDay(t);return Math.max(0,(start-dayViewStartDay)*blockW);}
-    if(unit==="week")return ((taskStartDay(t)-WEEK_START_OFFSET)/daysPerBlock)*blockW;
+    if(unit==="week")return Math.max(0,((taskStartDay(t)-weekViewStartDay)/daysPerBlock)*blockW);
     return (taskStartDay(t)/daysPerBlock)*blockW;
   };
   const barWidth=(t)=>{
@@ -3136,7 +3156,13 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     if(unit==="month")return Math.max(monthViewBarWidth(taskStartDay(t),taskEndDay(t),blockW),4);
     return Math.max(Math.ceil((taskCalendarSpan(t)/daysPerBlock)*blockW),4);
   };
-  const todayLineLeft=unit==="day"?(today>=dayViewStartDay&&today<dayViewStartDay+totalBlocks?(today-dayViewStartDay)*blockW:-999):unit==="week"?((today-WEEK_START_OFFSET)/daysPerBlock)*blockW:unit==="month"?(()=>{const d=dateAt(today);const mi=(d.getFullYear()-BASE_DATE.getFullYear())*12+(d.getMonth()-BASE_DATE.getMonth());if(mi<0||mi>=totalBlocks)return-999;const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return(mi+(d.getDate()-1)/daysInMonth)*blockW;})():(today/daysPerBlock)*blockW;
+  const todayLineLeft=unit==="day"
+    ?(today>=dayViewStartDay&&today<dayViewStartDay+totalBlocks?(today-dayViewStartDay)*blockW:-999)
+    :unit==="week"
+      ?((today-weekViewStartDay)/daysPerBlock)*blockW
+    :unit==="month"
+      ?(()=>{const d=dateAt(today);const mi=(d.getFullYear()-BASE_DATE.getFullYear())*12+(d.getMonth()-BASE_DATE.getMonth());if(mi<0||mi>=totalBlocks)return-999;const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return(mi+(d.getDate()-1)/daysInMonth)*blockW;})()
+    :(today/daysPerBlock)*blockW;
 
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
@@ -3385,7 +3411,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                   );
                 })}
                 {unit==="week"&&Array.from({length:totalBlocks},(_,i)=>{
-                  const startDay=WEEK_START_OFFSET+i*7;
+                  const startDay=weekViewStartDay+i*7;
                   const d=dateAt(startDay);
                   const isToday=today>=startDay&&today<startDay+7;
                   return(
@@ -4230,6 +4256,28 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                     flexShrink:0,textTransform:"uppercase",letterSpacing:.4}}>{m.role}</span>
                 </div>
                 <div style={{fontSize:10,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",marginBottom:4}}>{m.email}</div>
+                {/* Region + loaded holidays + leaves */}
+                <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:cnt>0?4:0}}>
+                  {m.region&&m.region!=="None"&&(()=>{
+                    const rc=REGION_COLORS[m.region]||"#64748b";
+                    const projHolCount=(project.holidays?.dates||[]).filter(h=>h.region===m.region).length;
+                    return(
+                      <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:8,
+                        background:rc+"15",color:rc,border:`1px solid ${rc}20`,
+                        display:"inline-flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>
+                        <span style={{width:5,height:5,borderRadius:"50%",background:rc,display:"inline-block",flexShrink:0}}/>
+                        {m.region}{projHolCount>0?` · ${projHolCount}h`:""}
+                      </span>
+                    );
+                  })()}
+                  {(m.leaves||[]).length>0&&(
+                    <span style={{fontSize:9,fontWeight:600,padding:"1px 6px",borderRadius:8,
+                      background:LEAVE_COLORS.Annual+"15",color:LEAVE_COLORS.Annual,
+                      whiteSpace:"nowrap"}}>
+                      {(m.leaves||[]).length}L
+                    </span>
+                  )}
+                </div>
                 {cnt>0&&(
                   <div style={{display:"flex",alignItems:"center",gap:5}}>
                     <div style={{flex:1,height:2,borderRadius:1,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
@@ -4279,6 +4327,41 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                     textTransform:"uppercase",letterSpacing:.5}}>{sel.role}</span>
                 </div>
                 <div style={{fontSize:12,color:th.textMuted,marginBottom:8}}>{sel.email}</div>
+                {/* Region + holidays loaded into project + leaves */}
+                <div style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:4}}>
+                  {sel.region&&sel.region!=="None"?(()=>{
+                    const rc=REGION_COLORS[sel.region]||"#64748b";
+                    // Count holidays loaded into this project for this member's region
+                    const projectHolCount=(project.holidays?.dates||[]).filter(h=>h.region===sel.region).length;
+                    return(
+                      <span style={{display:"inline-flex",alignItems:"center",gap:4,
+                        fontSize:10,fontWeight:600,padding:"2px 8px",borderRadius:10,
+                        background:rc+"15",color:rc,border:`1px solid ${rc}25`}}>
+                        <span style={{width:6,height:6,borderRadius:"50%",background:rc,flexShrink:0,display:"inline-block"}}/>
+                        {sel.region}
+                        {projectHolCount>0&&(
+                          <span style={{opacity:.8}}>· {projectHolCount} holiday{projectHolCount!==1?"s":""} in project</span>
+                        )}
+                        {projectHolCount===0&&(
+                          <span style={{opacity:.6}}>· not loaded in project</span>
+                        )}
+                      </span>
+                    );
+                  })():(
+                    <span style={{fontSize:10,color:th.textFaint,padding:"2px 8px",borderRadius:10,
+                      background:th.night?"rgba(255,255,255,0.05)":th.border}}>
+                      No region set
+                    </span>
+                  )}
+                  {(sel.leaves||[]).length>0&&(
+                    <span style={{display:"inline-flex",alignItems:"center",gap:4,
+                      fontSize:10,fontWeight:600,padding:"2px 8px",borderRadius:10,
+                      background:LEAVE_COLORS.Annual+"15",color:LEAVE_COLORS.Annual,
+                      border:`1px solid ${LEAVE_COLORS.Annual}25`}}>
+                      {(sel.leaves||[]).length} leave{(sel.leaves||[]).length!==1?"s":""}
+                    </span>
+                  )}
+                </div>
                 <div style={{display:"flex",gap:6}}>
                   <button onClick={()=>openMemberModal(sel)}
                     style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
