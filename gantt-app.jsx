@@ -282,91 +282,112 @@ function mkItemFromLegacy(id,name,type,startDay,workingDays,...rest){
 const REGIONS=["UAE","India","Pakistan","None"];
 const LEAVE_TYPES=["Annual","Sick","Public Holiday"];
 const LEAVE_COLORS={Annual:"#3b82f6",Sick:"#f97316","Public Holiday":"#8b5cf6"};
+const REGION_COLORS={UAE:"#3b82f6",India:"#f97316",Pakistan:"#22c55e",Custom:"#8b5cf6"};
 
 const REGION_HOLIDAYS={
   UAE:[
-    {date:"2026-01-01",name:"New Year's Day"},
-    {date:"2026-03-20",name:"Isra Mi'raj"},
-    {date:"2026-03-30",name:"Ramadan Start (approx)"},
-    {date:"2026-04-29",name:"Eid Al-Fitr"},
-    {date:"2026-04-30",name:"Eid Al-Fitr Holiday"},
-    {date:"2026-05-01",name:"Eid Al-Fitr Holiday"},
-    {date:"2026-06-06",name:"Arafat Day"},
-    {date:"2026-06-07",name:"Eid Al-Adha"},
-    {date:"2026-06-08",name:"Eid Al-Adha Holiday"},
-    {date:"2026-06-09",name:"Eid Al-Adha Holiday"},
-    {date:"2026-06-27",name:"Islamic New Year"},
-    {date:"2026-09-05",name:"Prophet's Birthday"},
-    {date:"2026-11-30",name:"Commemoration Day"},
-    {date:"2026-12-02",name:"UAE National Day"},
-    {date:"2026-12-03",name:"UAE National Day Holiday"},
+    // ── 2025 ──────────────────────────────────────────────────────────────────
     {date:"2025-01-01",name:"New Year's Day"},
-    {date:"2025-01-29",name:"Isra Mi'raj"},
-    {date:"2025-03-30",name:"Eid Al-Fitr"},
+    {date:"2025-03-30",name:"Eid Al-Fitr"},           // moon-sighting dependent ±1 day
     {date:"2025-03-31",name:"Eid Al-Fitr Holiday"},
     {date:"2025-04-01",name:"Eid Al-Fitr Holiday"},
-    {date:"2025-06-06",name:"Eid Al-Adha"},
-    {date:"2025-06-07",name:"Eid Al-Adha Holiday"},
-    {date:"2025-06-08",name:"Eid Al-Adha Holiday"},
-    {date:"2025-06-26",name:"Islamic New Year"},
-    {date:"2025-09-04",name:"Prophet's Birthday"},
-    {date:"2025-11-30",name:"Commemoration Day"},
+    {date:"2025-05-30",name:"Arafat Day (Eid Al-Adha Eve)"},
+    {date:"2025-05-31",name:"Eid Al-Adha"},
+    {date:"2025-06-01",name:"Eid Al-Adha Holiday"},
+    {date:"2025-06-02",name:"Eid Al-Adha Holiday"},
+    {date:"2025-06-27",name:"Islamic New Year (Al-Hijra)"},
+    {date:"2025-09-05",name:"Prophet's Birthday (Mawlid)"},// moon-sighting ±1 day
+    {date:"2025-12-01",name:"Commemoration Day"},
     {date:"2025-12-02",name:"UAE National Day"},
     {date:"2025-12-03",name:"UAE National Day Holiday"},
+    // ── 2026 ──────────────────────────────────────────────────────────────────
+    {date:"2026-01-01",name:"New Year's Day"},
+    {date:"2026-03-20",name:"Eid Al-Fitr"},           // moon-sighting dependent ±1 day
+    {date:"2026-03-21",name:"Eid Al-Fitr Holiday"},
+    {date:"2026-03-22",name:"Eid Al-Fitr Holiday"},
+    {date:"2026-05-26",name:"Arafat Day (Eid Al-Adha Eve)"},
+    {date:"2026-05-27",name:"Eid Al-Adha"},
+    {date:"2026-05-28",name:"Eid Al-Adha Holiday"},
+    {date:"2026-05-29",name:"Eid Al-Adha Holiday"},
+    {date:"2026-06-16",name:"Islamic New Year (Al-Hijra)"},// moved Mon per UAE law
+    {date:"2026-08-24",name:"Prophet's Birthday (Mawlid)"},// moved Mon per UAE law
+    {date:"2026-12-01",name:"Commemoration Day"},
+    {date:"2026-12-02",name:"UAE National Day (Eid Al-Etihad)"},
+    {date:"2026-12-03",name:"UAE National Day Holiday"},
   ],
   India:[
-    {date:"2026-01-01",name:"New Year's Day"},
-    {date:"2026-01-26",name:"Republic Day"},
-    {date:"2026-03-03",name:"Holi"},
-    {date:"2026-04-02",name:"Ram Navami"},
-    {date:"2026-04-03",name:"Good Friday"},
-    {date:"2026-04-14",name:"Dr. Ambedkar Jayanti"},
-    {date:"2026-05-01",name:"Maharashtra Day / Labour Day"},
-    {date:"2026-08-15",name:"Independence Day"},
-    {date:"2026-08-22",name:"Janmashtami"},
-    {date:"2026-10-02",name:"Gandhi Jayanti"},
-    {date:"2026-10-20",name:"Dussehra"},
-    {date:"2026-11-09",name:"Diwali"},
-    {date:"2026-11-10",name:"Diwali Holiday"},
-    {date:"2026-12-25",name:"Christmas Day"},
+    // ── 2025 — Central Government Gazetted Holidays ──────────────────────────
     {date:"2025-01-26",name:"Republic Day"},
+    {date:"2025-02-26",name:"Maha Shivaratri"},
     {date:"2025-03-14",name:"Holi"},
-    {date:"2025-03-31",name:"Eid Al-Fitr"},
-    {date:"2025-04-10",name:"Ram Navami"},
+    {date:"2025-03-31",name:"Id-ul-Fitr (Eid)"},      // moon-sighting dependent ±1 day
+    {date:"2025-04-10",name:"Mahavir Jayanti"},
     {date:"2025-04-14",name:"Dr. Ambedkar Jayanti"},
     {date:"2025-04-18",name:"Good Friday"},
+    {date:"2025-05-12",name:"Buddha Purnima"},
+    {date:"2025-06-07",name:"Id-ul-Zuha (Bakrid)"},   // moon-sighting dependent ±1 day
+    {date:"2025-07-06",name:"Muharram"},               // moon-sighting dependent ±1 day
     {date:"2025-08-15",name:"Independence Day"},
     {date:"2025-08-16",name:"Janmashtami"},
-    {date:"2025-10-02",name:"Gandhi Jayanti"},
-    {date:"2025-10-02",name:"Dussehra"},
-    {date:"2025-10-20",name:"Diwali"},
+    {date:"2025-09-05",name:"Milad-un-Nabi (Id-e-Milad)"},
+    {date:"2025-10-02",name:"Gandhi Jayanti / Dussehra"},
+    {date:"2025-10-20",name:"Diwali (Deepavali)"},
+    {date:"2025-11-05",name:"Guru Nanak Jayanti"},
     {date:"2025-12-25",name:"Christmas Day"},
+    // ── 2026 — Central Government Gazetted Holidays ──────────────────────────
+    {date:"2026-01-26",name:"Republic Day"},
+    {date:"2026-03-04",name:"Holi"},
+    {date:"2026-03-21",name:"Id-ul-Fitr (Eid)"},      // moon-sighting dependent ±1 day
+    {date:"2026-03-26",name:"Ram Navami"},
+    {date:"2026-03-31",name:"Mahavir Jayanti"},
+    {date:"2026-04-03",name:"Good Friday"},
+    {date:"2026-04-14",name:"Dr. Ambedkar Jayanti"},
+    {date:"2026-05-01",name:"Buddha Purnima"},
+    {date:"2026-05-27",name:"Id-ul-Zuha (Bakrid)"},   // moon-sighting dependent ±1 day
+    {date:"2026-06-26",name:"Muharram"},               // moon-sighting dependent ±1 day
+    {date:"2026-08-15",name:"Independence Day"},
+    {date:"2026-09-04",name:"Janmashtami"},
+    {date:"2026-09-13",name:"Milad-un-Nabi (Id-e-Milad)"},
+    {date:"2026-10-02",name:"Gandhi Jayanti"},
+    {date:"2026-10-20",name:"Dussehra (Vijayadashami)"},
+    {date:"2026-11-08",name:"Diwali (Deepavali)"},
+    {date:"2026-11-24",name:"Guru Nanak Jayanti"},
+    {date:"2026-12-25",name:"Christmas Day"},
   ],
   Pakistan:[
-    {date:"2026-02-05",name:"Kashmir Day"},
-    {date:"2026-03-23",name:"Pakistan Day"},
-    {date:"2026-04-29",name:"Eid Al-Fitr"},
-    {date:"2026-04-30",name:"Eid Al-Fitr Holiday"},
-    {date:"2026-05-01",name:"Labour Day"},
-    {date:"2026-06-07",name:"Eid Al-Adha"},
-    {date:"2026-06-08",name:"Eid Al-Adha Holiday"},
-    {date:"2026-06-09",name:"Eid Al-Adha Holiday"},
-    {date:"2026-06-27",name:"Islamic New Year"},
-    {date:"2026-08-14",name:"Independence Day"},
-    {date:"2026-09-05",name:"Prophet's Birthday"},
-    {date:"2026-11-09",name:"Iqbal Day"},
-    {date:"2026-12-25",name:"Quaid-e-Azam Day"},
-    {date:"2025-02-05",name:"Kashmir Day"},
+    // ── 2025 — Official Government (Cabinet Division) Holidays ────────────────
+    {date:"2025-02-05",name:"Kashmir Solidarity Day"},
     {date:"2025-03-23",name:"Pakistan Day"},
-    {date:"2025-03-30",name:"Eid Al-Fitr"},
-    {date:"2025-03-31",name:"Eid Al-Fitr Holiday"},
+    {date:"2025-03-30",name:"Eid ul-Fitr"},            // moon-sighting dependent ±1 day
+    {date:"2025-03-31",name:"Eid ul-Fitr Holiday"},
+    {date:"2025-04-01",name:"Eid ul-Fitr Holiday"},
     {date:"2025-05-01",name:"Labour Day"},
-    {date:"2025-06-06",name:"Eid Al-Adha"},
-    {date:"2025-06-07",name:"Eid Al-Adha Holiday"},
+    {date:"2025-05-28",name:"Youm-e-Takbeer"},
+    {date:"2025-06-06",name:"Eid ul-Adha"},            // moon-sighting dependent ±1 day
+    {date:"2025-06-07",name:"Eid ul-Adha Holiday"},
+    {date:"2025-06-08",name:"Eid ul-Adha Holiday"},
+    {date:"2025-07-05",name:"Ashura"},                 // moon-sighting dependent ±1 day
+    {date:"2025-07-06",name:"Ashura Holiday"},
+    {date:"2025-08-05",name:"Youm-e-Istehsal"},
     {date:"2025-08-14",name:"Independence Day"},
-    {date:"2025-09-04",name:"Prophet's Birthday"},
+    {date:"2025-09-06",name:"Eid Milad-un-Nabi"},      // moon-sighting dependent ±1 day
     {date:"2025-11-09",name:"Iqbal Day"},
-    {date:"2025-12-25",name:"Quaid-e-Azam Day"},
+    {date:"2025-12-25",name:"Quaid-e-Azam Day / Christmas"},
+    // ── 2026 — Official Government Holidays ──────────────────────────────────
+    {date:"2026-02-05",name:"Kashmir Solidarity Day"},
+    {date:"2026-03-21",name:"Eid ul-Fitr"},            // moon-sighting dependent ±1 day
+    {date:"2026-03-22",name:"Eid ul-Fitr Holiday"},
+    {date:"2026-03-23",name:"Pakistan Day / Eid ul-Fitr Holiday"},
+    {date:"2026-05-01",name:"Labour Day"},
+    {date:"2026-05-27",name:"Eid ul-Adha"},            // moon-sighting dependent ±1 day
+    {date:"2026-05-28",name:"Eid ul-Adha Holiday"},
+    {date:"2026-05-29",name:"Eid ul-Adha Holiday"},
+    {date:"2026-06-25",name:"Ashura"},                 // moon-sighting dependent ±1 day
+    {date:"2026-06-26",name:"Ashura Holiday"},
+    {date:"2026-08-14",name:"Independence Day"},
+    {date:"2026-08-25",name:"Eid Milad-un-Nabi"},      // moon-sighting dependent ±1 day
+    {date:"2026-11-09",name:"Iqbal Day"},
+    {date:"2026-12-25",name:"Quaid-e-Azam Day / Christmas"},
   ],
 };
 
@@ -1449,12 +1470,19 @@ function AddProjectModal({onSave,onClose,existing}){
 }
 
 // ─── MEMBER MODAL ─────────────────────────────────────────────────────────────
-function MemberModal({member,onSave,onClose}){
+function MemberModal({member,onSave,onClose,project}){
   const th=useTheme();
   const tIS=mkIS(th);
   const [form,setForm]=useState(member||{id:"m"+uid(),name:"",email:"",role:"Member",avatar:"",color:PROJECT_COLORS[Math.floor(Math.random()*PROJECT_COLORS.length)],region:"None",leaves:[]});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   useEffect(()=>{if(!member&&form.name)s("avatar",form.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase());},[form.name]);
+
+  // Build region list: base presets + any custom regions saved in project holidays, always "None" last
+  const availableRegions=useMemo(()=>{
+    const base=["UAE","India","Pakistan"];
+    const projectRegions=(project?.holidays?.regions||[]).filter(r=>!base.includes(r)&&r!=="Custom");
+    return [...base,...projectRegions,"None"];
+  },[project?.holidays?.regions]);
   const footer=(
     <div style={{display:"flex",gap:10,justifyContent:"flex-end",padding:"16px 28px 24px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
       <button onClick={onClose} style={{padding:"10px 20px",borderRadius:8,border:`1px solid ${th.border}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:13,fontWeight:500}}>Cancel</button>
@@ -1481,14 +1509,17 @@ function MemberModal({member,onSave,onClose}){
         <Field label="Region / Holidays">
           <div style={{position:"relative"}}>
             <select style={mkSS(th)} value={form.region||"None"} onChange={e=>s("region",e.target.value)}>
-              {REGIONS.map(r=><option key={r} value={r}>{r==="None"?"No Region":r}</option>)}
+              {availableRegions.map(r=><option key={r} value={r}>{r==="None"?"No Region":r}</option>)}
             </select>
             <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
           </div>
           {form.region&&form.region!=="None"&&(
-            <div style={{fontSize:11,color:th.textMuted,marginTop:4,display:"flex",alignItems:"center",gap:4}}>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              {(REGION_HOLIDAYS[form.region]||[]).length} pre-loaded holidays for {form.region}
+            <div style={{fontSize:11,color:th.textMuted,marginTop:6,display:"flex",alignItems:"center",gap:6}}>
+              <span style={{width:8,height:8,borderRadius:"50%",background:REGION_COLORS[form.region]||"#64748b",flexShrink:0,display:"inline-block"}}/>
+              {(REGION_HOLIDAYS[form.region]||[]).length>0
+                ?<span>{(REGION_HOLIDAYS[form.region]||[]).length} pre-loaded holidays for {form.region}</span>
+                :<span>Custom region — add holidays in the Holidays tab</span>
+              }
             </div>
           )}
         </Field>
@@ -2406,6 +2437,50 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
               </div>
             );
           })()}
+          {csvHandlers&&!(isSmall||toolbarCompact)&&(()=>{
+            const [csvOpen,setCsvOpen]=useState(false);
+            const csvRef=useRef(null);
+            useEffect(()=>{
+              if(!csvOpen)return;
+              const h=(e)=>{if(csvRef.current&&!csvRef.current.contains(e.target))setCsvOpen(false);};
+              document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+            },[csvOpen]);
+            return(
+              <div ref={csvRef} style={{position:"relative",flexShrink:0,marginLeft:4}}>
+                <button onClick={()=>setCsvOpen(v=>!v)}
+                  style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:28,borderRadius:7,
+                    border:`1px solid ${csvOpen?th.accent:th.border}`,
+                    background:csvOpen?th.accent+"12":"none",
+                    color:csvOpen?th.accent:th.textMuted,
+                    cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  CSV
+                </button>
+                {csvOpen&&(
+                  <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:9000,width:190,
+                    background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:10,
+                    boxShadow:"0 8px 24px rgba(0,0,0,.12)",padding:"5px",animation:"fadeIn .12s ease"}}>
+                    <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
+                    {[
+                      {label:"Import Tasks",isImport:true,onChange:csvHandlers.importTasks},
+                      {label:"Export Tasks",onClick:csvHandlers.exportTasks},
+                      {label:"Tasks Template",onClick:csvHandlers.templateTasks},
+                    ].map(item=>(
+                      <label key={item.label} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",
+                        borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
+                        className="row-hover"
+                        onClick={item.isImport?undefined:()=>{item.onClick?.();setCsvOpen(false);}}>
+                        {item.isImport&&<input type="file" accept=".csv" style={{display:"none"}} onChange={e=>{item.onChange?.(e);setCsvOpen(false);}}/>}
+                        {item.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </>)}
       </div>
 
@@ -3251,7 +3326,8 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
 
                 {/* Holiday column shading (Day view only) — only from saved project.holidays.dates */}
                 {unit==="day"&&(()=>{
-                  const savedHols=project.holidays?.dates||[];
+                  const currentYear=new Date().getFullYear();
+                  const savedHols=(project.holidays?.dates||[]).filter(h=>parseInt(h.date.slice(0,4))>=currentYear);
                   if(!savedHols.length)return null;
                   const holMap={};savedHols.forEach(h=>{holMap[h.date]={name:h.name,region:h.region||"Custom"};});
                   return Array.from({length:totalBlocks},(_,i)=>{
@@ -3259,15 +3335,16 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                     const iso=toISO(d);
                     const hol=holMap[iso];
                     if(!hol)return null;
+                    const rc=REGION_COLORS[hol.region]||REGION_COLORS.Custom;
                     return(
-                      <div key={"hol"+i} title={`${hol.region!=="Custom"?`[${hol.region}] `:""}${hol.name}`}
+                      <div key={"hol"+i} title={`[${hol.region}] ${hol.name}`}
                         style={{position:"absolute",left:i*blockW,top:0,width:blockW,height:"100%",
-                          background:"rgba(245,158,11,0.12)",
-                          borderLeft:"1px solid rgba(245,158,11,0.25)",
+                          background:`${rc}18`,
+                          borderLeft:`2px solid ${rc}44`,
                           pointerEvents:"none",zIndex:1}}>
-                        <div style={{position:"absolute",top:2,left:2,fontSize:7,color:"#f59e0b",fontWeight:700,
+                        <div style={{position:"absolute",top:2,left:3,fontSize:7,color:rc,fontWeight:700,
                           writingMode:"vertical-rl",transform:"rotate(180deg)",maxHeight:60,overflow:"hidden",
-                          opacity:.7,letterSpacing:.3}}>
+                          opacity:.85,letterSpacing:.3}}>
                           {hol.name.length>12?hol.name.slice(0,10)+"…":hol.name}
                         </div>
                       </div>
@@ -3288,11 +3365,16 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                     const leaveRanges=m.leaves.map(lv=>({start:lv.startDate,end:lv.endDate,type:lv.type}));
                     const bars=[];
                     if(unit==="day"){
+                      const viewStart=dayViewStartDay;
+                      const viewEnd=dayViewStartDay+totalBlocks-1;
                       leaveRanges.forEach(({start,end,type})=>{
-                        const ls=daysFromBase(parseDate(start))-dayViewStartDay;
-                        const le=daysFromBase(parseDate(end))-dayViewStartDay;
-                        const visStart=Math.max(0,ls);
-                        const visEnd=Math.min(totalBlocks-1,le);
+                        const absLs=daysFromBase(parseDate(start));
+                        const absLe=daysFromBase(parseDate(end));
+                        // Skip if leave doesn't overlap visible range at all
+                        if(absLe<viewStart||absLs>viewEnd)return;
+                        // Clamp to visible range
+                        const visStart=Math.max(absLs,viewStart)-viewStart;
+                        const visEnd=Math.min(absLe,viewEnd)-viewStart;
                         if(visStart>visEnd)return;
                         const lc=LEAVE_COLORS[type]||"#3b82f6";
                         bars.push(
@@ -3938,6 +4020,14 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const completion=memberItems.length?Math.round((done/memberItems.length)*100):0;
 
   // ── Member list panel ──
+  const [memberCsvOpen,setMemberCsvOpen]=useState(false);
+  const memberCsvRef=useRef(null);
+  useEffect(()=>{
+    if(!memberCsvOpen)return;
+    const h=(e)=>{if(memberCsvRef.current&&!memberCsvRef.current.contains(e.target))setMemberCsvOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[memberCsvOpen]);
+
   const MemberList=(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden",borderRadius:isSmall?"0":"0 0 0 14px",background:th.cardBg}}>
       {/* Header */}
@@ -3946,6 +4036,43 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
           <div style={{fontSize:14,fontWeight:700,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>Team</div>
           <div style={{fontSize:11,color:th.textMuted,marginTop:1}}>{projectMembers.length} member{projectMembers.length!==1?"s":""}</div>
         </div>
+        {csvHandlers&&(
+          <div ref={memberCsvRef} style={{position:"relative"}}>
+            <button onClick={()=>setMemberCsvOpen(v=>!v)}
+              title="Import / Export members"
+              style={{display:"flex",alignItems:"center",gap:4,padding:"6px 10px",borderRadius:8,
+                border:`1px solid ${memberCsvOpen?th.accent:th.border}`,
+                background:memberCsvOpen?th.accent+"12":"none",
+                color:memberCsvOpen?th.accent:th.textMuted,
+                cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              CSV
+            </button>
+            {memberCsvOpen&&(
+              <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:9000,width:200,
+                background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:10,
+                boxShadow:"0 8px 24px rgba(0,0,0,.15)",padding:"5px",animation:"fadeIn .12s ease"}}>
+                <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#8b5cf6",textTransform:"uppercase",letterSpacing:.7}}>Members</div>
+                {[
+                  {label:"Import Members",isImport:true,onChange:csvHandlers.importMembers},
+                  {label:"Export Members",onClick:csvHandlers.exportMembers},
+                  {label:"Members Template",onClick:csvHandlers.templateMembers},
+                ].map(item=>(
+                  <label key={item.label}
+                    style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",
+                      borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
+                    className="row-hover"
+                    onClick={item.isImport?undefined:()=>{item.onClick?.();setMemberCsvOpen(false);}}>
+                    {item.isImport&&<input type="file" accept=".csv" style={{display:"none"}} onChange={e=>{item.onChange?.(e);setMemberCsvOpen(false);}}/>}
+                    {item.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <button onClick={()=>openMemberModal(null)}
           style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,border:"none",
             background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,
@@ -4243,6 +4370,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
       {editMember!==undefined&&(
         <MemberModal
           member={editMember}
+          project={project}
           onSave={(form)=>{
             const exists=members.find(m=>m.id===form.id);
             if(exists){setMembers(prev=>prev.map(m=>m.id===form.id?form:m));showToast(`${form.name} updated`,"success");}
@@ -4693,6 +4821,24 @@ function downloadCSV(filename,csv){
   a.href=url;a.download=filename;a.click();
   URL.revokeObjectURL(url);
 }
+
+function holidaysToCSV(holidays){
+  const header=["Date (YYYY-MM-DD)","Holiday Name","Region"];
+  const rows=(holidays||[]).map(h=>[
+    h.date||"",
+    `"${(h.name||"").replace(/"/g,'""')}"`,
+    h.region||"Custom",
+  ]);
+  return[header.join(","),...rows.map(r=>r.join(","))].join("\n");
+}
+
+const CSV_TEMPLATE_HOLIDAYS=[
+  "Date (YYYY-MM-DD),Holiday Name,Region",
+  "2026-01-01,New Year's Day,UAE",
+  "2026-01-26,Republic Day,India",
+  "2026-03-23,Pakistan Day,Pakistan",
+  "2026-12-25,Christmas Day,Custom",
+].join("\n");
 
 // ─── PROJECTS LIST VIEW ───────────────────────────────────────────────────────
 function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdateProject,onUpdateMembers}){
@@ -5385,6 +5531,14 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
                   <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Members" onChange={csvHandlers.importMembers}/>
                   <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Members" onClick={csvHandlers.exportMembers}/>
                   <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Members Template" onClick={csvHandlers.templateMembers}/>
+
+                  <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
+
+                  {/* Holidays section */}
+                  <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#f59e0b",textTransform:"uppercase",letterSpacing:.7}}>Holidays</div>
+                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Holidays" onChange={csvHandlers.importHolidays}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Holidays" onClick={csvHandlers.exportHolidays}/>
+                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Holidays Template" onClick={csvHandlers.templateHolidays}/>
                 </div>
               )}
             </div>
@@ -5799,6 +5953,46 @@ export default function App(){
   const csvHandleExportMembers=(p)=>{if(members?.length)downloadCSV(`${(p||activeProject).name.replace(/\s+/g,"-")}-members.csv`,membersToCSV(members));};
   const csvHandleTemplateTasks=()=>downloadCSV("tasks-template.csv",CSV_TEMPLATE_TASKS);
   const csvHandleTemplateMembers=()=>downloadCSV("members-template.csv",CSV_TEMPLATE_MEMBERS);
+  const csvHandleExportHolidays=(p)=>{const proj=p||activeProject;const hols=proj.holidays?.dates||[];if(hols.length)downloadCSV(`${proj.name.replace(/\s+/g,"-")}-holidays.csv`,holidaysToCSV(hols));};
+  const csvHandleTemplateHolidays=()=>downloadCSV("holidays-template.csv",CSV_TEMPLATE_HOLIDAYS);
+  const csvHandleImportHolidays=(p,e)=>{
+    const proj=p||activeProject;
+    const file=e.target.files?.[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const lines=ev.target.result.split(/\r?\n/).filter(l=>l.trim());
+        if(lines.length<2){showToast("CSV has no data rows","error");e.target.value="";return;}
+        const headers=lines[0].split(",").map(h=>h.trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+        const dateIdx=headers.findIndex(h=>h.includes("date"));
+        const nameIdx=headers.findIndex(h=>h.includes("name")||h.includes("holiday"));
+        const regionIdx=headers.findIndex(h=>h.includes("region"));
+        if(dateIdx===-1||nameIdx===-1){showToast("CSV must have Date and Holiday Name columns","error");e.target.value="";return;}
+        const newHols=[];const newRegs=new Set(proj.holidays?.regions||[]);
+        lines.slice(1).forEach(line=>{
+          const cols=line.match(/(".*?"|[^,]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g)||line.split(",");
+          const clean=cols.map(c=>c.trim().replace(/^"|"$/g,"").replace(/""/g,'"'));
+          const date=(clean[dateIdx]||"").trim();
+          const name=(clean[nameIdx]||"").trim();
+          const region=(regionIdx>=0?(clean[regionIdx]||"").trim():"Custom")||"Custom";
+          if(!date||!name||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+          newHols.push({date,name,region});
+          if(region!=="Custom")newRegs.add(region);
+        });
+        if(!newHols.length){showToast("No valid rows found","error");e.target.value="";return;}
+        const existing=proj.holidays?.dates||[];
+        const merged=[...existing];
+        let added=0;
+        newHols.forEach(h=>{if(!merged.some(x=>x.date===h.date&&x.region===h.region)){merged.push(h);added++;}});
+        merged.sort((a,b)=>a.date.localeCompare(b.date));
+        updateProject({...proj,holidays:{...proj.holidays,dates:merged,regions:[...newRegs]}});
+        showToast(`Imported ${added} holiday${added!==1?"s":""}${newHols.length-added>0?`, ${newHols.length-added} skipped`:""}`,added>0?"success":"error");
+      }catch(err){showToast("Failed to parse CSV: "+err.message,"error");}
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  };
   const csvHandleImport=(p,e,forceType)=>{
     const project=p||activeProject;
     const file=e.target.files?.[0];
@@ -5969,6 +6163,9 @@ export default function App(){
                     importMembers:(e)=>csvHandleImport(activeProject,e,"members"),
                     exportMembers:()=>csvHandleExportMembers(activeProject),
                     templateMembers:csvHandleTemplateMembers,
+                    importHolidays:(e)=>csvHandleImportHolidays(activeProject,e),
+                    exportHolidays:()=>csvHandleExportHolidays(activeProject),
+                    templateHolidays:csvHandleTemplateHolidays,
                   }}
 />
                 {/* White content card with padding on all sides */}
@@ -5982,12 +6179,14 @@ export default function App(){
                       />}
                     {activePage==="tasks"&&(
                       <TaskFilterCtx.Provider value={taskFilter}>
-                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}/>
+                        <TaskListView project={activeProject} members={members} onUpdateProject={updateProject}
+                          csvHandlers={{importTasks:(e)=>csvHandleImport(activeProject,e,"tasks"),exportTasks:()=>csvHandleExportTasks(activeProject),templateTasks:csvHandleTemplateTasks}}/>
                       </TaskFilterCtx.Provider>
                     )}
                     {activePage==="split"&&<SplitView project={activeProject} members={members} onUpdateProject={updateProject}/>}
                     {activePage==="gantt"&&<GanttView project={activeProject} members={members} onUpdateProject={updateProject}/>}
-                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
+                    {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}
+                      csvHandlers={{importMembers:(e)=>csvHandleImport(activeProject,e,"members"),exportMembers:()=>csvHandleExportMembers(activeProject),templateMembers:csvHandleTemplateMembers}}/>}
                     {activePage==="groups"&&<ManageGroupsInline project={activeProject} onUpdateProject={updateProject}/>}
                     {activePage==="types"&&<ManageTypesInline project={activeProject} onUpdateProject={updateProject}/>}
                     {activePage==="holidays"&&<ManageHolidaysInline project={activeProject} onUpdateProject={updateProject} members={members}/>}
@@ -6141,9 +6340,7 @@ function ManageHolidaysInline({project,onUpdateProject,members}){
   // Region color palette — cycles for user-created regions
   const REGION_PALETTE=["#3b82f6","#f97316","#22c55e","#8b5cf6","#ec4899","#14b8a6","#f59e0b","#ef4444","#6366f1","#0ea5e9"];
   const regionColor=(r)=>{
-    if(r==="Custom")return"#8b5cf6";
-    const known={UAE:"#3b82f6",India:"#f97316",Pakistan:"#22c55e"};
-    if(known[r])return known[r];
+    if(REGION_COLORS[r])return REGION_COLORS[r];
     let h=0;for(let i=0;i<r.length;i++)h=(h*31+r.charCodeAt(i))%REGION_PALETTE.length;
     return REGION_PALETTE[h];
   };
@@ -6181,7 +6378,11 @@ function ManageHolidaysInline({project,onUpdateProject,members}){
   const loadPreset=(regionOverride)=>{
     const r=regionOverride||presetRegion;
     if(!r||r==="None")return;
-    const preset=(REGION_HOLIDAYS[r]||[]).map(h=>({date:h.date,name:h.name,region:r}));
+    const currentYear=new Date().getFullYear();
+    // Only load dates for current year and next year — skip past years
+    const preset=(REGION_HOLIDAYS[r]||[])
+      .filter(h=>parseInt(h.date.slice(0,4))>=currentYear)
+      .map(h=>({date:h.date,name:h.name,region:r}));
     let added=0;
     setHolidays(prev=>{
       const merged=[...prev];
@@ -6226,6 +6427,57 @@ function ManageHolidaysInline({project,onUpdateProject,members}){
   const fmtDate=(s)=>{try{const d=new Date(s+"T00:00:00");return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}catch{return s;}};
   const isPresetRegion=(r)=>["UAE","India","Pakistan"].includes(r);
 
+  const importRef=useRef(null);
+
+  const handleExport=()=>{
+    const name=(project.name||"project").replace(/\s+/g,"-");
+    downloadCSV(`${name}-holidays.csv`,holidaysToCSV(holidays));
+  };
+
+  const handleImport=(e)=>{
+    const file=e.target.files?.[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      try{
+        const lines=ev.target.result.split(/\r?\n/).filter(l=>l.trim());
+        if(lines.length<2){showToast("CSV has no data rows","error");e.target.value="";return;}
+        const headers=lines[0].split(",").map(h=>h.trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+        const dateIdx=headers.findIndex(h=>h.includes("date"));
+        const nameIdx=headers.findIndex(h=>h.includes("name")||h.includes("holiday"));
+        const regionIdx=headers.findIndex(h=>h.includes("region"));
+        if(dateIdx===-1||nameIdx===-1){showToast("CSV must have Date and Holiday Name columns","error");e.target.value="";return;}
+        const newHols=[];
+        const newRegs=new Set(regions);
+        lines.slice(1).forEach(line=>{
+          const cols=line.match(/(".*?"|[^,]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g)||line.split(",");
+          const clean=cols.map(c=>c.trim().replace(/^"|"$/g,"").replace(/""/g,'"'));
+          const date=(clean[dateIdx]||"").trim();
+          const name=(clean[nameIdx]||"").trim();
+          const region=(regionIdx>=0?(clean[regionIdx]||"").trim():"Custom")||"Custom";
+          if(!date||!name)return;
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){return;}
+          newHols.push({date,name,region});
+          if(region!=="Custom")newRegs.add(region);
+        });
+        if(!newHols.length){showToast("No valid holiday rows found","error");e.target.value="";return;}
+        setHolidays(prev=>{
+          const merged=[...prev];
+          let added=0;
+          newHols.forEach(h=>{
+            if(!merged.some(x=>x.date===h.date&&x.region===h.region)){merged.push(h);added++;}
+          });
+          showToast(`Imported ${added} holiday${added!==1?"s":""}${newHols.length-added>0?`, ${newHols.length-added} skipped (duplicate)`:""}`, added>0?"success":"error");
+          return merged.sort((a,b)=>a.date.localeCompare(b.date));
+        });
+        setRegions([...newRegs]);
+        setDirty(true);
+      }catch(err){showToast("Failed to parse CSV: "+err.message,"error");}
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  };
+
   return(
     <div style={{flex:1,overflowY:"auto",padding:"24px 28px",background:th.cardBg}}>
       <div style={{maxWidth:680}}>
@@ -6238,15 +6490,50 @@ function ManageHolidaysInline({project,onUpdateProject,members}){
               Manage holidays per region. <strong style={{color:th.textPrimary}}>Custom</strong> holidays apply to all members regardless of region.
             </p>
           </div>
-          <button onClick={save}
-            style={{padding:"8px 18px",borderRadius:9,border:"none",
-              background:dirty?th.accent:th.border,color:dirty?"#fff":th.textMuted,
-              cursor:dirty?"pointer":"default",fontSize:12,fontWeight:600,
-              display:"flex",alignItems:"center",gap:6,flexShrink:0,transition:"all .15s",
-              boxShadow:dirty?`0 2px 8px ${th.accent}44`:"none"}}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            {dirty?"Save Changes":"Saved"}
-          </button>
+          <div style={{display:"flex",gap:6,alignItems:"center",flexShrink:0}}>
+            {/* Hidden file input for import */}
+            <input ref={importRef} type="file" accept=".csv" style={{display:"none"}} onChange={handleImport}/>
+            {/* Template download */}
+            <button onClick={()=>downloadCSV("holidays-template.csv",CSV_TEMPLATE_HOLIDAYS)}
+              title="Download CSV template"
+              className="btn-ghost"
+              style={{display:"flex",alignItems:"center",gap:4,padding:"6px 10px",borderRadius:7,
+                border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
+                cursor:"pointer",fontSize:11,fontWeight:500}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Template
+            </button>
+            {/* Import */}
+            <button onClick={()=>importRef.current?.click()}
+              className="btn-ghost"
+              style={{display:"flex",alignItems:"center",gap:4,padding:"6px 10px",borderRadius:7,
+                border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
+                cursor:"pointer",fontSize:11,fontWeight:500}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import
+            </button>
+            {/* Export */}
+            <button onClick={handleExport} disabled={!holidays.length}
+              className="btn-ghost"
+              style={{display:"flex",alignItems:"center",gap:4,padding:"6px 10px",borderRadius:7,
+                border:`1px solid ${th.border}`,background:"none",
+                color:holidays.length?th.textMuted:th.textFaint,
+                cursor:holidays.length?"pointer":"not-allowed",fontSize:11,fontWeight:500,
+                opacity:holidays.length?1:0.5}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            {/* Save */}
+            <button onClick={save}
+              style={{padding:"6px 14px",borderRadius:9,border:"none",
+                background:dirty?th.accent:th.border,color:dirty?"#fff":th.textMuted,
+                cursor:dirty?"pointer":"default",fontSize:12,fontWeight:600,
+                display:"flex",alignItems:"center",gap:6,transition:"all .15s",
+                boxShadow:dirty?`0 2px 8px ${th.accent}44`:"none"}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              {dirty?"Save Changes":"Saved"}
+            </button>
+          </div>
         </div>
 
         {dirty&&(
