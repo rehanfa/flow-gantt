@@ -3395,21 +3395,57 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
           <div style={{height:HEADER_H,flexShrink:0,borderBottom:`1px solid ${th.border}`,background:th.night?"#0f1117":th.cardBg,display:"flex",alignItems:"center",overflow:"hidden",position:"relative"}}>
             <div data-header-inner="1" ref={headerMirrorRef} style={{display:"flex",alignItems:"center",height:"100%",width:"100%",overflowX:"hidden",position:"relative"}}>
               <div style={{display:"flex",alignItems:"center",height:"100%",minWidth:timelineW,flexShrink:0}}>
-                {unit==="day"&&Array.from({length:totalBlocks},(_,i)=>{
-                  const d=dateAt(dayViewStartDay+i);
-                  const isToday=(dayViewStartDay+i)===today;
-                  const isWeekend=d.getDay()===0||d.getDay()===6;
+                {unit==="day"&&(()=>{
+                  // Build month spans for the top row
+                  const monthSpans=[];
+                  let curMonth=-1,curSpanStart=0,curCount=0;
+                  for(let i=0;i<totalBlocks;i++){
+                    const d=dateAt(dayViewStartDay+i);
+                    const m=d.getMonth()*100+d.getFullYear();
+                    if(m!==curMonth){
+                      if(curCount>0)monthSpans.push({month:dateAt(dayViewStartDay+curSpanStart),count:curCount,start:curSpanStart});
+                      curMonth=m;curSpanStart=i;curCount=1;
+                    } else curCount++;
+                  }
+                  if(curCount>0)monthSpans.push({month:dateAt(dayViewStartDay+curSpanStart),count:curCount,start:curSpanStart});
+
                   return(
-                    <div key={i} style={{width:blockW,flexShrink:0,height:"100%",position:"relative",
-                      borderRight:`1px solid ${th.border}44`,
-                      background:isToday?th.accent+"18":isWeekend?(th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)"):"transparent",
-                      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}}>
-                      <span style={{fontSize:9,fontWeight:600,color:isToday?th.accent:(th.night?"rgba(255,255,255,0.3)":"rgba(0,0,0,0.3)"),textTransform:"uppercase",letterSpacing:.4}}>{["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]}</span>
-                      <span style={{fontSize:10,fontWeight:isToday?700:500,color:isToday?th.accent:th.textMuted,
-                        ...(isToday?{background:th.accent,color:"#fff",borderRadius:12,padding:"0 5px",lineHeight:"16px"}:{})}}>{d.getDate()}</span>
+                    <div style={{display:"flex",flexDirection:"column",height:"100%",minWidth:timelineW,flexShrink:0}}>
+                      {/* Month row */}
+                      <div style={{height:22,display:"flex",flexShrink:0,borderBottom:`1px solid ${th.border}55`,
+                        background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)"}}>
+                        {monthSpans.map((ms,mi)=>(
+                          <div key={mi} style={{width:ms.count*blockW,flexShrink:0,
+                            borderRight:`1px solid ${th.border}66`,
+                            display:"flex",alignItems:"center",paddingLeft:8,overflow:"hidden"}}>
+                            <span style={{fontSize:10,fontWeight:700,color:th.textPrimary,textTransform:"uppercase",
+                              letterSpacing:.6,whiteSpace:"nowrap"}}>
+                              {MONTHS[ms.month.getMonth()]} {ms.month.getFullYear()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {/* Day row */}
+                      <div style={{flex:1,display:"flex"}}>
+                        {Array.from({length:totalBlocks},(_,i)=>{
+                          const d=dateAt(dayViewStartDay+i);
+                          const isToday=(dayViewStartDay+i)===today;
+                          const isWeekend=d.getDay()===0||d.getDay()===6;
+                          return(
+                            <div key={i} style={{width:blockW,flexShrink:0,height:"100%",position:"relative",
+                              borderRight:`1px solid ${th.border}44`,
+                              background:isToday?th.accent+"18":isWeekend?(th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)"):"transparent",
+                              display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}}>
+                              <span style={{fontSize:9,fontWeight:600,color:isToday?th.accent:(th.night?"rgba(255,255,255,0.3)":"rgba(0,0,0,0.3)"),textTransform:"uppercase",letterSpacing:.4}}>{["Su","Mo","Tu","We","Th","Fr","Sa"][d.getDay()]}</span>
+                              <span style={{fontSize:10,fontWeight:isToday?700:500,color:isToday?"#fff":th.textMuted,
+                                ...(isToday?{background:th.accent,borderRadius:12,padding:"0 5px",lineHeight:"16px"}:{})}}>{d.getDate()}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
-                })}
+                })()}
                 {unit==="week"&&Array.from({length:totalBlocks},(_,i)=>{
                   const startDay=weekViewStartDay+i*7;
                   const d=dateAt(startDay);
