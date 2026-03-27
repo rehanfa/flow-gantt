@@ -278,12 +278,150 @@ function mkItemFromLegacy(id,name,type,startDay,workingDays,...rest){
   return mkItem(id,name,type,startDate,endDate,...rest);
 }
 
+// ─── LEAVE & HOLIDAY CONSTANTS ────────────────────────────────────────────────
+const REGIONS=["UAE","India","Pakistan","None"];
+const LEAVE_TYPES=["Annual","Sick","Public Holiday"];
+const LEAVE_COLORS={Annual:"#3b82f6",Sick:"#f97316","Public Holiday":"#8b5cf6"};
+
+const REGION_HOLIDAYS={
+  UAE:[
+    {date:"2026-01-01",name:"New Year's Day"},
+    {date:"2026-03-20",name:"Isra Mi'raj"},
+    {date:"2026-03-30",name:"Ramadan Start (approx)"},
+    {date:"2026-04-29",name:"Eid Al-Fitr"},
+    {date:"2026-04-30",name:"Eid Al-Fitr Holiday"},
+    {date:"2026-05-01",name:"Eid Al-Fitr Holiday"},
+    {date:"2026-06-06",name:"Arafat Day"},
+    {date:"2026-06-07",name:"Eid Al-Adha"},
+    {date:"2026-06-08",name:"Eid Al-Adha Holiday"},
+    {date:"2026-06-09",name:"Eid Al-Adha Holiday"},
+    {date:"2026-06-27",name:"Islamic New Year"},
+    {date:"2026-09-05",name:"Prophet's Birthday"},
+    {date:"2026-11-30",name:"Commemoration Day"},
+    {date:"2026-12-02",name:"UAE National Day"},
+    {date:"2026-12-03",name:"UAE National Day Holiday"},
+    {date:"2025-01-01",name:"New Year's Day"},
+    {date:"2025-01-29",name:"Isra Mi'raj"},
+    {date:"2025-03-30",name:"Eid Al-Fitr"},
+    {date:"2025-03-31",name:"Eid Al-Fitr Holiday"},
+    {date:"2025-04-01",name:"Eid Al-Fitr Holiday"},
+    {date:"2025-06-06",name:"Eid Al-Adha"},
+    {date:"2025-06-07",name:"Eid Al-Adha Holiday"},
+    {date:"2025-06-08",name:"Eid Al-Adha Holiday"},
+    {date:"2025-06-26",name:"Islamic New Year"},
+    {date:"2025-09-04",name:"Prophet's Birthday"},
+    {date:"2025-11-30",name:"Commemoration Day"},
+    {date:"2025-12-02",name:"UAE National Day"},
+    {date:"2025-12-03",name:"UAE National Day Holiday"},
+  ],
+  India:[
+    {date:"2026-01-01",name:"New Year's Day"},
+    {date:"2026-01-26",name:"Republic Day"},
+    {date:"2026-03-03",name:"Holi"},
+    {date:"2026-04-02",name:"Ram Navami"},
+    {date:"2026-04-03",name:"Good Friday"},
+    {date:"2026-04-14",name:"Dr. Ambedkar Jayanti"},
+    {date:"2026-05-01",name:"Maharashtra Day / Labour Day"},
+    {date:"2026-08-15",name:"Independence Day"},
+    {date:"2026-08-22",name:"Janmashtami"},
+    {date:"2026-10-02",name:"Gandhi Jayanti"},
+    {date:"2026-10-20",name:"Dussehra"},
+    {date:"2026-11-09",name:"Diwali"},
+    {date:"2026-11-10",name:"Diwali Holiday"},
+    {date:"2026-12-25",name:"Christmas Day"},
+    {date:"2025-01-26",name:"Republic Day"},
+    {date:"2025-03-14",name:"Holi"},
+    {date:"2025-03-31",name:"Eid Al-Fitr"},
+    {date:"2025-04-10",name:"Ram Navami"},
+    {date:"2025-04-14",name:"Dr. Ambedkar Jayanti"},
+    {date:"2025-04-18",name:"Good Friday"},
+    {date:"2025-08-15",name:"Independence Day"},
+    {date:"2025-08-16",name:"Janmashtami"},
+    {date:"2025-10-02",name:"Gandhi Jayanti"},
+    {date:"2025-10-02",name:"Dussehra"},
+    {date:"2025-10-20",name:"Diwali"},
+    {date:"2025-12-25",name:"Christmas Day"},
+  ],
+  Pakistan:[
+    {date:"2026-02-05",name:"Kashmir Day"},
+    {date:"2026-03-23",name:"Pakistan Day"},
+    {date:"2026-04-29",name:"Eid Al-Fitr"},
+    {date:"2026-04-30",name:"Eid Al-Fitr Holiday"},
+    {date:"2026-05-01",name:"Labour Day"},
+    {date:"2026-06-07",name:"Eid Al-Adha"},
+    {date:"2026-06-08",name:"Eid Al-Adha Holiday"},
+    {date:"2026-06-09",name:"Eid Al-Adha Holiday"},
+    {date:"2026-06-27",name:"Islamic New Year"},
+    {date:"2026-08-14",name:"Independence Day"},
+    {date:"2026-09-05",name:"Prophet's Birthday"},
+    {date:"2026-11-09",name:"Iqbal Day"},
+    {date:"2026-12-25",name:"Quaid-e-Azam Day"},
+    {date:"2025-02-05",name:"Kashmir Day"},
+    {date:"2025-03-23",name:"Pakistan Day"},
+    {date:"2025-03-30",name:"Eid Al-Fitr"},
+    {date:"2025-03-31",name:"Eid Al-Fitr Holiday"},
+    {date:"2025-05-01",name:"Labour Day"},
+    {date:"2025-06-06",name:"Eid Al-Adha"},
+    {date:"2025-06-07",name:"Eid Al-Adha Holiday"},
+    {date:"2025-08-14",name:"Independence Day"},
+    {date:"2025-09-04",name:"Prophet's Birthday"},
+    {date:"2025-11-09",name:"Iqbal Day"},
+    {date:"2025-12-25",name:"Quaid-e-Azam Day"},
+  ],
+};
+
+// Build a Set of ISO date strings that are holidays/leaves for fast lookup
+function buildHolidaySet(project,member){
+  const dates=new Set();
+  // Project-level holidays
+  const ph=project?.holidays?.dates||[];
+  ph.forEach(h=>dates.add(h.date));
+  // Member region holidays
+  if(member?.region&&member.region!=="None"){
+    const rh=REGION_HOLIDAYS[member.region]||[];
+    rh.forEach(h=>dates.add(h.date));
+  }
+  // Member personal leaves
+  if(member?.leaves){
+    member.leaves.forEach(lv=>{
+      const s=new Date(lv.startDate), e=new Date(lv.endDate);
+      const d=new Date(s);
+      while(d<=e){dates.add(toISO(d));d.setDate(d.getDate()+1);}
+    });
+  }
+  return dates;
+}
+
+function addWorkingDaysWithHolidays(startStr,n,holidaySet){
+  if(!holidaySet||holidaySet.size===0)return addWorkingDays(startStr,n);
+  const d=new Date(parseDate(startStr));
+  let added=0;
+  let safety=0;
+  while(added<n&&safety<500){
+    d.setDate(d.getDate()+1);
+    safety++;
+    if(!isWeekend(d)&&!holidaySet.has(toISO(d)))added++;
+  }
+  return toISO(d);
+}
+
+// Get all holiday dates for a project (union of project holidays + all member region holidays)
+function getProjectHolidayDates(project,members){
+  const dates=new Set();
+  const ph=project?.holidays?.dates||[];
+  ph.forEach(h=>dates.add(h.date));
+  const projectMemberIds=new Set(project?.members||[]);
+  members.filter(m=>projectMemberIds.has(m.id)&&m.region&&m.region!=="None")
+    .forEach(m=>{(REGION_HOLIDAYS[m.region]||[]).forEach(h=>dates.add(h.date));});
+  return dates;
+}
+
 const SEED_MEMBERS=[
-  {id:"m1",name:"Alice Chen",  email:"alice@acme.com", role:"Admin",  avatar:"AC",color:"#4f6ee8"},
-  {id:"m2",name:"Bob Martin",  email:"bob@acme.com",   role:"Member", avatar:"BM",color:"#3b82f6"},
-  {id:"m3",name:"Carol Singh", email:"carol@acme.com", role:"Member", avatar:"CS",color:"#22c55e"},
-  {id:"m4",name:"David Park",  email:"david@acme.com", role:"Viewer", avatar:"DP",color:"#f97316"},
-  {id:"m5",name:"Eve Torres",  email:"eve@acme.com",   role:"Member", avatar:"ET",color:"#ec4899"},
+  {id:"m1",name:"Alice Chen",  email:"alice@acme.com", role:"Admin",  avatar:"AC",color:"#4f6ee8",region:"UAE",    leaves:[]},
+  {id:"m2",name:"Bob Martin",  email:"bob@acme.com",   role:"Member", avatar:"BM",color:"#3b82f6",region:"India",  leaves:[]},
+  {id:"m3",name:"Carol Singh", email:"carol@acme.com", role:"Member", avatar:"CS",color:"#22c55e",region:"Pakistan",leaves:[]},
+  {id:"m4",name:"David Park",  email:"david@acme.com", role:"Viewer", avatar:"DP",color:"#f97316",region:"None",   leaves:[]},
+  {id:"m5",name:"Eve Torres",  email:"eve@acme.com",   role:"Member", avatar:"ET",color:"#ec4899",region:"UAE",    leaves:[]},
 ];
 
 const SEED_TASKS=[
@@ -1314,7 +1452,7 @@ function AddProjectModal({onSave,onClose,existing}){
 function MemberModal({member,onSave,onClose}){
   const th=useTheme();
   const tIS=mkIS(th);
-  const [form,setForm]=useState(member||{id:"m"+uid(),name:"",email:"",role:"Member",avatar:"",color:PROJECT_COLORS[Math.floor(Math.random()*PROJECT_COLORS.length)]});
+  const [form,setForm]=useState(member||{id:"m"+uid(),name:"",email:"",role:"Member",avatar:"",color:PROJECT_COLORS[Math.floor(Math.random()*PROJECT_COLORS.length)],region:"None",leaves:[]});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   useEffect(()=>{if(!member&&form.name)s("avatar",form.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase());},[form.name]);
   const footer=(
@@ -1327,7 +1465,7 @@ function MemberModal({member,onSave,onClose}){
     </div>
   );
   return(
-    <Modal onClose={onClose} width={420} footer={footer}>
+    <Modal onClose={onClose} width={440} footer={footer}>
       <ModalHeader title={member?"Edit Member":"Add Member"} onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
         <Field label="Full Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Jane Doe" autoFocus/></Field>
@@ -1339,6 +1477,20 @@ function MemberModal({member,onSave,onClose}){
             </select>
             <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
           </div>
+        </Field>
+        <Field label="Region / Holidays">
+          <div style={{position:"relative"}}>
+            <select style={mkSS(th)} value={form.region||"None"} onChange={e=>s("region",e.target.value)}>
+              {REGIONS.map(r=><option key={r} value={r}>{r==="None"?"No Region":r}</option>)}
+            </select>
+            <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
+          </div>
+          {form.region&&form.region!=="None"&&(
+            <div style={{fontSize:11,color:th.textMuted,marginTop:4,display:"flex",alignItems:"center",gap:4}}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              {(REGION_HOLIDAYS[form.region]||[]).length} pre-loaded holidays for {form.region}
+            </div>
+          )}
         </Field>
         <Field label="Color">
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
@@ -3097,6 +3249,71 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
                     background:th.night?"rgba(255,255,255,0.025)":"rgba(0,0,0,0.025)",pointerEvents:"none",zIndex:1}}/>;
                 })}
 
+                {/* Holiday column shading (Day view only) — only from saved project.holidays.dates */}
+                {unit==="day"&&(()=>{
+                  const savedHols=project.holidays?.dates||[];
+                  if(!savedHols.length)return null;
+                  const holMap={};savedHols.forEach(h=>{holMap[h.date]={name:h.name,region:h.region||"Custom"};});
+                  return Array.from({length:totalBlocks},(_,i)=>{
+                    const d=dateAt(dayViewStartDay+i);
+                    const iso=toISO(d);
+                    const hol=holMap[iso];
+                    if(!hol)return null;
+                    return(
+                      <div key={"hol"+i} title={`${hol.region!=="Custom"?`[${hol.region}] `:""}${hol.name}`}
+                        style={{position:"absolute",left:i*blockW,top:0,width:blockW,height:"100%",
+                          background:"rgba(245,158,11,0.12)",
+                          borderLeft:"1px solid rgba(245,158,11,0.25)",
+                          pointerEvents:"none",zIndex:1}}>
+                        <div style={{position:"absolute",top:2,left:2,fontSize:7,color:"#f59e0b",fontWeight:700,
+                          writingMode:"vertical-rl",transform:"rotate(180deg)",maxHeight:60,overflow:"hidden",
+                          opacity:.7,letterSpacing:.3}}>
+                          {hol.name.length>12?hol.name.slice(0,10)+"…":hol.name}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+
+                {/* Member leave row shading */}
+                {(()=>{
+                  const memberMap2={};members.forEach(m=>memberMap2[m.id]=m);
+                  let yOff=0;
+                  return flatRows.map((row,ri)=>{
+                    const rh=rowH(row);
+                    const y=yOff; yOff+=rh;
+                    if(row.type!=="task"||!row.task||!row.task.assigneeId)return null;
+                    const m=memberMap2[row.task.assigneeId];
+                    if(!m||!(m.leaves||[]).length)return null;
+                    const leaveRanges=m.leaves.map(lv=>({start:lv.startDate,end:lv.endDate,type:lv.type}));
+                    const bars=[];
+                    if(unit==="day"){
+                      leaveRanges.forEach(({start,end,type})=>{
+                        const ls=daysFromBase(parseDate(start))-dayViewStartDay;
+                        const le=daysFromBase(parseDate(end))-dayViewStartDay;
+                        const visStart=Math.max(0,ls);
+                        const visEnd=Math.min(totalBlocks-1,le);
+                        if(visStart>visEnd)return;
+                        const lc=LEAVE_COLORS[type]||"#3b82f6";
+                        bars.push(
+                          <div key={type+start} title={`${m.name} - ${type} Leave`}
+                            style={{position:"absolute",left:visStart*blockW,top:rh*0.25,
+                              width:(visEnd-visStart+1)*blockW,height:rh*0.5,
+                              background:lc+"22",border:`1px solid ${lc}44`,
+                              borderRadius:4,pointerEvents:"none",zIndex:4}}/>
+                        );
+                      });
+                    }
+                    if(!bars.length)return null;
+                    return(
+                      <div key={"lv"+ri} style={{position:"absolute",top:y,left:0,right:0,height:rh,
+                        pointerEvents:"none",overflow:"hidden"}}>
+                        {bars}
+                      </div>
+                    );
+                  });
+                })()}
+
                 {/* Today column highlight */}
                 {todayLineLeft>=0&&<div style={{position:"absolute",left:Math.max(0,todayLineLeft),top:0,
                   width:blockW,height:"100%",
@@ -3701,9 +3918,14 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
+  const [addingLeave,setAddingLeave]=useState(false);
+  const [newLeave,setNewLeave]=useState({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});
   const projectMembers=members.filter(m=>project.members.includes(m.id));
   const allItems=useMemo(()=>collectAll(project.tasks),[project.tasks]);
   const memberItems=sel?allItems.filter(x=>x.assigneeId===sel.id):[];
+
+  // Reset leave form when selection changes
+  useEffect(()=>{setAddingLeave(false);setNewLeave({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});},[sel?.id]);
 
   const openMemberModal=(member)=>setEditMember(member??null);
   const ROLE_C={Admin:"#7c3aed",Member:"#2563eb",Viewer:"#64748b"};
@@ -3910,6 +4132,92 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                 </div>
               );
             })}
+          </div>
+
+          {/* ── Leave management ── */}
+          <div style={{borderTop:`1px solid ${th.border}`,flexShrink:0}}>
+            <div style={{padding:"10px 16px 6px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <div style={{display:"flex",alignItems:"center",gap:6}}>
+                <span style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",letterSpacing:.8}}>Leaves</span>
+                {(sel.leaves||[]).length>0&&(
+                  <span style={{fontSize:10,color:th.textFaint,background:th.night?"rgba(255,255,255,0.06)":th.border,
+                    padding:"1px 7px",borderRadius:10,fontWeight:600}}>{(sel.leaves||[]).length}</span>
+                )}
+              </div>
+              <button onClick={()=>setAddingLeave(true)}
+                style={{display:"flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:7,
+                  border:`1px solid ${th.accent}`,background:th.accent+"12",color:th.accent,
+                  cursor:"pointer",fontSize:11,fontWeight:600}}>
+                + Add Leave
+              </button>
+            </div>
+
+            {addingLeave&&(
+              <div style={{margin:"0 12px 10px",padding:"12px",borderRadius:10,
+                border:`1px solid ${th.border}`,background:th.night?"rgba(255,255,255,0.03)":th.panelBg}}>
+                <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                  <div style={{display:"flex",gap:8}}>
+                    <select value={newLeave.type} onChange={e=>setNewLeave(v=>({...v,type:e.target.value}))}
+                      style={{...mkIS(th),flex:1,height:32,fontSize:12}}>
+                      {LEAVE_TYPES.map(t=><option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div style={{display:"flex",gap:6,alignItems:"center"}}>
+                    <input type="date" value={newLeave.startDate} onChange={e=>setNewLeave(v=>({...v,startDate:e.target.value}))}
+                      style={{...mkIS(th),flex:1,height:32,fontSize:12}}/>
+                    <span style={{color:th.textFaint,fontSize:11}}>to</span>
+                    <input type="date" value={newLeave.endDate} onChange={e=>setNewLeave(v=>({...v,endDate:e.target.value}))}
+                      style={{...mkIS(th),flex:1,height:32,fontSize:12}}/>
+                  </div>
+                  <input placeholder="Note (optional)" value={newLeave.note}
+                    onChange={e=>setNewLeave(v=>({...v,note:e.target.value}))}
+                    style={{...mkIS(th),height:30,fontSize:12}}/>
+                  <div style={{display:"flex",gap:6,justifyContent:"flex-end"}}>
+                    <button onClick={()=>setAddingLeave(false)}
+                      style={{padding:"4px 12px",borderRadius:7,border:`1px solid ${th.border}`,
+                        background:"none",color:th.textMuted,cursor:"pointer",fontSize:11}}>Cancel</button>
+                    <button onClick={()=>{
+                      if(!newLeave.startDate||!newLeave.endDate)return;
+                      const leave={id:"lv"+uid(),type:newLeave.type,startDate:newLeave.startDate,endDate:newLeave.endDate,note:newLeave.note};
+                      const updated={...sel,leaves:[...(sel.leaves||[]),leave]};
+                      setMembers(prev=>prev.map(m=>m.id===sel.id?updated:m));
+                      setSel(updated);
+                      setAddingLeave(false);
+                      setNewLeave({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});
+                    }}
+                      style={{padding:"4px 12px",borderRadius:7,border:"none",
+                        background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>Save</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {(sel.leaves||[]).length===0&&!addingLeave&&(
+              <div style={{padding:"8px 16px 12px",fontSize:12,color:th.textFaint}}>No leaves recorded.</div>
+            )}
+            <div style={{maxHeight:180,overflowY:"auto"}}>
+              {(sel.leaves||[]).map((lv,li)=>{
+                const lc=LEAVE_COLORS[lv.type]||th.accent;
+                return(
+                  <div key={lv.id||li} style={{display:"flex",alignItems:"center",gap:8,
+                    padding:"7px 16px",borderTop:`1px solid ${th.border}22`}}>
+                    <div style={{width:8,height:8,borderRadius:2,background:lc,flexShrink:0}}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:11,fontWeight:600,color:th.textPrimary}}>{lv.type}</div>
+                      <div style={{fontSize:10,color:th.textFaint}}>{lv.startDate} → {lv.endDate}{lv.note?` · ${lv.note}`:""}</div>
+                    </div>
+                    <button onClick={()=>{
+                      const updated={...sel,leaves:(sel.leaves||[]).filter((_,i)=>i!==li)};
+                      setMembers(prev=>prev.map(m=>m.id===sel.id?updated:m));
+                      setSel(updated);
+                    }}
+                      style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
+                        fontSize:12,padding:"2px 4px",borderRadius:4,flexShrink:0}}
+                      className="btn-ghost">✕</button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </>
       ):(
@@ -4939,6 +5247,7 @@ function ProjectHeader({project,members,activePage,setActivePage,onBack,onEdit,o
     {id:"members",label:"Members"},
     {id:"groups",label:"Groups"},
     {id:"types",label:"Types"},
+    {id:"holidays",label:"Holidays"},
   ];
 
   // Compute badge counts for tabs
@@ -5681,6 +5990,7 @@ export default function App(){
                     {activePage==="members"&&<MembersView project={activeProject} members={members} setMembers={setMembers} onUpdateProject={updateProject}/>}
                     {activePage==="groups"&&<ManageGroupsInline project={activeProject} onUpdateProject={updateProject}/>}
                     {activePage==="types"&&<ManageTypesInline project={activeProject} onUpdateProject={updateProject}/>}
+                    {activePage==="holidays"&&<ManageHolidaysInline project={activeProject} onUpdateProject={updateProject} members={members}/>}
                   </div>
                 </div>
               </div>
@@ -5803,11 +6113,367 @@ export default function App(){
 }
 
 // ─── INLINE GROUP/TYPE VIEWS (for tab routing) ────────────────────────────────
-function ManageGroupsInline({project,onUpdateProject}){
+// ─── MANAGE HOLIDAYS INLINE ───────────────────────────────────────────────────
+function ManageHolidaysInline({project,onUpdateProject,members}){
   const th=useTheme();
   const tIS=mkIS(th);
   const showToast=useToast();
-  const [groups,setGroups]=useState(project.groups||["General"]);
+
+  const [holidays,setHolidays]=useState(project.holidays?.dates||[]);
+  const [dirty,setDirty]=useState(false);
+  const [newH,setNewH]=useState({date:toISO(new Date()),name:"",region:"Custom"});
+  const [tab,setTab]=useState("project");
+  const [editIdx,setEditIdx]=useState(null); // index of row being edited
+  const [editVal,setEditVal]=useState({name:"",date:"",region:""});
+  const [presetRegion,setPresetRegion]=useState("None");
+
+  // Region color map for badges
+  const REGION_COLORS={UAE:"#3b82f6",India:"#f97316",Pakistan:"#22c55e",Custom:"#8b5cf6"};
+
+  const save=()=>{
+    onUpdateProject({...project,holidays:{dates:holidays}});
+    showToast("Holidays saved","success");
+    setDirty(false);
+  };
+  const resetHolidays=()=>{
+    setHolidays(project.holidays?.dates||[]);
+    setDirty(false);
+    setEditIdx(null);
+  };
+
+  const addHoliday=()=>{
+    if(!newH.date||!newH.name.trim())return;
+    if(holidays.some(h=>h.date===newH.date&&h.region===newH.region)){
+      showToast("This date is already added for this region","error");return;
+    }
+    setHolidays(h=>[...h,{date:newH.date,name:newH.name.trim(),region:newH.region}]
+      .sort((a,b)=>a.date.localeCompare(b.date)));
+    setNewH({date:toISO(new Date()),name:"",region:"Custom"});
+    setDirty(true);
+  };
+
+  const loadPreset=()=>{
+    if(presetRegion==="None")return;
+    const preset=(REGION_HOLIDAYS[presetRegion]||[]).map(h=>({date:h.date,name:h.name,region:presetRegion}));
+    let added=0;
+    setHolidays(prev=>{
+      const merged=[...prev];
+      preset.forEach(p=>{
+        // Allow same date from different regions
+        if(!merged.some(h=>h.date===p.date&&h.region===p.region)){merged.push(p);added++;}
+      });
+      return merged.sort((a,b)=>a.date.localeCompare(b.date));
+    });
+    setDirty(true);
+    setTimeout(()=>showToast(`Loaded ${added} new holidays from ${presetRegion}`,"success"),0);
+  };
+
+  const startEdit=(i)=>{
+    setEditIdx(i);
+    setEditVal({name:holidays[i].name,date:holidays[i].date,region:holidays[i].region||"Custom"});
+  };
+  const commitEdit=()=>{
+    if(!editVal.name.trim()||!editVal.date)return;
+    setHolidays(prev=>prev.map((h,i)=>i===editIdx?{...h,name:editVal.name.trim(),date:editVal.date,region:editVal.region}:h)
+      .sort((a,b)=>a.date.localeCompare(b.date)));
+    setEditIdx(null);
+    setDirty(true);
+  };
+  const removeHoliday=(i)=>{setHolidays(h=>h.filter((_,j)=>j!==i));setDirty(true);if(editIdx===i)setEditIdx(null);};
+
+  const projectMembers=members.filter(m=>(project.members||[]).includes(m.id));
+  const fmtDate=(s)=>{try{return new Date(s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}catch{return s;}};
+
+  // Group holidays by region for display
+  const byRegion=useMemo(()=>{
+    const g={};
+    holidays.forEach((h,i)=>{const r=h.region||"Custom";if(!g[r])g[r]=[];g[r].push({...h,_idx:i});});
+    return g;
+  },[holidays]);
+
+  const RegionBadge=({region})=>{
+    const c=REGION_COLORS[region]||"#64748b";
+    return(
+      <span style={{fontSize:9,fontWeight:700,padding:"2px 7px",borderRadius:10,
+        background:c+"18",color:c,border:`1px solid ${c}30`,
+        textTransform:"uppercase",letterSpacing:.5,flexShrink:0,whiteSpace:"nowrap"}}>
+        {region}
+      </span>
+    );
+  };
+
+  return(
+    <div style={{flex:1,overflowY:"auto",padding:"24px 28px",background:th.cardBg}}>
+      <div style={{maxWidth:640}}>
+
+        {/* Header */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+          <div>
+            <h2 style={{fontSize:16,fontWeight:700,color:th.textPrimary,margin:0}}>Holidays & Leaves</h2>
+            <p style={{fontSize:12,color:th.textMuted,marginTop:3,marginBottom:0}}>
+              Only holidays saved here are shown on the Gantt chart.
+            </p>
+          </div>
+          <button onClick={save}
+            style={{padding:"8px 18px",borderRadius:9,border:"none",
+              background:dirty?th.accent:th.border,color:dirty?"#fff":th.textMuted,
+              cursor:dirty?"pointer":"default",fontSize:12,fontWeight:600,
+              display:"flex",alignItems:"center",gap:6,flexShrink:0,transition:"all .15s",
+              boxShadow:dirty?`0 2px 8px ${th.accent}44`:"none"}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            {dirty?"Save Changes":"Saved"}
+          </button>
+        </div>
+
+        {dirty&&(
+          <div style={{fontSize:11,color:th.accent,background:th.accent+"12",border:`1px solid ${th.accent}30`,
+            borderRadius:7,padding:"5px 12px",marginBottom:16,display:"inline-flex",alignItems:"center",gap:8}}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Unsaved changes — not yet applied to Gantt
+            <button onClick={resetHolidays}
+              style={{background:"none",border:`1px solid ${th.accent}40`,borderRadius:5,
+                color:th.accent,cursor:"pointer",fontSize:10,fontWeight:600,padding:"1px 8px",lineHeight:"16px"}}>
+              Reset
+            </button>
+          </div>
+        )}
+
+        {/* Sub-tabs */}
+        <div style={{display:"flex",gap:4,marginBottom:20,marginTop:dirty?0:16,
+          background:th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)",
+          borderRadius:10,padding:3,width:"fit-content"}}>
+          {[{id:"project",label:"Project Holidays"},{id:"members",label:"Member Leaves"}].map(t=>(
+            <button key={t.id} onClick={()=>setTab(t.id)}
+              style={{padding:"5px 14px",borderRadius:8,border:"none",fontSize:12,fontWeight:tab===t.id?600:400,
+                background:tab===t.id?(th.night?"rgba(255,255,255,0.1)":"#fff"):"transparent",
+                color:tab===t.id?th.textPrimary:th.textMuted,cursor:"pointer",
+                boxShadow:tab===t.id&&!th.night?"0 1px 4px rgba(0,0,0,.08)":"none",
+                transition:"all .12s"}}>
+              {t.label}
+              {t.id==="project"&&holidays.length>0&&(
+                <span style={{marginLeft:5,fontSize:9,fontWeight:700,
+                  background:th.accent+"20",color:th.accent,
+                  padding:"1px 5px",borderRadius:8}}>{holidays.length}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {tab==="project"&&(
+          <div>
+            {/* Load regional preset */}
+            <div style={{padding:"12px 14px",borderRadius:10,border:`1px solid ${th.border}`,
+              background:th.night?"rgba(255,255,255,0.02)":th.panelBg,marginBottom:16}}>
+              <div style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",
+                letterSpacing:.7,marginBottom:10}}>Load Regional Preset</div>
+              <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+                {["UAE","India","Pakistan"].map(r=>{
+                  const c=REGION_COLORS[r];
+                  const alreadyLoaded=holidays.some(h=>h.region===r);
+                  return(
+                    <button key={r} onClick={()=>{setPresetRegion(r);}}
+                      style={{padding:"6px 14px",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",
+                        border:`2px solid ${presetRegion===r?c:th.border}`,
+                        background:presetRegion===r?c+"15":"none",
+                        color:presetRegion===r?c:th.textMuted,
+                        transition:"all .12s",display:"flex",alignItems:"center",gap:5}}>
+                      {r}
+                      {alreadyLoaded&&<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
+                    </button>
+                  );
+                })}
+                <button onClick={loadPreset} disabled={presetRegion==="None"}
+                  style={{padding:"6px 16px",height:34,borderRadius:8,border:"none",
+                    background:presetRegion!=="None"?th.accent:th.border,
+                    color:"#fff",cursor:presetRegion!=="None"?"pointer":"not-allowed",
+                    fontSize:12,fontWeight:600,flexShrink:0,marginLeft:"auto"}}>
+                  Load {presetRegion!=="None"?`${(REGION_HOLIDAYS[presetRegion]||[]).length} dates`:""}
+                </button>
+              </div>
+              {presetRegion!=="None"&&(
+                <div style={{fontSize:11,color:th.textFaint,marginTop:8}}>
+                  Existing {presetRegion} dates will be skipped. Click Save to apply to Gantt.
+                </div>
+              )}
+            </div>
+
+            {/* Existing holidays grouped by region */}
+            {holidays.length===0?(
+              <div style={{fontSize:12,color:th.textFaint,padding:"20px 0",textAlign:"center",
+                border:`1px dashed ${th.border}`,borderRadius:10}}>
+                No holidays added yet. Load a regional preset or add manually below.
+              </div>
+            ):(
+              <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:16}}>
+                {Object.entries(byRegion).map(([region,items])=>{
+                  const rc=REGION_COLORS[region]||"#64748b";
+                  return(
+                    <div key={region} style={{borderRadius:10,border:`1px solid ${rc}30`,overflow:"hidden"}}>
+                      {/* Region header */}
+                      <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",
+                        background:rc+"10",borderBottom:`1px solid ${rc}20`}}>
+                        <div style={{width:8,height:8,borderRadius:"50%",background:rc,flexShrink:0}}/>
+                        <span style={{fontSize:11,fontWeight:700,color:rc,textTransform:"uppercase",letterSpacing:.5}}>{region}</span>
+                        <span style={{fontSize:10,color:rc,opacity:.7}}>{items.length} date{items.length!==1?"s":""}</span>
+                        <div style={{flex:1}}/>
+                        <button onClick={()=>{
+                          const idxs=new Set(items.map(i=>i._idx));
+                          setHolidays(prev=>prev.filter((_,i)=>!idxs.has(i)));
+                          setDirty(true);
+                        }}
+                          style={{fontSize:10,color:rc,background:"none",border:`1px solid ${rc}30`,
+                            borderRadius:5,padding:"2px 8px",cursor:"pointer",fontWeight:600}}>
+                          Remove all
+                        </button>
+                      </div>
+                      {/* Holiday rows */}
+                      {items.map((h)=>{
+                        const isEditing=editIdx===h._idx;
+                        return(
+                          <div key={h._idx} style={{borderBottom:`1px solid ${th.border}22`,
+                            background:isEditing?(th.night?"rgba(255,255,255,0.04)":rc+"06"):"transparent"}}>
+                            {isEditing?(
+                              <div style={{padding:"8px 12px",display:"flex",flexDirection:"column",gap:6}}>
+                                <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+                                  <input type="date" value={editVal.date}
+                                    onChange={e=>setEditVal(v=>({...v,date:e.target.value}))}
+                                    style={{...tIS,height:30,fontSize:12,flexShrink:0}}/>
+                                  <input value={editVal.name}
+                                    onChange={e=>setEditVal(v=>({...v,name:e.target.value}))}
+                                    onKeyDown={e=>e.key==="Enter"&&commitEdit()}
+                                    placeholder="Holiday name…"
+                                    style={{...tIS,flex:1,minWidth:120,height:30,fontSize:12}}/>
+                                  <select value={editVal.region}
+                                    onChange={e=>setEditVal(v=>({...v,region:e.target.value}))}
+                                    style={{...tIS,height:30,fontSize:12,width:110}}>
+                                    {["UAE","India","Pakistan","Custom"].map(r=><option key={r} value={r}>{r}</option>)}
+                                  </select>
+                                </div>
+                                <div style={{display:"flex",gap:6,justifyContent:"flex-end"}}>
+                                  <button onClick={()=>setEditIdx(null)}
+                                    style={{padding:"3px 10px",borderRadius:6,border:`1px solid ${th.border}`,
+                                      background:"none",color:th.textMuted,cursor:"pointer",fontSize:11}}>Cancel</button>
+                                  <button onClick={commitEdit}
+                                    style={{padding:"3px 10px",borderRadius:6,border:"none",
+                                      background:th.accent,color:"#fff",cursor:"pointer",fontSize:11,fontWeight:600}}>Done</button>
+                                </div>
+                              </div>
+                            ):(
+                              <div style={{display:"flex",alignItems:"center",gap:8,padding:"7px 12px"}}>
+                                <div style={{flex:1,minWidth:0}}>
+                                  <span style={{fontSize:12,fontWeight:500,color:th.textPrimary}}>{h.name}</span>
+                                </div>
+                                <span style={{fontSize:10,color:th.textFaint,flexShrink:0,whiteSpace:"nowrap"}}>{fmtDate(h.date)}</span>
+                                <button onClick={()=>startEdit(h._idx)}
+                                  title="Edit"
+                                  style={{background:"none",border:`1px solid ${th.border}`,color:th.textMuted,
+                                    cursor:"pointer",fontSize:10,padding:"2px 7px",borderRadius:5,flexShrink:0}}
+                                  className="btn-ghost">
+                                  Edit
+                                </button>
+                                <button onClick={()=>removeHoliday(h._idx)}
+                                  style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
+                                    fontSize:13,padding:"2px 4px",borderRadius:4,flexShrink:0}}
+                                  className="btn-ghost">✕</button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Add manually */}
+            <div style={{padding:"14px",borderRadius:10,border:`1px dashed ${th.border}`,
+              background:th.night?"rgba(255,255,255,0.01)":"rgba(0,0,0,0.01)"}}>
+              <div style={{fontSize:11,fontWeight:700,color:th.textMuted,textTransform:"uppercase",
+                letterSpacing:.7,marginBottom:10}}>Add Manually</div>
+              <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+                <input type="date" value={newH.date} onChange={e=>setNewH(v=>({...v,date:e.target.value}))}
+                  style={{...tIS,height:34,fontSize:12,flexShrink:0}}/>
+                <input value={newH.name} onChange={e=>setNewH(v=>({...v,name:e.target.value}))}
+                  placeholder="Holiday name…" onKeyDown={e=>e.key==="Enter"&&addHoliday()}
+                  style={{...tIS,flex:1,minWidth:120,height:34,fontSize:12}}/>
+                <select value={newH.region} onChange={e=>setNewH(v=>({...v,region:e.target.value}))}
+                  style={{...tIS,height:34,fontSize:12,width:110,flexShrink:0}}>
+                  {["UAE","India","Pakistan","Custom"].map(r=><option key={r} value={r}>{r}</option>)}
+                </select>
+                <button onClick={addHoliday} disabled={!newH.name.trim()}
+                  style={{padding:"0 16px",height:34,borderRadius:8,border:"none",
+                    background:newH.name.trim()?th.accent:th.border,
+                    color:"#fff",cursor:newH.name.trim()?"pointer":"not-allowed",
+                    fontSize:12,fontWeight:600,flexShrink:0}}>
+                  + Add
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab==="members"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:12}}>
+            {projectMembers.length===0&&(
+              <div style={{fontSize:12,color:th.textFaint,padding:"20px 0",textAlign:"center"}}>
+                No members in this project yet.
+              </div>
+            )}
+            {projectMembers.map(m=>{
+              const leaves=m.leaves||[];
+              const regionHols=(REGION_HOLIDAYS[m.region]||[]).length;
+              const rc=REGION_COLORS[m.region]||"#64748b";
+              return(
+                <div key={m.id} style={{borderRadius:12,border:`1px solid ${th.border}`,overflow:"hidden",
+                  background:th.night?"rgba(255,255,255,0.02)":th.panelBg}}>
+                  <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",
+                    borderBottom:leaves.length>0?`1px solid ${th.border}44`:"none"}}>
+                    <Avatar name={m.avatar} color={m.color} size={32}/>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:13,fontWeight:600,color:th.textPrimary}}>{m.name}</div>
+                      <div style={{fontSize:11,color:th.textMuted,marginTop:2,display:"flex",alignItems:"center",gap:6}}>
+                        {m.region&&m.region!=="None"?(
+                          <span style={{display:"inline-flex",alignItems:"center",gap:4,
+                            padding:"1px 7px",borderRadius:9,fontSize:10,fontWeight:600,
+                            background:rc+"15",color:rc,border:`1px solid ${rc}25`}}>
+                            {m.region} · {regionHols} holidays
+                          </span>
+                        ):(
+                          <span style={{fontSize:10,color:th.textFaint}}>No region set</span>
+                        )}
+                        {leaves.length>0&&<span style={{color:th.textFaint,fontSize:10}}>· {leaves.length} leave{leaves.length!==1?"s":""}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  {leaves.map((lv,li)=>{
+                    const lc=LEAVE_COLORS[lv.type]||th.accent;
+                    return(
+                      <div key={lv.id||li} style={{display:"flex",alignItems:"center",gap:8,
+                        padding:"7px 14px",borderBottom:`1px solid ${th.border}22`}}>
+                        <div style={{width:8,height:8,borderRadius:2,background:lc,flexShrink:0}}/>
+                        <span style={{fontSize:11,fontWeight:600,color:lc,width:100,flexShrink:0}}>{lv.type}</span>
+                        <span style={{fontSize:11,color:th.textMuted,flex:1}}>{fmtDate(lv.startDate)} – {fmtDate(lv.endDate)}</span>
+                        {lv.note&&<span style={{fontSize:10,color:th.textFaint,fontStyle:"italic"}}>{lv.note}</span>}
+                      </div>
+                    );
+                  })}
+                  {leaves.length===0&&(
+                    <div style={{padding:"8px 14px",fontSize:11,color:th.textFaint}}>No leaves recorded.</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+function ManageGroupsInline({project,onUpdateProject}){
+  const th=useTheme();
   const [newName,setNewName]=useState("");
   const [editing,setEditing]=useState(null);
   const [dirty,setDirty]=useState(false);
