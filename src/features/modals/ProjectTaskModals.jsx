@@ -27,6 +27,7 @@ import {
 import { uid } from "../../domain/utils/taskTree.js";
 import { mkIS, mkSS } from "../views/viewStyles.js";
 import { saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
+import { buildProjectFromForm, createDefaultProjectForm } from "../../domain/services/projectService.js";
 
 function ChildRow({ child, members, onSave, onDelete, typeMeta }) {
   const th = useTheme();
@@ -265,13 +266,11 @@ export function TaskModal({ task, parentType, members, groups, taskTypes, typeMe
   );
 }
 
-const DEFAULT_GROUPS = ["Planning", "Design", "Development", "QA", "Release"];
-
 export function AddProjectModal({ onSave, onClose, existing }) {
   const th = useTheme();
   const { isMobile } = useBreakpoint();
   const tIS = mkIS(th);
-  const defaultNew = { name: "", description: "", color: PROJECT_COLORS[0], icon: PROJECT_ICONS[0], groups: [...DEFAULT_GROUPS], taskTypes: [...TASK_TYPES], typeMeta: { ...TYPE_META } };
+  const defaultNew = createDefaultProjectForm();
   const [form, setForm] = useState(existing || defaultNew);
   const [newGroup, setNewGroup] = useState("");
   const s = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -283,7 +282,7 @@ export function AddProjectModal({ onSave, onClose, existing }) {
   const footer = (
     <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", padding: "16px 28px 24px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}>
       <button onClick={onClose} style={{ padding: "10px 20px", borderRadius: 8, border: `1px solid ${th.border}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>Cancel</button>
-      <button disabled={!form.name.trim()} onClick={() => { if (form.name.trim()) { const groups = (form.groups || []).length ? form.groups : DEFAULT_GROUPS; const taskTypes = (form.taskTypes || []).length ? form.taskTypes : TASK_TYPES; const typeMeta = {}; taskTypes.forEach((t) => { typeMeta[t] = TYPE_META[t] || { icon: "✅", color: "#3b82f6" }; }); const p = isEdit ? { ...existing, ...form, groups, taskTypes, typeMeta } : { id: "p" + uid(), ...form, groups, taskTypes, typeMeta, members: [], tasks: [], status: "Planning", createdAt: new Date().toISOString() }; onSave(p); onClose(); } }} style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600 }}>
+      <button disabled={!form.name.trim()} onClick={() => { if (form.name.trim()) { onSave(buildProjectFromForm({ existingProject: existing, form, createProjectId: () => "p" + uid(), createdAt: new Date().toISOString() })); onClose(); } }} style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600 }}>
         {isEdit ? "Save Changes" : "Create Project"}
       </button>
     </div>

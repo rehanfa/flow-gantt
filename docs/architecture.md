@@ -136,11 +136,12 @@ src/
       ganttService.js
       holidayService.js
       memberService.js
+      projectService.js
       projectSettingsService.js
       taskService.js
 ```
 
-The current A8 slices move demo members/projects/task seed definitions out of `gantt-app.jsx` and introduce pure in-memory repository/service modules for project list updates, task save/delete/reorder flows, CSV member/task imports, holiday patching, project settings mutations (groups/types), member/team and leave updates, and gantt working-day calculations. App state ownership, props, and runtime behavior remain unchanged; UI code now calls explicit domain-layer interfaces instead of duplicating these manipulations inline.
+The current A8 slices move demo members/projects/task seed definitions out of `gantt-app.jsx` and introduce pure in-memory repository/service modules for project list updates, project create/edit shaping, task save/delete/reorder flows, CSV member/task imports, holiday patching, project settings mutations (groups/types), member/team and leave updates, and gantt working-day calculations. App state ownership, props, and runtime behavior remain unchanged; UI code now calls explicit domain-layer interfaces instead of duplicating these manipulations inline.
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -203,7 +204,7 @@ The current A8 slices move demo members/projects/task seed definitions out of `g
 - Follow-ups: In A8, continue with service/repository seams (tasks/members/holidays data operations) without altering current frontend/backend contracts.
 
 ### Stage Update - A8
-- Changes: Extracted demo seed members/projects/tasks into `src/domain/seeds/demoSeeds.js`, then added `projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`, `projectSettingsService`, `csvImportService`, and `memberService`; rewired task/member/holiday/settings/CSV callers to use those pure interfaces; and fixed a `TaskListView` hook-order regression uncovered during A8 runtime smoke validation.
+- Changes: Extracted demo seed members/projects/tasks into `src/domain/seeds/demoSeeds.js`, then added `projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`, `projectSettingsService`, `csvImportService`, `memberService`, and `projectService`; rewired task/member/holiday/settings/CSV/project-form callers to use those pure interfaces; and fixed a `TaskListView` hook-order regression uncovered during A8 runtime smoke validation.
 - Why: Introduce A8 service/repository boundaries incrementally while preserving the existing React state flow, and use each smoke batch to catch behavior drift before the next slice lands.
-- Impact: The monolith and feature views no longer own several duplicated mutation paths directly; task save/delete/reorder, CSV task/member imports, holiday saves/import merges, group/type settings updates, member/team/leave updates, gantt working-day counting, and project list updates now have explicit domain ownership.
-- Follow-ups: Continue A8 by moving any remaining direct project orchestration behind the same boundary style and finish focused smoke coverage for member/team, task delete, and group-management parity.
+- Impact: The monolith and feature views no longer own several duplicated mutation paths directly; project create/edit shaping, task save/delete/reorder, CSV task/member imports, holiday saves/import merges, group/type settings updates, member/team/leave updates, gantt working-day counting, and project list updates now have explicit domain ownership.
+- Follow-ups: Finish A8 with focused smoke coverage for CSV imports, member/team parity, task delete, and group-management flows, then assess whether any remaining shell-only project orchestration still merits extraction.

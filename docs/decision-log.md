@@ -114,6 +114,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: `MembersView` still composed multiple repository calls inline, which made the last member-specific mutations inconsistent with the rest of the A8 service-boundary direction.
 - Consequences: Member and leave update flows now have a clearer domain-level seam, while broader member-detail UI behavior and selection state remain unchanged and still live in the feature view.
 
+### DEC-018
+- Date: 2026-04-03
+- Decision: Move project create/edit form normalization and payload construction into a dedicated pure `projectService`, while keeping `AddProjectModal` responsible only for local form state and modal lifecycle.
+- Rationale: Project creation/editing still assembled normalized project objects inline in the modal, which was one of the last clear domain-shaping responsibilities still living in UI code.
+- Consequences: Project form defaults and saved payload construction now have explicit domain ownership, while navigation, toasts, and project list state remain in the shell.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -182,7 +188,7 @@ Record major technical/product decisions with rationale and consequences.
 - Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
 
 ### Stage Update - A8
-- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, DEC-016 for the CSV task/member import service slice, and DEC-017 for the member/leave orchestration service slice.
+- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, DEC-016 for the CSV task/member import service slice, DEC-017 for the member/leave orchestration service slice, and DEC-018 for the project form shaping service slice.
 - Why: Record the sequencing and scope constraints that shaped A8 so later slices keep extending the same boundary style without quietly broadening UX scope.
-- Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, CSV import merge behavior, and member/leave orchestration, while keeping `App` as the source of truth for state during the transition.
-- Follow-ups: Continue migrating remaining direct data manipulation paths to these modules, finish parity smoke checks for members/groups/task delete, and defer any backend/persistence switch until after behavior parity is proven.
+- Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, CSV import merge behavior, member/leave orchestration, and project form shaping, while keeping `App` as the source of truth for state during the transition.
+- Follow-ups: Finish parity smoke checks for CSV imports, members/groups/task delete, and defer any backend/persistence switch until after behavior parity is proven.
