@@ -11,6 +11,14 @@ async function openProjectTab(page, label) {
   await page.locator("button").filter({ hasText: label }).first().click();
 }
 
+async function expectDownload(page, trigger, filename) {
+  const downloadPromise = page.waitForEvent("download");
+  await trigger();
+  const download = await downloadPromise;
+  expect(await download.failure()).toBeNull();
+  expect(download.suggestedFilename()).toBe(filename);
+}
+
 test.describe("minimal smoke suite", () => {
   test("opens Project Atlas and renders core tabs", async ({ page }) => {
     await openProjectAtlas(page);
@@ -109,6 +117,33 @@ test.describe("minimal smoke suite", () => {
       ),
     });
     await expect(page.locator(".row-hover").filter({ hasText: "Imported Task" }).first()).toBeVisible();
+  });
+
+  test("exports task member and holiday csv files", async ({ page }) => {
+    await openProjectAtlas(page);
+
+    await expectDownload(page, async () => {
+      await page.getByRole("button", { name: "CSV" }).first().click();
+      await page.getByText("Export Tasks", { exact: true }).click();
+    }, "Project-Atlas-tasks.csv");
+
+    await openProjectTab(page, "Members");
+    await expectDownload(page, async () => {
+      await page.getByRole("button", { name: "CSV" }).last().click();
+      await page.getByText("Export Members", { exact: true }).click();
+    }, "Project-Atlas-members.csv");
+
+    await openProjectTab(page, "Holidays");
+    await expect(page.getByText("Holidays & Leaves")).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "holidays.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Date (YYYY-MM-DD),Holiday Name,Region\n2026-12-31,Smoke Export Holiday,Custom\n"),
+    });
+    await expect(page.getByText("Imported 1 holiday")).toBeVisible();
+    await expectDownload(page, async () => {
+      await page.getByRole("button", { name: "Export" }).click();
+    }, "Project-Atlas-holidays.csv");
   });
 
   test("saves group changes and keeps task view rendering", async ({ page }) => {

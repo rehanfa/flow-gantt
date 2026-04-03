@@ -21,6 +21,7 @@ The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
 - Member add, edit, and remove flow
 - Project add, edit, and delete flow
 - CSV import smoke for holidays, members, and tasks
+- CSV export smoke for holidays, members, and tasks
 - Group add/save flow plus task-view rendering after group changes
 
 Current intentional limits:
