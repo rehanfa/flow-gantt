@@ -1,13 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../../../hooks/contexts.js";
-import useBreakpoint from "../../../hooks/useBreakpoint.js";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import { mkIS } from "../viewStyles.js";
 import { ProjectCard } from "./ProjectCard.jsx";
 
-export default function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdateProject,onUpdateMembers}){
+export default function ProjectsListView({projects,members,onSelectProject,onAddProject}){
   const th=useTheme();
-  const {isMobile}=useBreakpoint();
   const [search,setSearch]=useState("");
   const [page,setPage]=useState(1);
   const containerRef=useRef(null);

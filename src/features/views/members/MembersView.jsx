@@ -283,7 +283,7 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
               {label:"Done",value:done,color:"#22c55e",icon:"✅"},
               {label:"Active",value:active,color:"#3b82f6",icon:"⚡"},
               {label:"Blocked",value:blocked,color:"#ef4444",icon:"🚫"},
-            ].map(({label,value,color,icon})=>(
+            ].map(({label,value,color})=>(
               <div key={label} style={{padding:"12px 16px",borderRight:`1px solid ${th.border}`,textAlign:"center"}}>
                 <div style={{fontSize:20,fontWeight:800,color,fontFamily:"'Plus Jakarta Sans',sans-serif",lineHeight:1}}>{value}</div>
                 <div style={{fontSize:10,color:th.textMuted,marginTop:3,fontWeight:500}}>{label}</div>

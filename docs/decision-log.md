@@ -66,6 +66,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Preserve behavior while reducing integration risk during a large move of deeply-coupled UI/state code.
 - Consequences: Follow-up cleanup is required in A7 to delete legacy copies and reduce lint warning noise in `gantt-app.jsx`.
 
+### DEC-010
+- Date: 2026-04-03
+- Decision: In A7, prioritize proven dead-code and lint-surface cleanup first, while deferring full `Legacy*` implementation removal if static evidence is insufficient to guarantee no behavioral drift in the same pass.
+- Rationale: Keep the stage behavior-safe by removing only clearly-unused code and tracking uncertain removals explicitly.
+- Consequences: Legacy fallback blocks remain isolated as the final warning cluster and require a follow-up removal pass with targeted smoke validation.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -107,3 +113,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Keep migration risk low while preserving stage constraints (no behavior and interface changes).
 - Impact: Provides explicit rationale for retained `Legacy*` code and a clear cleanup target for the next stage.
 - Follow-ups: Remove `Legacy*` implementations and tighten lint hygiene during A7.
+
+### Stage Update - A7
+- Changes: Added DEC-010 and documented the A7 decision to execute only proven-safe dead-code removals plus warning cleanup in extracted view modules.
+- Why: Preserve existing runtime behavior while shrinking warning noise and technical debt incrementally.
+- Impact: Keeps the codebase stable while making the remaining legacy cleanup scope explicit and isolated.
+- Follow-ups: Remove remaining `Legacy*` implementations from `gantt-app.jsx` in the next stage after a focused smoke pass.

@@ -5,7 +5,7 @@ import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import { TYPE_META, COLORS_S, ROW_H, HEADER_H } from "../../../domain/constants/taskConstants.js";
 import { mkIS } from "../viewStyles.js";
 
-export function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,grpCollapsed,setGrpCollapsed,setModal,filterAssignee="All",search="",onSearchChange,taskPanelScrollRef,onScrollSync}){
+export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollapsed,setGrpCollapsed,setModal,filterAssignee="All",search="",onSearchChange,taskPanelScrollRef,onScrollSync}){
   const th=useTheme();
   const tIS=mkIS(th);
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
@@ -99,7 +99,7 @@ export function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCol
 <EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Add your first task" action={()=>setModal({mode:"new"})} actionLabel="+ New Task" compact/>
         ):(
         <div style={{height:totalH}}>
-          {flatRows.map((row,ri)=>{
+          {flatRows.map((row)=>{
             const rh=rowH(row);
             if(row.type==="group"){
               return(

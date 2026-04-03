@@ -4,6 +4,9 @@ Use this template for every stage (A2, A3, B1, C2, etc.) so code and docs stay a
 
 ---
 
+
+
+
 ## 1) Copy/Paste Prompt (Generic)
 
 ```text
@@ -207,7 +210,7 @@ Final output format:
 - A4 hooks/contexts extraction
 - A5 page/feature extraction
 - A6 cleanup/dead code
-- A7 API-ready boundaries
+- A8 API-ready boundaries
 - B1+ access control
 - C1+ monetization
 - D1+ admin/operations
@@ -497,6 +500,169 @@ Final output format:
 5) Risks or open questions
 6) Deferred items / intentionally not done in A6
 7) Next recommended stage (A7)
+```
+
+---
+
+## 10) Example (A7)
+
+```text
+Stage: A7 - Remove unused code safely after modularization
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Verify and align these docs (create only the missing docs listed here, then continue):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update the relevant docs before code changes and explain why.
+
+Scope for this stage:
+Perform dead-code cleanup after modularization:
+- remove unused imports/functions/constants
+- remove unreachable branches
+- keep uncertain code and mark with TODO if unsure
+- remove/wire unused shell helpers
+- reduce lint warnings and prune stale imports
+- continue peeling non-view shell components from gantt-app.jsx safely
+- Remove Legacy* modal/management implementations from gantt-app.jsx.
+- Keep extracted modules as single source of truth and reduce lint warning surface.
+- Run full manual smoke checklist focused on task/group/type/holiday create-edit-delete and task normalization behavior.
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Preserve existing props, data flow, and runtime behavior.
+- Keep all current behavior and state flow unchanged.
+- No API contract changes (frontend/backend interfaces remain the same).
+- Remove only code proven unused by static analysis/usages and runtime checks.
+- If uncertain, keep code and mark with TODO + follow-up note.
+- Implement in batches.
+- After each batch, run these checks and fix issues before continuing:
+  - npm run lint
+  - npm run build
+
+Documentation requirements (same PR/stage):
+- Update only docs affected by this stage (plus any missing docs created in "Before coding"):
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A7"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- No new lint errors; warning surface reduced versus baseline.
+- smoke test create/edit/delete flows for task/group/type/holiday.
+- Task sorting/normalization behavior remains unchanged (verify via existing tests; if absent, include a manual verification note).
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests/manual smoke)
+5) Risks or open questions
+6) Deferred items / intentionally not done in A7
+7) Next recommended stage (A8)
+```
+
+---
+
+
+## 11) Example (A8)
+
+```text
+Stage: A8 - Introduce service/repository boundaries
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Verify and align these docs (create only the missing docs listed here, then continue):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update the relevant docs before code changes and explain why.
+
+Scope for this stage:
+Introduce service/repository boundaries while preserving UI behavior:
+- Create/standardize repository/service modules for:
+  - projects
+  - tasks
+  - members
+  - holidays
+- Move data operations from view/monolith code to repository/service layer incrementally.
+- Keep current local/in-memory behavior (no backend switch required in this stage).
+- Keep UI components calling stable interfaces instead of direct storage/manipulation logic.
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Preserve existing props, data flow, and runtime behavior.
+- Keep all current behavior and state flow unchanged.
+- No API contract changes (frontend/backend interfaces remain the same).
+- Implement in batches (one vertical slice at a time, e.g., tasks first).
+- After each batch, run these checks and fix issues before continuing:
+  - npm run lint
+  - npm run build
+- If uncertain about removing code, keep it and mark for follow-up.
+
+Documentation requirements (same PR/stage):
+- Update only docs affected by this stage (plus any missing docs created in "Before coding"):
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A8"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- smoke test create/edit/delete flows (projects/tasks/members/holidays as applicable).
+- Task sorting/normalization behavior remains unchanged (verify via existing tests; if absent, include a manual verification note).
+- UI behavior parity confirmed before/after repository extraction.
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests)
+5) Risks or open questions
+6) Deferred items / intentionally not done in A8
+7) Next recommended stage (B1 or A8, depending on roadmap decision)
 ```
 
 ---

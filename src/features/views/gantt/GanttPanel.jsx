@@ -32,7 +32,7 @@ import { mkIS } from "../viewStyles.js";
 import { AssigneeFilterButton } from "./AssigneeFilterButton.jsx";
 import { LABEL_W, MONTHS, dateAt, firstDayOfMonth, ZOOM_CONFIG } from "./ganttTimelineConstants.js";
 
-export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,onToggleTaskPanel,modal:modalProp,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
+export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
   const zoomKey=`gantt-zoom-${project.id}`;
   const [zoom,setZoomRaw]=useState(()=>sessionStorage.getItem(zoomKey)||"Week");
@@ -45,9 +45,8 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
   const setCollapsed=setCollapsedProp||setCollapsedInternal;
   const grpCollapsed=grpCollapsedProp!==undefined?grpCollapsedProp:grpCollapsedInternal;
   const setGrpCollapsed=setGrpCollapsedProp||setGrpCollapsedInternal;
-  const [modalInternal,setModalInternal]=useState(null);
+  const [,setModalInternal]=useState(null);
   const pushModal=useProjectModal();
-  const modal=modalProp!==undefined?modalProp:modalInternal;
   const setModalBase=setModalProp||setModalInternal;
   const setModal=(m)=>{
     setModalBase(m);
@@ -318,8 +317,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
       ?(()=>{const d=dateAt(today);const mi=(d.getFullYear()-BASE_DATE.getFullYear())*12+(d.getMonth()-BASE_DATE.getMonth());if(mi<0||mi>=totalBlocks)return-999;const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return(mi+(d.getDate()-1)/daysInMonth)*blockW;})()
     :(today/daysPerBlock)*blockW;
 
-  const {isMobile,isTablet}=useBreakpoint();
-  const isSmall=isMobile||isTablet;
+  const {isMobile}=useBreakpoint();
   const [toolbarOpen,setToolbarOpen]=useState(false); // mobile overflow menu
 
   return(
@@ -497,7 +495,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
           <div ref={labelRef} style={{flex:1,overflowY:"scroll",overflowX:"hidden"}}
             onScroll={syncScroll(labelRef,scrollRef)}>
             <div style={{height:totalH}}>
-              {flatRows.map((row,ri)=>{
+              {flatRows.map((row)=>{
                 const rh=rowH(row);
                 if(row.type==="group"){
                   return(
@@ -761,7 +759,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
 
               {(()=>{
                 let yOffset=0;
-                return flatRows.map((row,ri)=>{
+                return flatRows.map((row)=>{
                   const rh=rowH(row);
                   const y=yOffset;
                   yOffset+=rh;

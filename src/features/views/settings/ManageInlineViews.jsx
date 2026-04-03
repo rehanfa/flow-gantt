@@ -26,7 +26,7 @@ function holidaysToCSV(holidays) {
   return [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
 }
 
-export function ManageHolidaysInline({ project, onUpdateProject, members }) {
+export function ManageHolidaysInline({ project, onUpdateProject }) {
   const th = useTheme();
   const tIS = mkIS(th);
   const showToast = useToast();

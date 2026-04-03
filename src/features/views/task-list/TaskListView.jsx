@@ -38,7 +38,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   });
   const pushModal=useProjectModal();
   const initFilter=useTaskFilter();
-  const [modal,setModalRaw]=useState(null);
+  const [,setModalRaw]=useState(null);
   useEffect(()=>{
     if(initFilter){
       if(initFilter.filterS)setFilterS(initFilter.filterS);
@@ -145,9 +145,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   };
   const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
   const toggleExpand=(id)=>setExpanded(e=>({...e,[id]:!e[id]}));
-  const mobileCOL="1fr 80px 28px";
-
-  const renderRows=(tasks,depth=0)=>tasks.map((t,ti)=>{
+  const renderRows=(tasks,depth=0)=>tasks.map((t)=>{
     const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
     const m=memberMap[t.assigneeId];
     const hasKids=(t.children||[]).length>0;
@@ -346,12 +344,6 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     ro.observe(el); return()=>ro.disconnect();
   },[]);
 
-  const filterDefs=[
-    {label:"Type",    value:filterType,     set:setFilterType,     opts:taskTypes},
-    {label:"Status",  value:filterS,         set:setFilterS,        opts:STATUSES},
-    {label:"Priority",value:filterP,         set:setFilterP,        opts:PRIORITIES},
-    {label:"Assignee",value:filterAssignee,  set:setFilterAssignee, opts:members.map(m=>({v:m.id,l:m.name}))},
-  ];
   const anyFilter=filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search||filterOverdue;
   const clearFilters=()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");setFilterOverdue(false);};
 

@@ -16,7 +16,7 @@ Track execution order, stage status, and next actions.
 - A4 hooks/contexts extraction
 - A5 page/feature extraction
 - A6 modal/management extraction
-- A7 service/repository boundaries
+- A7 dead-code cleanup after modularization
 - B1-B6 auth and permissions
 - C1-C5 plans and billing
 - D1-D4 admin and hardening
@@ -28,7 +28,8 @@ Track execution order, stage status, and next actions.
 - A4: Completed (hooks/context modules extracted into `src/hooks` with provider wiring preserved in `App`).
 - A5: Completed (page-level views extracted into `src/features/views` with unchanged props and behavior).
 - A6: Completed (modal and inline manager surfaces extracted to feature files, behavior preserved).
-- Remaining milestones: A7 onward not started.
+- A7: Completed (dead-code cleanup pass reduced lint warning surface while keeping uncertain legacy blocks for follow-up removal).
+- Remaining milestones: B1 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -71,3 +72,9 @@ Track execution order, stage status, and next actions.
 - Why: Reduce monolith concentration in `gantt-app.jsx` while keeping interaction contracts unchanged.
 - Impact: A7 can focus on service/repository boundaries with fewer UI ownership ambiguities.
 - Follow-ups: Remove temporary `Legacy*` in-file copies and decide whether `CsvMenu` is deleted or revived in a future cleanup stage.
+
+### Stage Update - A7
+- Changes: Removed stale imports/helpers from `gantt-app.jsx`, deleted unused shell helpers (`TypeSelector`, `TaskFields`, `useNavTooltip`, `CsvMenu`), and fixed unused bindings across extracted `src/features/views` modules.
+- Why: Complete post-modularization dead-code cleanup without changing behavior or interfaces.
+- Impact: Lint warning surface dropped from 60 to 20, with remaining warnings isolated to retained legacy fallback implementations.
+- Follow-ups: Remove retained `Legacy*` in-file implementations from `gantt-app.jsx` after a dedicated smoke-validation pass.

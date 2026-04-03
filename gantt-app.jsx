@@ -8,15 +8,8 @@ import {
   TaskFilterCtx,
   ToastCtx,
   useTheme,
-  useProjectModal,
-  useTaskFilter,
   useToast,
 } from "./src/hooks/contexts.js";
-import Avatar from "./src/components/primitives/Avatar.jsx";
-import Badge from "./src/components/primitives/Badge.jsx";
-import Dot from "./src/components/primitives/Dot.jsx";
-import TypePill from "./src/components/primitives/TypePill.jsx";
-import EmptyState from "./src/components/feedback/EmptyState.jsx";
 import Modal from "./src/components/overlay/Modal.jsx";
 import TaskPanel from "./src/components/overlay/TaskPanel.jsx";
 import ModalHeader from "./src/components/overlay/ModalHeader.jsx";
@@ -25,22 +18,12 @@ import {
   TASK_TYPES,
   PRIORITIES,
   STATUSES,
-  COLORS_P,
   COLORS_S,
-  STATUS_BG,
   TYPE_META,
   PROJECT_COLORS,
   PROJECT_ICONS,
-  DAY_W,
-  ROW_H,
-  SIDEBAR_W,
-  HEADER_H,
-  TOTAL_DAYS,
 } from "./src/domain/constants/taskConstants.js";
 import {
-  REGIONS,
-  LEAVE_TYPES,
-  LEAVE_COLORS,
   REGION_COLORS,
   REGION_HOLIDAYS,
 } from "./src/domain/constants/holidayConstants.js";
@@ -51,25 +34,16 @@ import {
 } from "./src/domain/constants/csvTemplates.js";
 import {
   BASE_DATE,
-  WEEK_START_OFFSET,
   toISO,
   toDisplay,
   fromDisplay,
   parseDate,
   isWeekend,
-  daysFromBase,
-  getToday,
   workingDaysBetween,
   addWorkingDays,
-  addCalendarDays,
-  taskStartDay,
-  taskEndDay,
-  taskCalendarSpan,
-  monthViewBarWidth,
   buildHolidaySet,
   countNonWorkingDays,
   addWorkingDaysWithHolidays,
-  getProjectHolidayDates,
 } from "./src/domain/utils/dateUtils.js";
 import { mkItem, mkItemFromLegacy } from "./src/domain/utils/seedFactories.js";
 import {
@@ -78,7 +52,6 @@ import {
   deleteById,
   addChild,
   collectAll,
-  sortByDate,
   normalizeTaskTree,
 } from "./src/domain/utils/taskTree.js";
 import { mkIS, mkSS } from "./src/features/views/viewStyles.js";
@@ -336,135 +309,6 @@ const SEED_PROJECT5={
 
 // fallback for components that haven't been converted yet (dark defaults)
 const IS={background:"#1e2028",border:"1px solid #2a2c38",borderRadius:7,padding:"8px 10px",color:"#FFFFFF",fontSize:13,width:"100%"};
-const SS={...IS,cursor:"pointer"};
-
-// ─── TYPE SELECTOR ────────────────────────────────────────────────────────────
-function TypeSelector({value,onChange,taskTypes,typeMeta}){
-  const types=taskTypes||TASK_TYPES;
-  const meta=typeMeta||TYPE_META;
-  return(
-    <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
-      {types.map(tp=>{
-        const m=meta[tp]||{icon:"✅",color:"#047857"};
-        const active=value===tp;
-        return(
-          <button key={tp} onClick={()=>onChange(tp)} className="chip"
-            style={{padding:"4px 10px",borderRadius:14,border:`1px solid ${active?m.color:m.color+"33"}`,
-              background:active?m.color+"22":"transparent",color:active?m.color:m.color+"77",
-              cursor:"pointer",fontSize:11,fontWeight:active?700:500,
-              display:"flex",alignItems:"center",gap:4,transition:"all .12s"}}>
-            {m.icon} {tp}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── SHARED TASK FIELDS ───────────────────────────────────────────────────────
-function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers}){
-  const th=useTheme();
-  const {isMobile}=useBreakpoint();
-  const tIS=mkIS(th), tSS=mkSS(th);
-  const meta=(typeMeta||TYPE_META)[form.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
-
-  // Build holiday set for assignee (project holidays + member region + member leaves)
-  const holidaySet=useMemo(()=>{
-    const assignee=(allMembers||members||[]).find(m=>m.id===form.assigneeId);
-    return buildHolidaySet(project,assignee);
-  },[project,form.assigneeId,allMembers,members]);
-
-  // Count working days between two dates excluding holidays
-  const countWorkingDays=(startStr,endStr)=>{
-    if(!startStr||!endStr)return 1;
-    let count=1;
-    const d=new Date(parseDate(startStr));
-    const end=new Date(parseDate(endStr));
-    while(d<end){d.setDate(d.getDate()+1);if(!isWeekend(d)&&!holidaySet.has(toISO(d)))count++;}
-    return Math.max(1,count);
-  };
-  return(
-    <div style={{display:"flex",flexDirection:"column",gap:12}}>
-      <Field th={th} label="Name">
-        <input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder={`${form.type} name…`} autoFocus/>
-      </Field>
-      <Field th={th} label="Description">
-        <textarea style={{...tIS,height:52,resize:"none"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Add details…"/>
-      </Field>
-      <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:10}}>
-        <Field th={th} label="Status">
-          <select style={tSS} value={form.status} onChange={e=>{const st=e.target.value;s("status",st);if(st==="Done")s("progress",100);else if(st==="To Do")s("progress",0);}}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select>
-        </Field>
-        <Field th={th} label="Priority">
-          <select style={tSS} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select>
-        </Field>
-        <Field th={th} label="Assignee">
-          <select style={tSS} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}>
-            <option value="">Unassigned</option>
-            {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        </Field>
-        {showGroup&&(
-          <Field th={th} label="Group / Section">
-            <select style={tSS} value={form.group||""} onChange={e=>s("group",e.target.value)}>
-              {groups.map(g=><option key={g}>{g}</option>)}
-            </select>
-          </Field>
-        )}
-        <Field th={th} label="Start Date">
-          <input style={tIS} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{
-            const sd=e.target.value;
-            s("startDate",sd);
-            // If duration set, recompute end date skipping holidays
-            if(form.duration&&form.duration>0){
-              s("endDate",addWorkingDaysWithHolidays(sd,form.duration-1,holidaySet));
-            } else if(form.endDate){
-              s("duration",countWorkingDays(sd,form.endDate));
-            }
-          }}/>
-        </Field>
-        <Field th={th} label="Duration (days)">
-          <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <input style={{...tIS,width:80,flexShrink:0}} type="number" min={1} max={999}
-              value={form.duration||countWorkingDays(form.startDate||toISO(BASE_DATE),form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4))}
-              onChange={e=>{
-                const d=Math.max(1,parseInt(e.target.value)||1);
-                s("duration",d);
-                if(form.startDate){
-                  s("endDate",addWorkingDaysWithHolidays(form.startDate,d-1,holidaySet));
-                }
-              }}/>
-            <span style={{fontSize:11,color:th.textFaint}}>working days</span>
-            {holidaySet.size>0&&(
-              <span style={{fontSize:10,color:th.accent,background:th.accent+"12",
-                padding:"2px 7px",borderRadius:8,flexShrink:0,whiteSpace:"nowrap"}}>
-                {holidaySet.size} holiday{holidaySet.size!==1?"s":""} skipped
-              </span>
-            )}
-          </div>
-        </Field>
-        <Field th={th} label="End Date">
-          <input style={tIS} type="date"
-            value={form.endDate||addWorkingDaysWithHolidays(form.startDate||toISO(BASE_DATE),4,holidaySet)}
-            onChange={e=>{
-              const ed=e.target.value;
-              s("endDate",ed);
-              if(form.startDate){
-                s("duration",countWorkingDays(form.startDate,ed));
-              }
-            }}/>
-        </Field>
-      </div>
-      <Field th={th} label={`Progress — ${form.progress||0}%`}>
-        <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)} style={{accentColor:meta.color,width:"100%"}}/>
-      </Field>
-      <label style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer"}}>
-        <input type="checkbox" checked={!!form.milestone} onChange={e=>s("milestone",e.target.checked)} style={{accentColor:"#ec4899",width:13,height:13}}/>
-        <span style={{color:th.textSub,fontSize:12}}>Mark as Milestone ◆</span>
-      </label>
-    </div>
-  );
-}
 
 // ─── CHILD ITEM ROW (inside modal's Children tab) ────────────────────────────
 function LegacyChildRow({child,members,onSave,onDelete,typeMeta}){
@@ -1042,14 +886,6 @@ function LegacyAddProjectModal({onSave,onClose,existing}){
 }
 
 
-function useNavTooltip(){
-  const [tip,setTip]=useState(null);
-  const show=(e,label)=>{const r=e.currentTarget.getBoundingClientRect();setTip({label,top:r.top+r.height/2,left:r.right+8});};
-  const hide=()=>setTip(null);
-  const Tooltip=tip?<div className="nav-tooltip" style={{top:tip.top-13,left:tip.left}}>{tip.label}</div>:null;
-  return{show,hide,Tooltip};
-}
-
 // ─── SIDEBAR ─────────────────────────────────────────────────────────────────
 function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,night,setNight,zoom,setZoom,iconMode}){
   const th=useTheme();
@@ -1474,75 +1310,6 @@ function LegacyManageTypesModal({project,onUpdateProject,onClose}){
     </Modal>
   );
 }
-
-
-
-// ─── CSV MENU — ⋯ dropdown for import/export/template ────────────────────────
-function CsvMenu({onImport,onExport,onTemplate,th,align="right"}){
-  const [open,setOpen]=useState(false);
-  const ref=useRef(null);
-  useEffect(()=>{
-    if(!open)return;
-    const h=(e)=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
-    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
-  },[open]);
-
-  const items=[
-    {label:"Import CSV",  icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>, isImport:true},
-    {label:"Export CSV",  icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>, onClick:onExport},
-    {label:"Download Template", icon:<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>, onClick:onTemplate},
-  ];
-
-  return(
-    <div ref={ref} style={{position:"relative",flexShrink:0}}>
-      <button onClick={()=>setOpen(v=>!v)}
-        style={{width:28,height:28,display:"flex",alignItems:"center",justifyContent:"center",
-          borderRadius:7,border:`1px solid ${open?th.accent:th.border}`,
-          background:open?th.accent+"12":"none",
-          color:open?th.accent:th.textMuted,
-          cursor:"pointer",fontSize:14,fontWeight:700,
-          transition:"all .15s",flexShrink:0}}
-        title="CSV options">
-        ⋯
-      </button>
-      {open&&(
-        <div style={{
-          position:"absolute",[align==="right"?"right":"left"]:0,top:"calc(100% + 5px)",
-          zIndex:500,minWidth:170,
-          background:th.cardBg,border:`1px solid ${th.border}`,
-          borderRadius:10,boxShadow:"0 4px 20px rgba(0,0,0,.1)",
-          padding:4,animation:"fadeIn .1s ease",
-        }}>
-          <div style={{padding:"5px 10px 4px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>CSV</div>
-          {items.map(item=>(
-            item.isImport
-              ? <label key={item.label}
-                  style={{display:"flex",alignItems:"center",gap:9,padding:"8px 10px",
-                    borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,
-                    width:"100%",boxSizing:"border-box"}}
-                  className="row-hover">
-                  <span style={{color:th.textMuted,display:"flex"}}>{item.icon}</span>
-                  {item.label}
-                  <input type="file" accept=".csv" style={{display:"none"}} onChange={(e)=>{onImport(e);setOpen(false);}}/>
-                </label>
-              : <button key={item.label} onClick={()=>{item.onClick();setOpen(false);}}
-                  style={{display:"flex",alignItems:"center",gap:9,padding:"8px 10px",
-                    borderRadius:7,border:"none",background:"none",cursor:"pointer",
-                    fontSize:12,color:th.textPrimary,width:"100%",textAlign:"left"}}
-                  className="row-hover">
-                  <span style={{color:th.textMuted,display:"flex"}}>{item.icon}</span>
-                  {item.label}
-                </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-
-
-
 
 
 
@@ -3694,16 +3461,3 @@ function LegacyManageTypesInline({project,onUpdateProject}){
     </div>
   );
 }
-
-const __a6LegacyKeep = [
-  LegacyChildRow,
-  LegacyInlineAddForm,
-  LegacyTaskModal,
-  LegacyAddProjectModal,
-  LegacyManageGroupsModal,
-  LegacyManageTypesModal,
-  LegacyManageHolidaysInline,
-  LegacyManageGroupsInline,
-  LegacyManageTypesInline,
-];
-void __a6LegacyKeep;
