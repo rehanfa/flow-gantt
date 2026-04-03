@@ -6569,7 +6569,12 @@ export default function App(){
           allTasks={collectAll(activeProject.tasks||[])}
           onSave={(form)=>{
             const newTask={...form,id:"t"+uid()};
-            updateProject({...activeProject,tasks:[...activeProject.tasks,newTask]});
+            const freshProj=projects.find(p=>p.id===activeProject.id)||activeProject;
+            let tasks=[...freshProj.tasks,newTask];
+            tasks=normalizeTaskTree(tasks);
+            const grps=freshProj.groups||["General"];
+            const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
+            updateProject({...freshProj,tasks,groups:updGroups});
             showToast(`Task "${newTask.name}" created`,"success");
             setShowAddTask(false);
           }}
