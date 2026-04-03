@@ -62,3 +62,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Give Milestone A a repeatable static check alongside build, and catch missing imports when files move.
 - Impact: Lint reports warnings on legacy unused bindings; build remains the hard gate for correctness.
 - Follow-ups: Reduce warning noise in A6; add `eslint-plugin-react-hooks` if exhaustive-deps comments return.
+
+### Stage Update - A6
+- Changes: Re-ran `npm run lint` and `npm run build` after extracting modal/inline management modules; build passed and lint remained warning-only.
+- Why: Validate that extraction wiring preserved imports/exports and runtime compilation.
+- Impact: Confirms Milestone A behavior-preserving gates still hold after moving settings and modal features out of the monolith.
+- Follow-ups: Add focused smoke checks for groups/types/holidays/project/task modal flows in the next stage and remove temporary legacy fallbacks.

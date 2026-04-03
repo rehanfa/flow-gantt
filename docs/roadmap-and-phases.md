@@ -15,7 +15,7 @@ Track execution order, stage status, and next actions.
 - A3 shared UI extraction
 - A4 hooks/contexts extraction
 - A5 page/feature extraction
-- A6 cleanup/dead code removal
+- A6 modal/management extraction
 - A7 service/repository boundaries
 - B1-B6 auth and permissions
 - C1-C5 plans and billing
@@ -27,7 +27,8 @@ Track execution order, stage status, and next actions.
 - A3: Completed (shared primitives and modal shell components extracted into `src/components`).
 - A4: Completed (hooks/context modules extracted into `src/hooks` with provider wiring preserved in `App`).
 - A5: Completed (page-level views extracted into `src/features/views` with unchanged props and behavior).
-- Remaining milestones: A6 onward not started.
+- A6: Completed (modal and inline manager surfaces extracted to feature files, behavior preserved).
+- Remaining milestones: A7 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -64,3 +65,9 @@ Track execution order, stage status, and next actions.
 - Why: Establish feature-oriented file boundaries without changing APIs or runtime behavior.
 - Impact: A6 can target dead code, unused helpers (for example `CsvMenu`), and further monolith shrinkage with smaller, reviewable diffs.
 - Follow-ups: Begin A6 cleanup; optionally add `eslint-plugin-react-hooks` and tighten lint rules once hook comments are restored.
+
+### Stage Update - A6
+- Changes: Extracted stage-scoped modal/management features (`ManageGroupsModal/Inline`, `ManageTypesModal/Inline`, `ManageHolidaysInline`, `AddProjectModal`, `TaskModal`) into new feature modules and rewired app composition.
+- Why: Reduce monolith concentration in `gantt-app.jsx` while keeping interaction contracts unchanged.
+- Impact: A7 can focus on service/repository boundaries with fewer UI ownership ambiguities.
+- Follow-ups: Remove temporary `Legacy*` in-file copies and decide whether `CsvMenu` is deleted or revived in a future cleanup stage.

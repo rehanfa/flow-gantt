@@ -1,0 +1,429 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTheme, useToast } from "../../../hooks/contexts.js";
+import { TASK_TYPES, TYPE_META } from "../../../domain/constants/taskConstants.js";
+import { REGION_COLORS, REGION_HOLIDAYS } from "../../../domain/constants/holidayConstants.js";
+import { CSV_TEMPLATE_HOLIDAYS } from "../../../domain/constants/csvTemplates.js";
+import { toISO } from "../../../domain/utils/dateUtils.js";
+import { collectAll } from "../../../domain/utils/taskTree.js";
+import { mkIS } from "../viewStyles.js";
+
+const TYPE_ICONS = ["✅", "⚡", "📖", "◎", "🐛", "⚑", "◆", "🔧", "📌", "🎯", "🚀", "💡", "🔥", "⭐", "🏷️", "📋"];
+const TYPE_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#64748b", "#ef4444", "#f59e0b", "#ec4899", "#1d4ed8", "#6d28d9", "#047857", "#334155", "#b91c1c", "#b45309", "#9d174d", "#0369a1", "#065f46", "#4f46e5", "#0f766e"];
+
+function downloadCSV(filename, csv) {
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function holidaysToCSV(holidays) {
+  const header = ["Date (YYYY-MM-DD)", "Holiday Name", "Region"];
+  const rows = (holidays || []).map((h) => [h.date || "", `"${(h.name || "").replace(/"/g, '""')}"`, h.region || "Custom"]);
+  return [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+}
+
+export function ManageHolidaysInline({ project, onUpdateProject, members }) {
+  const th = useTheme();
+  const tIS = mkIS(th);
+  const showToast = useToast();
+  const [holidays, setHolidays] = useState(project.holidays?.dates || []);
+  const [dirty, setDirty] = useState(false);
+  const [regions, setRegions] = useState(() => {
+    const saved = project.holidays?.regions;
+    if (saved && saved.length) return saved;
+    const fromHols = [...new Set((project.holidays?.dates || []).map((h) => h.region || "Custom").filter((r) => r !== "Custom"))];
+    return fromHols.length ? fromHols : [];
+  });
+  const [activeTab, setActiveTab] = useState("Custom");
+  const [newRegionName, setNewRegionName] = useState("");
+  const [showAddRegion, setShowAddRegion] = useState(false);
+  const [newH, setNewH] = useState({ date: toISO(new Date()), name: "" });
+  const [editIdx, setEditIdx] = useState(null);
+  const [editVal, setEditVal] = useState({ name: "", date: "" });
+  const [presetRegion, setPresetRegion] = useState("None");
+  const REGION_PALETTE = ["#3b82f6", "#f97316", "#22c55e", "#8b5cf6", "#ec4899", "#14b8a6", "#f59e0b", "#ef4444", "#6366f1", "#0ea5e9"];
+  const regionColor = (r) => {
+    if (REGION_COLORS[r]) return REGION_COLORS[r];
+    let h = 0;
+    for (let i = 0; i < r.length; i++) h = (h * 31 + r.charCodeAt(i)) % REGION_PALETTE.length;
+    return REGION_PALETTE[h];
+  };
+  const allTabs = ["Custom", ...regions];
+  const save = () => {
+    onUpdateProject({ ...project, holidays: { dates: holidays, regions } });
+    showToast("Holidays saved", "success");
+    setDirty(false);
+  };
+  const resetHolidays = () => {
+    setHolidays(project.holidays?.dates || []);
+    setRegions(project.holidays?.regions || []);
+    setDirty(false);
+    setEditIdx(null);
+  };
+  const tabHolidays = useMemo(() => holidays.map((h, i) => ({ ...h, _idx: i })).filter((h) => (h.region || "Custom") === activeTab), [holidays, activeTab]);
+  const addHoliday = () => {
+    if (!newH.date || !newH.name.trim()) return;
+    if (holidays.some((h) => h.date === newH.date && (h.region || "Custom") === activeTab)) {
+      showToast("This date is already added for this region", "error");
+      return;
+    }
+    setHolidays((h) => [...h, { date: newH.date, name: newH.name.trim(), region: activeTab }].sort((a, b) => a.date.localeCompare(b.date)));
+    setNewH({ date: toISO(new Date()), name: "" });
+    setDirty(true);
+  };
+  const loadPreset = (regionOverride) => {
+    const r = regionOverride || presetRegion;
+    if (!r || r === "None") return;
+    const currentYear = new Date().getFullYear();
+    const preset = (REGION_HOLIDAYS[r] || []).filter((h) => parseInt(h.date.slice(0, 4)) >= currentYear).map((h) => ({ date: h.date, name: h.name, region: r }));
+    let added = 0;
+    setHolidays((prev) => {
+      const merged = [...prev];
+      preset.forEach((p) => { if (!merged.some((h) => h.date === p.date && h.region === p.region)) { merged.push(p); added++; } });
+      return merged.sort((a, b) => a.date.localeCompare(b.date));
+    });
+    if (!regions.includes(r)) setRegions((prev) => [...prev, r]);
+    setDirty(true);
+    setTimeout(() => { showToast(`Loaded ${added} new holidays from ${r}`, "success"); setActiveTab(r); }, 0);
+  };
+  const addRegion = () => {
+    const n = newRegionName.trim();
+    if (!n || allTabs.includes(n)) return;
+    setRegions((r) => [...r, n]);
+    setNewRegionName("");
+    setShowAddRegion(false);
+    setActiveTab(n);
+    setDirty(true);
+  };
+  const removeRegion = (name) => {
+    setHolidays((h) => h.filter((x) => (x.region || "Custom") !== name));
+    setRegions((r) => r.filter((x) => x !== name));
+    if (activeTab === name) setActiveTab("Custom");
+    setDirty(true);
+  };
+  const startEdit = (i) => { setEditIdx(i); setEditVal({ name: holidays[i].name, date: holidays[i].date }); };
+  const commitEdit = () => {
+    if (!editVal.name.trim() || !editVal.date) return;
+    setHolidays((prev) => prev.map((h, i) => i === editIdx ? { ...h, name: editVal.name.trim(), date: editVal.date } : h).sort((a, b) => a.date.localeCompare(b.date)));
+    setEditIdx(null);
+    setDirty(true);
+  };
+  const removeHoliday = (i) => { setHolidays((h) => h.filter((_, j) => j !== i)); setDirty(true); if (editIdx === i) setEditIdx(null); };
+  const fmtDate = (s) => { try { const d = new Date(s + "T00:00:00"); return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); } catch { return s; } };
+  const isPresetRegion = (r) => ["UAE", "India", "Pakistan"].includes(r);
+  const importRef = useRef(null);
+  const handleExport = () => { const name = (project.name || "project").replace(/\s+/g, "-"); downloadCSV(`${name}-holidays.csv`, holidaysToCSV(holidays)); };
+  const handleImport = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const lines = ev.target.result.split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) { showToast("CSV has no data rows", "error"); e.target.value = ""; return; }
+        const headers = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
+        const dateIdx = headers.findIndex((h) => h.includes("date"));
+        const nameIdx = headers.findIndex((h) => h.includes("name") || h.includes("holiday"));
+        const regionIdx = headers.findIndex((h) => h.includes("region"));
+        if (dateIdx === -1 || nameIdx === -1) { showToast("CSV must have Date and Holiday Name columns", "error"); e.target.value = ""; return; }
+        const newHols = [];
+        const newRegs = new Set(regions);
+        lines.slice(1).forEach((line) => {
+          const cols = line.match(/(".*?"|[^,]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g) || line.split(",");
+          const clean = cols.map((c) => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
+          const date = (clean[dateIdx] || "").trim();
+          const name = (clean[nameIdx] || "").trim();
+          const region = (regionIdx >= 0 ? (clean[regionIdx] || "").trim() : "Custom") || "Custom";
+          if (!date || !name) return;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+          newHols.push({ date, name, region });
+          if (region !== "Custom") newRegs.add(region);
+        });
+        if (!newHols.length) { showToast("No valid holiday rows found", "error"); e.target.value = ""; return; }
+        setHolidays((prev) => {
+          const merged = [...prev];
+          let added = 0;
+          newHols.forEach((h) => { if (!merged.some((x) => x.date === h.date && x.region === h.region)) { merged.push(h); added++; } });
+          showToast(`Imported ${added} holiday${added !== 1 ? "s" : ""}${newHols.length - added > 0 ? `, ${newHols.length - added} skipped (duplicate)` : ""}`, added > 0 ? "success" : "error");
+          return merged.sort((a, b) => a.date.localeCompare(b.date));
+        });
+        setRegions([...newRegs]);
+        setDirty(true);
+      } catch (err) {
+        showToast("Failed to parse CSV: " + err.message, "error");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: th.cardBg }}>
+      <div style={{ maxWidth: 680 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+          <div>
+            <h2 style={{ fontSize: 16, fontWeight: 700, color: th.textPrimary, margin: 0 }}>Holidays & Leaves</h2>
+            <p style={{ fontSize: 12, color: th.textMuted, marginTop: 3, marginBottom: 0 }}>Manage holidays per region. <strong style={{ color: th.textPrimary }}>Custom</strong> holidays apply to all members regardless of region.</p>
+          </div>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
+            <input ref={importRef} type="file" accept=".csv" style={{ display: "none" }} onChange={handleImport} />
+            <button onClick={() => downloadCSV("holidays-template.csv", CSV_TEMPLATE_HOLIDAYS)} title="Download CSV template" className="btn-ghost" style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", borderRadius: 7, border: `1px solid ${th.border}`, background: "none", color: th.textMuted, cursor: "pointer", fontSize: 11, fontWeight: 500 }}>Template</button>
+            <button onClick={() => importRef.current?.click()} className="btn-ghost" style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", borderRadius: 7, border: `1px solid ${th.border}`, background: "none", color: th.textMuted, cursor: "pointer", fontSize: 11, fontWeight: 500 }}>Import</button>
+            <button onClick={handleExport} disabled={!holidays.length} className="btn-ghost" style={{ display: "flex", alignItems: "center", gap: 4, padding: "6px 10px", borderRadius: 7, border: `1px solid ${th.border}`, background: "none", color: holidays.length ? th.textMuted : th.textFaint, cursor: holidays.length ? "pointer" : "not-allowed", fontSize: 11, fontWeight: 500, opacity: holidays.length ? 1 : 0.5 }}>Export</button>
+            <button onClick={save} style={{ padding: "6px 14px", borderRadius: 9, border: "none", background: dirty ? th.accent : th.border, color: dirty ? "#fff" : th.textMuted, cursor: dirty ? "pointer" : "default", fontSize: 12, fontWeight: 600 }}>{dirty ? "Save Changes" : "Saved"}</button>
+          </div>
+        </div>
+
+        {dirty && <div style={{ fontSize: 11, color: th.accent, background: th.accent + "12", border: `1px solid ${th.accent}30`, borderRadius: 7, padding: "5px 12px", marginBottom: 16, display: "inline-flex", alignItems: "center", gap: 8 }}>Unsaved changes - not yet applied to Gantt<button onClick={resetHolidays} style={{ background: "none", border: `1px solid ${th.accent}40`, borderRadius: 5, color: th.accent, cursor: "pointer", fontSize: 10, fontWeight: 600, padding: "1px 8px", lineHeight: "16px" }}>Reset</button></div>}
+
+        <div style={{ display: "flex", alignItems: "center", gap: 0, marginTop: dirty ? 0 : 16, marginBottom: 20, borderBottom: `1px solid ${th.border}`, overflowX: "auto", paddingBottom: 0 }} className="tab-scroll-row">
+          {allTabs.map((r) => {
+            const active = activeTab === r;
+            const rc = regionColor(r);
+            const count = holidays.filter((h) => (h.region || "Custom") === r).length;
+            return (
+              <button key={r} onClick={() => setActiveTab(r)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", border: "none", borderBottom: active ? `2px solid ${rc}` : "2px solid transparent", background: "none", color: active ? rc : th.textMuted, cursor: "pointer", fontSize: 12, fontWeight: active ? 700 : 400, whiteSpace: "nowrap", flexShrink: 0, marginBottom: -1 }}>
+                {r}
+                {count > 0 && <span style={{ fontSize: 9, fontWeight: 700, padding: "1px 5px", borderRadius: 8, background: active ? rc + "20" : th.border, color: active ? rc : th.textFaint }}>{count}</span>}
+                {r !== "Custom" && r !== "UAE" && r !== "India" && r !== "Pakistan" && <span onClick={(e) => { e.stopPropagation(); removeRegion(r); }} style={{ marginLeft: 2, opacity: 0.5, fontSize: 11, lineHeight: 1, cursor: "pointer", display: "flex", alignItems: "center" }}>×</span>}
+              </button>
+            );
+          })}
+          {!showAddRegion && <button onClick={() => setShowAddRegion(true)} style={{ display: "flex", alignItems: "center", gap: 5, padding: "9px 12px", border: "none", borderBottom: "2px solid transparent", background: "none", color: th.textFaint, cursor: "pointer", fontSize: 11, fontWeight: 500, whiteSpace: "nowrap", flexShrink: 0, marginBottom: -1 }} className="btn-ghost">Add Region</button>}
+          {showAddRegion && <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "5px 8px", flexShrink: 0 }}><input autoFocus value={newRegionName} onChange={(e) => setNewRegionName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addRegion(); if (e.key === "Escape") { setShowAddRegion(false); setNewRegionName(""); } }} placeholder="Region name…" style={{ ...tIS, height: 28, fontSize: 12, width: 130, padding: "4px 8px" }} /><button onClick={addRegion} disabled={!newRegionName.trim() || allTabs.includes(newRegionName.trim())} style={{ height: 28, padding: "0 10px", borderRadius: 7, border: "none", background: newRegionName.trim() && !allTabs.includes(newRegionName.trim()) ? th.accent : th.border, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 600, flexShrink: 0 }}>Add</button><button onClick={() => { setShowAddRegion(false); setNewRegionName(""); }} style={{ height: 28, width: 28, borderRadius: 7, border: `1px solid ${th.border}`, background: "none", color: th.textMuted, cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>✕</button></div>}
+        </div>
+
+        <div>
+          {activeTab === "Custom" && <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: 8, background: th.night ? "rgba(139,92,246,0.08)" : "rgba(139,92,246,0.06)", border: "1px solid rgba(139,92,246,0.18)", marginBottom: 16 }}><span style={{ fontSize: 11, color: "#8b5cf6", fontWeight: 500 }}>Custom holidays are shared across <strong>all members</strong>, regardless of their region.</span></div>}
+          {activeTab !== "Custom" && isPresetRegion(activeTab) && <div style={{ padding: "10px 14px", borderRadius: 10, border: `1px solid ${th.border}`, background: th.night ? "rgba(255,255,255,0.02)" : th.panelBg, marginBottom: 16, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><span style={{ fontSize: 11, color: th.textMuted, fontWeight: 500 }}>Load pre-built {activeTab} holidays:</span><button onClick={() => { setPresetRegion(activeTab); loadPreset(); }} style={{ padding: "5px 14px", borderRadius: 8, border: `1px solid ${regionColor(activeTab)}40`, background: regionColor(activeTab) + "12", color: regionColor(activeTab), cursor: "pointer", fontSize: 11, fontWeight: 600 }}>Load {(REGION_HOLIDAYS[activeTab] || []).length} {activeTab} Holidays</button><span style={{ fontSize: 10, color: th.textFaint }}>Duplicates will be skipped.</span></div>}
+
+          {tabHolidays.length === 0 ? <div style={{ fontSize: 12, color: th.textFaint, padding: "28px 0", textAlign: "center", border: `1px dashed ${th.border}`, borderRadius: 10, marginBottom: 16 }}>{activeTab === "Custom" ? "No custom holidays yet. Add one below - it will apply to all members." : `No holidays for ${activeTab} yet.${isPresetRegion(activeTab) ? " Load the preset above or add manually." : ""}`}</div> : <div style={{ borderRadius: 10, border: `1px solid ${regionColor(activeTab)}25`, overflow: "hidden", marginBottom: 16 }}>{tabHolidays.map((h) => { const isEditing = editIdx === h._idx; return <div key={h._idx} style={{ borderBottom: `1px solid ${th.border}22` }}>{isEditing ? <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 6 }}><div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><input type="date" value={editVal.date} onChange={(e) => setEditVal((v) => ({ ...v, date: e.target.value }))} style={{ ...tIS, height: 30, fontSize: 12, flexShrink: 0 }} /><input value={editVal.name} onChange={(e) => setEditVal((v) => ({ ...v, name: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && commitEdit()} placeholder="Holiday name…" style={{ ...tIS, flex: 1, minWidth: 120, height: 30, fontSize: 12 }} /></div><div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}><button onClick={() => setEditIdx(null)} style={{ padding: "3px 10px", borderRadius: 6, border: `1px solid ${th.border}`, background: "none", color: th.textMuted, cursor: "pointer", fontSize: 11 }}>Cancel</button><button onClick={commitEdit} style={{ padding: "3px 10px", borderRadius: 6, border: "none", background: th.accent, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 600 }}>Done</button></div></div> : <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px" }}><div style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 12, fontWeight: 500, color: th.textPrimary }}>{h.name}</span></div><span style={{ fontSize: 10, color: th.textFaint, flexShrink: 0, whiteSpace: "nowrap" }}>{fmtDate(h.date)}</span><button onClick={() => startEdit(h._idx)} style={{ background: "none", border: `1px solid ${th.border}`, color: th.textMuted, cursor: "pointer", fontSize: 10, padding: "2px 7px", borderRadius: 5, flexShrink: 0 }} className="btn-ghost">Edit</button><button onClick={() => removeHoliday(h._idx)} style={{ background: "none", border: "none", color: th.textFaint, cursor: "pointer", fontSize: 14, padding: "2px 4px", borderRadius: 4, flexShrink: 0, lineHeight: 1 }} className="btn-ghost">✕</button></div>}</div>; })}</div>}
+
+          <div style={{ padding: "14px", borderRadius: 10, border: `1px dashed ${th.border}`, background: th.night ? "rgba(255,255,255,0.01)" : "rgba(0,0,0,0.01)" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: th.textMuted, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 10 }}>Add to {activeTab === "Custom" ? "Custom (all members)" : activeTab}</div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <input type="date" value={newH.date} onChange={(e) => setNewH((v) => ({ ...v, date: e.target.value }))} style={{ ...tIS, height: 34, fontSize: 12, flexShrink: 0 }} />
+              <input value={newH.name} onChange={(e) => setNewH((v) => ({ ...v, name: e.target.value }))} placeholder="Holiday name…" onKeyDown={(e) => e.key === "Enter" && addHoliday()} style={{ ...tIS, flex: 1, minWidth: 140, height: 34, fontSize: 12 }} />
+              <button onClick={addHoliday} disabled={!newH.name.trim()} style={{ padding: "0 18px", height: 34, borderRadius: 8, border: "none", background: newH.name.trim() ? regionColor(activeTab) : th.border, color: "#fff", cursor: newH.name.trim() ? "pointer" : "not-allowed", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ManageGroupsInline({ project, onUpdateProject }) {
+  const th = useTheme();
+  const showToast = useToast();
+  const tIS = mkIS(th);
+  const [groups, setGroups] = useState(project.groups || ["General"]);
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [dirty, setDirty] = useState(false);
+  const renamesRef = useRef({});
+  useEffect(() => { renamesRef.current = {}; }, []);
+  const taskCounts = useMemo(() => { const counts = {}; collectAll(project.tasks || []).forEach((t) => { const g = t.group || "General"; counts[g] = (counts[g] || 0) + 1; }); return counts; }, [project.tasks]);
+  const save = (grpsOverride) => {
+    const grps = grpsOverride || groups;
+    let finalGroups = grps;
+    if (editing !== null) { const newVal = editing.value.trim(); if (newVal) finalGroups = grps.map((g, i) => i === editing.idx ? newVal : g); }
+    const renames = { ...renamesRef.current };
+    if (editing !== null) { const oldName = grps[editing.idx]; const newVal = editing.value.trim(); if (oldName && newVal && oldName !== newVal) renames[oldName] = newVal; }
+    const applyRenames = (ts) => ts.map((t) => ({ ...t, group: renames[t.group] != null ? renames[t.group] : t.group, children: applyRenames(t.children || []) }));
+    const tasks = Object.keys(renames).length > 0 ? applyRenames(project.tasks) : project.tasks;
+    onUpdateProject({ ...project, groups: finalGroups, tasks });
+    showToast("Groups saved", "success");
+    setDirty(false);
+  };
+  const commitEdit = (idx) => {
+    if (!editing || editing.idx !== idx) return;
+    const val = editing.value.trim();
+    const oldName = groups[idx];
+    if (oldName && val && oldName !== val) renamesRef.current[oldName] = val;
+    if (val) { setGroups((g) => g.map((x, i) => i === idx ? val : x)); setDirty(true); }
+    setEditing(null);
+  };
+  const [confirmRemove, setConfirmRemove] = useState(null);
+  const addGroup = () => { const n = newName.trim(); if (!n || groups.includes(n)) return; setGroups((g) => [...g, n]); setNewName(""); setDirty(true); };
+  const removeGroup = (idx) => {
+    if (groups.length <= 1) return;
+    const name = groups[idx];
+    const hasTasks = collectAll(project.tasks || []).some((t) => (t.group || "General") === name);
+    if (hasTasks) {
+      const defaultTarget = groups.find((_, i) => i !== idx) || groups[0];
+      setConfirmRemove({ idx, moveTo: defaultTarget });
+    } else {
+      setGroups((g) => g.filter((_, i) => i !== idx));
+      setDirty(true);
+    }
+  };
+  const confirmRemoveGroup = () => {
+    if (!confirmRemove) return;
+    const { idx, moveTo } = confirmRemove;
+    const name = groups[idx];
+    const moveTasks = (ts) => ts.map((t) => ({ ...t, group: (t.group || "General") === name ? moveTo : t.group, children: moveTasks(t.children || []) }));
+    const newTasks = moveTasks(project.tasks || []);
+    const newGroups = groups.filter((_, i) => i !== idx);
+    renamesRef.current[name] = moveTo;
+    setGroups(newGroups);
+    setDirty(true);
+    setConfirmRemove(null);
+    const applyRenames = (ts) => ts.map((t) => ({ ...t, group: renamesRef.current[t.group] != null ? renamesRef.current[t.group] : t.group, children: applyRenames(t.children || []) }));
+    onUpdateProject({ ...project, groups: newGroups, tasks: applyRenames(newTasks) });
+    showToast(`Group removed, tasks moved to "${moveTo}"`, "success");
+    setDirty(false);
+  };
+  const resetGroups = () => { setGroups(project.groups || ["General"]); renamesRef.current = {}; setEditing(null); setDirty(false); };
+  const move = (idx, dir) => { const next = [...groups]; const swap = idx + dir; if (swap < 0 || swap >= next.length) return; [next[idx], next[swap]] = [next[swap], next[idx]]; setGroups(next); setDirty(true); };
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: th.cardBg }}>
+      <div style={{ maxWidth: 520 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+          <div><h2 style={{ fontSize: 16, fontWeight: 700, color: th.textPrimary, margin: 0 }}>Task Groups</h2><p style={{ fontSize: 12, color: th.textMuted, marginTop: 3, marginBottom: 0 }}>Reorder, rename or remove groups. Tasks move with their group.</p></div>
+          <button onClick={() => save()} style={{ padding: "8px 18px", borderRadius: 9, border: "none", background: dirty ? th.accent : th.border, color: dirty ? "#fff" : th.textMuted, cursor: dirty ? "pointer" : "default", fontSize: 12, fontWeight: 600 }}>{dirty ? "Save Changes" : "Saved"}</button>
+        </div>
+        {dirty && <div style={{ fontSize: 11, color: th.accent, background: th.accent + "12", border: `1px solid ${th.accent}30`, borderRadius: 7, padding: "5px 12px", marginBottom: 16, display: "inline-flex", alignItems: "center", gap: 8 }}>Unsaved changes<button onClick={resetGroups} style={{ background: "none", border: `1px solid ${th.accent}40`, borderRadius: 5, color: th.accent, cursor: "pointer", fontSize: 10, fontWeight: 600, padding: "1px 8px", lineHeight: "16px" }}>Reset</button></div>}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 20, marginTop: dirty ? 0 : 16 }}>
+          {groups.map((g, i) => {
+            const count = taskCounts[g] || 0;
+            const isEditing = editing?.idx === i;
+            return (
+              <React.Fragment key={i}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 12, border: `1px solid ${isEditing ? th.accent : th.border}`, background: isEditing ? th.accent + "08" : th.night ? "rgba(255,255,255,0.025)" : th.panelBg || "#f9fafb" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 2, flexShrink: 0 }}>
+                    <button onClick={() => move(i, -1)} className="btn-ghost" style={{ background: "none", border: "none", color: i === 0 ? th.textFaint : th.textMuted, cursor: i === 0 ? "not-allowed" : "pointer", fontSize: 9, padding: "1px 4px", lineHeight: 1, borderRadius: 3 }} disabled={i === 0}>▲</button>
+                    <button onClick={() => move(i, 1)} className="btn-ghost" style={{ background: "none", border: "none", color: i === groups.length - 1 ? th.textFaint : th.textMuted, cursor: i === groups.length - 1 ? "not-allowed" : "pointer", fontSize: 9, padding: "1px 4px", lineHeight: 1, borderRadius: 3 }} disabled={i === groups.length - 1}>▼</button>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    {isEditing ? <input autoFocus value={editing.value} onChange={(e) => setEditing((v) => ({ ...v, value: e.target.value }))} onBlur={() => commitEdit(i)} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(i); if (e.key === "Escape") setEditing(null); }} style={{ ...tIS, width: "100%", height: 30, fontSize: 13, padding: "4px 8px" }} /> : <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: 13, color: th.textPrimary, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g}</span>{count > 0 && <span style={{ fontSize: 10, fontWeight: 600, color: th.textFaint, background: th.night ? "rgba(255,255,255,0.07)" : th.border, padding: "1px 7px", borderRadius: 10, flexShrink: 0, whiteSpace: "nowrap" }}>{count} task{count !== 1 ? "s" : ""}</span>}</div>}
+                  </div>
+                  {!isEditing && <button onClick={() => setEditing({ idx: i, value: g })} className="btn-ghost" style={{ background: "none", border: `1px solid ${th.border}`, color: th.textMuted, cursor: "pointer", fontSize: 11, padding: "4px 9px", borderRadius: 7, flexShrink: 0 }}>Rename</button>}
+                  {isEditing && <button onClick={() => commitEdit(i)} style={{ background: th.accent, border: "none", color: "#fff", cursor: "pointer", fontSize: 11, padding: "4px 10px", borderRadius: 7, flexShrink: 0, fontWeight: 600 }}>Done</button>}
+                  <button onClick={() => removeGroup(i)} className="btn-ghost" disabled={groups.length <= 1} style={{ background: "none", border: `1px solid ${groups.length <= 1 ? "transparent" : "#fecaca"}`, color: groups.length <= 1 ? th.textFaint : "#ef4444", cursor: groups.length <= 1 ? "not-allowed" : "pointer", fontSize: 11, padding: "4px 9px", borderRadius: 7, flexShrink: 0, opacity: groups.length <= 1 ? 0.4 : 1 }}>Remove</button>
+                </div>
+
+                {confirmRemove?.idx === i && <div style={{ padding: "12px 16px", borderTop: "1px solid #fecaca", background: "#fef2f2", borderRadius: "0 0 12px 12px" }}><div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Move {taskCounts[g] || 0} task{(taskCounts[g] || 0) !== 1 ? "s" : ""} from "{g}" to:</div><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><select value={confirmRemove.moveTo} onChange={(e) => setConfirmRemove((v) => ({ ...v, moveTo: e.target.value }))} style={{ ...tIS, flex: 1, minWidth: 120, height: 32, fontSize: 12, background: "#fff" }}>{groups.filter((_, gi) => gi !== i).map((grp) => <option key={grp} value={grp}>{grp}</option>)}</select><button onClick={confirmRemoveGroup} style={{ padding: "4px 14px", height: 32, borderRadius: 7, border: "none", background: "#ef4444", color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Confirm Remove</button><button onClick={() => setConfirmRemove(null)} style={{ padding: "4px 10px", height: 32, borderRadius: 7, border: "1px solid #fecaca", background: "none", color: "#dc2626", cursor: "pointer", fontSize: 12, flexShrink: 0 }}>Cancel</button></div></div>}
+              </React.Fragment>
+            );
+          })}
+        </div>
+
+        <div style={{ borderRadius: 12, border: `1px dashed ${th.border}`, background: th.night ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.01)", padding: "16px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: th.textMuted, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 12 }}>Add New Group</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Design, Backend, Release…" onKeyDown={(e) => e.key === "Enter" && addGroup()} style={{ ...tIS, flex: 1, height: 36, fontSize: 13 }} />
+            <button onClick={addGroup} disabled={!newName.trim() || groups.includes(newName.trim())} style={{ padding: "0 18px", height: 36, borderRadius: 8, border: "none", background: newName.trim() && !groups.includes(newName.trim()) ? th.accent : th.border, color: "#fff", cursor: newName.trim() && !groups.includes(newName.trim()) ? "pointer" : "not-allowed", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>+ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ManageTypesInline({ project, onUpdateProject }) {
+  const th = useTheme();
+  const tIS = mkIS(th);
+  const showToast = useToast();
+  const [types, setTypes] = useState(project.taskTypes || ["Epic", "Story", "Task", "Subtask", "Bug", "Spike", "Milestone"]);
+  const [meta, setMeta] = useState(project.typeMeta || TYPE_META);
+  const [newType, setNewType] = useState({ name: "", icon: "🔧", color: "#3b82f6" });
+  const [dirty, setDirty] = useState(false);
+  const updateMeta = (name, key, val) => { setMeta((m) => ({ ...m, [name]: { ...m[name], [key]: val } })); setDirty(true); };
+  const resetTypes = () => { setTypes(project.taskTypes || TASK_TYPES); setMeta(project.typeMeta || TYPE_META); setDirty(false); };
+  const addType = () => {
+    const n = newType.name.trim();
+    if (!n || types.includes(n)) return;
+    setTypes((t) => [...t, n]);
+    setMeta((m) => ({ ...m, [n]: { icon: newType.icon, color: newType.color } }));
+    setNewType({ name: "", icon: "🔧", color: "#3b82f6" });
+    setDirty(true);
+  };
+  const [confirmRemoveType, setConfirmRemoveType] = useState(null);
+  const removeType = (idx) => {
+    const name = types[idx];
+    if (["Task", "Epic", "Story", "Bug", "Milestone"].includes(name)) return;
+    const hasTasks = collectAll(project.tasks || []).some((t) => t.type === name);
+    if (hasTasks) {
+      const defaultTarget = types.find((_, i) => i !== idx && !["Task", "Epic", "Story", "Bug", "Milestone"].includes(types[i])) || types.find((_, i) => i !== idx) || "Task";
+      setConfirmRemoveType({ idx, moveTo: defaultTarget });
+    } else {
+      setTypes((t) => t.filter((_, i) => i !== idx));
+      setMeta((m) => { const next = { ...m }; delete next[name]; return next; });
+      setDirty(true);
+    }
+  };
+  const confirmRemoveTypeAction = () => {
+    if (!confirmRemoveType) return;
+    const { idx, moveTo } = confirmRemoveType;
+    const name = types[idx];
+    const moveTasks = (ts) => ts.map((t) => ({ ...t, type: t.type === name ? moveTo : t.type, children: moveTasks(t.children || []) }));
+    const newTasks = moveTasks(project.tasks || []);
+    const newTypes = types.filter((_, i) => i !== idx);
+    const newMeta = { ...meta };
+    delete newMeta[name];
+    setTypes(newTypes);
+    setMeta(newMeta);
+    setConfirmRemoveType(null);
+    onUpdateProject({ ...project, taskTypes: newTypes, typeMeta: newMeta, tasks: newTasks });
+    showToast(`Type removed, tasks moved to "${moveTo}"`, "success");
+    setDirty(false);
+  };
+  const save = () => {
+    onUpdateProject({ ...project, taskTypes: types, typeMeta: meta });
+    showToast("Task types saved", "success");
+    setDirty(false);
+  };
+  const ColorPicker = ({ value, onChange }) => <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{TYPE_COLORS.map((c) => <button key={c} onClick={() => onChange(c)} style={{ width: 22, height: 22, borderRadius: 6, background: c, flexShrink: 0, border: `2px solid ${value === c ? (th.night ? "#fff" : c) : "transparent"}`, outline: value === c ? `2px solid ${c}` : "none", outlineOffset: 2, cursor: "pointer", transform: value === c ? "scale(1.15)" : "scale(1)", transition: "all .1s" }} title={c} />)}</div>;
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: th.cardBg }}>
+      <div style={{ maxWidth: 620 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+          <div><h2 style={{ fontSize: 16, fontWeight: 700, color: th.textPrimary, margin: 0 }}>Task Types</h2><p style={{ fontSize: 12, color: th.textMuted, marginTop: 3, marginBottom: 0 }}>Customise the icon and colour for each task type in this project.</p></div>
+          <button onClick={save} style={{ padding: "8px 18px", borderRadius: 9, border: "none", background: dirty ? th.accent : th.border, color: dirty ? "#fff" : th.textMuted, cursor: dirty ? "pointer" : "default", fontSize: 12, fontWeight: 600 }}>{dirty ? "Save Changes" : "Saved"}</button>
+        </div>
+        {dirty && <div style={{ fontSize: 11, color: th.accent, background: th.accent + "12", border: `1px solid ${th.accent}30`, borderRadius: 7, padding: "5px 12px", marginBottom: 16, display: "inline-flex", alignItems: "center", gap: 8 }}>Unsaved changes<button onClick={resetTypes} style={{ background: "none", border: `1px solid ${th.accent}40`, borderRadius: 5, color: th.accent, cursor: "pointer", fontSize: 10, fontWeight: 600, padding: "1px 8px", lineHeight: "16px" }}>Reset</button></div>}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20, marginTop: dirty ? 0 : 16 }}>
+          {types.map((name, i) => {
+            const m = meta[name] || { icon: "✅", color: "#3b82f6" };
+            const isCore = ["Task", "Epic", "Story", "Bug", "Milestone"].includes(name);
+            return (
+              <div key={name + i} style={{ borderRadius: 12, border: `1px solid ${th.border}`, background: th.night ? "rgba(255,255,255,0.025)" : th.panelBg || "#f9fafb", overflow: "hidden" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: `1px solid ${th.border}44` }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, letterSpacing: 0.3, background: m.color + "18", color: m.color, border: `1px solid ${m.color}30`, flexShrink: 0 }}>{m.icon} {name}</span>
+                  {isCore && <span style={{ fontSize: 9, fontWeight: 700, color: th.textFaint, background: th.border, padding: "2px 7px", borderRadius: 10, textTransform: "uppercase", letterSpacing: 0.5, flexShrink: 0 }}>core</span>}
+                  <div style={{ flex: 1 }} />
+                  <button onClick={() => removeType(i)} disabled={isCore} style={{ background: "none", border: isCore ? "none" : "1px solid #fecaca", borderRadius: 7, cursor: isCore ? "not-allowed" : "pointer", color: isCore ? th.textFaint : "#ef4444", fontSize: 11, fontWeight: 600, padding: "4px 9px", flexShrink: 0, opacity: isCore ? 0.35 : 1 }}> {isCore ? "Core" : "Remove"} </button>
+                </div>
+                <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 11, fontWeight: 600, color: th.textMuted, width: 40, flexShrink: 0 }}>Icon</span><div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{TYPE_ICONS.map((ic) => <button key={ic} onClick={() => updateMeta(name, "icon", ic)} style={{ width: 30, height: 30, borderRadius: 7, fontSize: 14, background: m.icon === ic ? m.color + "18" : "none", border: `1px solid ${m.icon === ic ? m.color : th.border}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{ic}</button>)}</div></div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}><span style={{ fontSize: 11, fontWeight: 600, color: th.textMuted, width: 40, flexShrink: 0, paddingTop: 4 }}>Color</span><ColorPicker value={m.color} onChange={(c) => updateMeta(name, "color", c)} /></div>
+                </div>
+                {confirmRemoveType?.idx === i && <div style={{ padding: "12px 16px", borderTop: "1px solid #fecaca", background: "#fef2f2", borderRadius: "0 0 12px 12px" }}><div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Move tasks of type "{name}" to:</div><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><select value={confirmRemoveType.moveTo} onChange={(e) => setConfirmRemoveType((v) => ({ ...v, moveTo: e.target.value }))} style={{ ...tIS, flex: 1, minWidth: 120, height: 32, fontSize: 12, background: "#fff" }}>{types.filter((_, ti) => ti !== i).map((t) => <option key={t} value={t}>{(meta[t] || { icon: "✅" }).icon} {t}</option>)}</select><button onClick={confirmRemoveTypeAction} style={{ padding: "4px 14px", height: 32, borderRadius: 7, border: "none", background: "#ef4444", color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Confirm Remove</button><button onClick={() => setConfirmRemoveType(null)} style={{ padding: "4px 10px", height: 32, borderRadius: 7, border: "1px solid #fecaca", background: "none", color: "#dc2626", cursor: "pointer", fontSize: 12, flexShrink: 0 }}>Cancel</button></div></div>}
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ borderRadius: 12, border: `1px solid ${th.border}`, background: th.night ? "rgba(255,255,255,0.025)" : th.panelBg || "#f9fafb", padding: "16px" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: th.textMuted, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 14 }}>Add New Type</div>
+          {newType.name.trim() && <div style={{ marginBottom: 12 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: newType.color + "18", color: newType.color, border: `1px solid ${newType.color}30` }}>{newType.icon} {newType.name.trim()}</span></div>}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 11, fontWeight: 600, color: th.textMuted, width: 40, flexShrink: 0 }}>Name</span><input value={newType.name} onChange={(e) => setNewType((v) => ({ ...v, name: e.target.value }))} placeholder="e.g. Feature, Chore, Design…" onKeyDown={(e) => e.key === "Enter" && addType()} style={{ ...tIS, flex: 1, height: 34, fontSize: 13 }} /></div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ fontSize: 11, fontWeight: 600, color: th.textMuted, width: 40, flexShrink: 0 }}>Icon</span><div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{TYPE_ICONS.map((ic) => <button key={ic} onClick={() => setNewType((v) => ({ ...v, icon: ic }))} style={{ width: 30, height: 30, borderRadius: 7, fontSize: 14, background: newType.icon === ic ? newType.color + "18" : "none", border: `1px solid ${newType.icon === ic ? newType.color : th.border}`, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{ic}</button>)}</div></div>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}><span style={{ fontSize: 11, fontWeight: 600, color: th.textMuted, width: 40, flexShrink: 0, paddingTop: 4 }}>Color</span><ColorPicker value={newType.color} onChange={(c) => setNewType((v) => ({ ...v, color: c }))} /></div>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}><button onClick={addType} disabled={!newType.name.trim() || types.includes(newType.name.trim())} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: newType.name.trim() && !types.includes(newType.name.trim()) ? newType.color : th.border, color: "#fff", cursor: newType.name.trim() && !types.includes(newType.name.trim()) ? "pointer" : "not-allowed", fontSize: 12, fontWeight: 600 }}>+ Add Type</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

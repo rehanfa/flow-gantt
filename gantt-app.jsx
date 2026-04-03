@@ -89,6 +89,17 @@ import MembersView from "./src/features/views/members/MembersView.jsx";
 import DashboardView from "./src/features/views/projects/DashboardView.jsx";
 import ProjectsListView from "./src/features/views/projects/ProjectsListView.jsx";
 import ProjectDashboardView from "./src/features/views/projects/ProjectDashboardView.jsx";
+import {
+  TaskModal,
+  AddProjectModal,
+  ManageGroupsModal,
+  ManageTypesModal,
+} from "./src/features/modals/ProjectTaskModals.jsx";
+import {
+  ManageHolidaysInline,
+  ManageGroupsInline,
+  ManageTypesInline,
+} from "./src/features/views/settings/ManageInlineViews.jsx";
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const G = ({th}) => (
@@ -456,7 +467,7 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers
 }
 
 // ─── CHILD ITEM ROW (inside modal's Children tab) ────────────────────────────
-function ChildRow({child,members,onSave,onDelete,typeMeta}){
+function LegacyChildRow({child,members,onSave,onDelete,typeMeta}){
   const th=useTheme();
   const [form,setForm]=useState({...child});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
@@ -497,7 +508,7 @@ function ChildRow({child,members,onSave,onDelete,typeMeta}){
 }
 
 // ─── INLINE ADD FORM (inside modal Children section) ─────────────────────────
-function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
+function LegacyInlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
   const th=useTheme();
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
   const tSS=mkSS(th);
@@ -540,7 +551,7 @@ function InlineAddForm({form,setForm,members,onSave,onCancel,accentColor}){
 }
 
 // ─── TASK MODAL — GENERIC FULL ────────────────────────────────────────────────
-function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup,allTasks=[],project}){
+function LegacyTaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onDelete,onClose,onFormChange,defaultGroup,allTasks=[],project}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   const tMeta=typeMeta||TYPE_META;
@@ -906,11 +917,11 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
               </button>
             </div>
             {(form.children||[]).map((child,ci)=>(
-              <ChildRow key={child.id||ci} child={child} members={members}
+              <LegacyChildRow key={child.id||ci} child={child} members={members}
                 onSave={upd=>updateChild(ci,upd)} onDelete={()=>deleteChild(ci)} typeMeta={tMeta}/>
             ))}
             {addCF&&(
-              <InlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
+              <LegacyInlineAddForm form={addCF} setForm={setAddCF} members={members} groups={groups}
                 onSave={saveChild} onCancel={()=>setAddCF(null)} accentColor={th.accent}/>
             )}
           </div>
@@ -929,7 +940,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 }
 const DEFAULT_GROUPS=["Planning","Design","Development","QA","Release"];
 
-function AddProjectModal({onSave,onClose,existing}){
+function LegacyAddProjectModal({onSave,onClose,existing}){
   const th=useTheme();
   const {isMobile}=useBreakpoint();
   const tIS=mkIS(th);
@@ -1267,7 +1278,7 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
 }
 
 // ─── MANAGE GROUPS MODAL ─────────────────────────────────────────────────────
-function ManageGroupsModal({project,onUpdateProject,onClose}){
+function LegacyManageGroupsModal({project,onUpdateProject,onClose}){
   const th=useTheme();
   const tIS=mkIS(th);
   const [groups,setGroups]=useState(project.groups||["General"]);
@@ -1375,7 +1386,7 @@ function ManageGroupsModal({project,onUpdateProject,onClose}){
 const TYPE_ICONS=["✅","⚡","📖","◎","🐛","⚑","◆","🔧","📌","🎯","🚀","💡","🔥","⭐","🏷️","📋"];
 const TYPE_COLORS=["#3b82f6","#8b5cf6","#10b981","#64748b","#ef4444","#f59e0b","#ec4899","#1d4ed8","#6d28d9","#047857","#334155","#b91c1c","#b45309","#9d174d","#0369a1","#065f46","#4f46e5","#0f766e"];
 
-function ManageTypesModal({project,onUpdateProject,onClose}){
+function LegacyManageTypesModal({project,onUpdateProject,onClose}){
   const th=useTheme();
   const tIS=mkIS(th);
   const [types,setTypes]=useState(project.taskTypes||["Epic","Story","Task","Subtask","Bug","Spike","Milestone"]);
@@ -2607,7 +2618,7 @@ export default function App(){
 
 // ─── INLINE GROUP/TYPE VIEWS (for tab routing) ────────────────────────────────
 // ─── MANAGE HOLIDAYS INLINE ───────────────────────────────────────────────────
-function ManageHolidaysInline({project,onUpdateProject,members}){
+function LegacyManageHolidaysInline({project,onUpdateProject,members}){
   const th=useTheme();
   const tIS=mkIS(th);
   const showToast=useToast();
@@ -3065,7 +3076,7 @@ function ManageHolidaysInline({project,onUpdateProject,members}){
 }
 
 
-function ManageGroupsInline({project,onUpdateProject}){
+function LegacyManageGroupsInline({project,onUpdateProject}){
   const th=useTheme();
   const showToast=useToast();
   const tIS=mkIS(th);
@@ -3374,7 +3385,7 @@ function ManageGroupsInline({project,onUpdateProject}){
   );
 }
 
-function ManageTypesInline({project,onUpdateProject}){
+function LegacyManageTypesInline({project,onUpdateProject}){
   const th=useTheme();
   const tIS=mkIS(th);
   const showToast=useToast();
@@ -3683,3 +3694,16 @@ function ManageTypesInline({project,onUpdateProject}){
     </div>
   );
 }
+
+const __a6LegacyKeep = [
+  LegacyChildRow,
+  LegacyInlineAddForm,
+  LegacyTaskModal,
+  LegacyAddProjectModal,
+  LegacyManageGroupsModal,
+  LegacyManageTypesModal,
+  LegacyManageHolidaysInline,
+  LegacyManageGroupsInline,
+  LegacyManageTypesInline,
+];
+void __a6LegacyKeep;

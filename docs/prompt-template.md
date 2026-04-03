@@ -424,3 +424,79 @@ Final output format:
 ```
 
 ---
+
+
+## 9) Example (A6)
+
+```text
+Stage: A6 - Extract modal/management features
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Verify and align these docs (create only the missing docs listed here, then continue):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update the relevant docs before code changes and explain why.
+
+Scope for this stage:
+Extract feature modals and inline managers:
+- ManageGroupsModal/Inline
+- ManageTypesModal/Inline
+- ManageHolidaysInline
+- AddProjectModal, MemberModal, TaskModal
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Preserve existing props, data flow, and runtime behavior.
+- Keep all current behavior and state flow unchanged
+- No API contract changes (frontend/backend interfaces remain the same).
+- Implement in batches.
+- After each batch, run these checks and fix issues before continuing:
+  - npm run lint
+  - npm run build
+- If uncertain about removing code, keep it and mark for follow-up.
+
+Documentation requirements (same PR/stage):
+- Update only docs affected by this stage (plus any missing docs created in "Before coding"):
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A6"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- smoke test create/edit/delete flows
+- Task sorting/normalization behavior remains unchanged (verify via existing tests; if absent, include a manual verification note).
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests)
+5) Risks or open questions
+6) Deferred items / intentionally not done in A6
+7) Next recommended stage (A7)
+```
+
+---

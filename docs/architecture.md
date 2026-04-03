@@ -109,6 +109,19 @@ src/
 
 `gantt-app.jsx` composes these views via imports and still owns CSV helpers, `ProjectHeader`, inline group/type/holiday tabs, command palette, and other shell modals until a later stage.
 
+## Modules Extracted In A6
+```text
+src/
+  features/
+    modals/
+      ProjectTaskModals.jsx
+    views/
+      settings/
+        ManageInlineViews.jsx
+```
+
+The settings and modal management surfaces are now imported from feature files. To keep the extraction low-risk, legacy in-file copies were retained in `gantt-app.jsx` with `Legacy*` names for follow-up removal.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -150,3 +163,9 @@ src/
 - Why: Create clear feature folders while preserving props, context usage, and behavior.
 - Impact: Monolith is smaller and review boundaries align with navigation tabs; shell and modals remain in `gantt-app.jsx` for A6.
 - Follow-ups: A6 should remove dead code (unused `CsvMenu`, `ganttScrollMemory` if still unused), consolidate lint noise, and continue peeling non-view components.
+
+### Stage Update - A6
+- Changes: Extracted `TaskModal`, `AddProjectModal`, `ManageGroupsModal`, `ManageTypesModal`, `ManageGroupsInline`, `ManageTypesInline`, and `ManageHolidaysInline` into dedicated feature files and rewired `gantt-app.jsx` to consume those imports.
+- Why: Continue decomposition of modal and management concerns without changing state flow, props, or runtime behavior.
+- Impact: Feature ownership is clearer for project/task settings; `gantt-app.jsx` now acts more as orchestration shell.
+- Follow-ups: Remove `Legacy*` modal/management copies after one stabilization stage and trim lint-warning noise in the shell.

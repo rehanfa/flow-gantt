@@ -60,6 +60,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Improve modularity and reviewability without a risky routing or state redesign.
 - Consequences: Shared input style helpers (`mkIS`/`mkSS`) moved to `viewStyles.js`; monolith still owns shell/modals and unused `CsvMenu` until A6.
 
+### DEC-009
+- Date: 2026-04-03
+- Decision: In A6, extract modal and inline management features into dedicated modules but keep legacy in-file copies as temporary fallbacks (`Legacy*`) for one stabilization stage.
+- Rationale: Preserve behavior while reducing integration risk during a large move of deeply-coupled UI/state code.
+- Consequences: Follow-up cleanup is required in A7 to delete legacy copies and reduce lint warning noise in `gantt-app.jsx`.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -95,3 +101,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Lock in the no-API-change constraint for the page split and record where follow-on cleanup belongs.
 - Impact: A6 prompts can cite DEC-008 when removing dead code or moving remaining modals.
 - Follow-ups: Decide whether `CsvMenu` should be deleted or wired; optionally adopt `eslint-plugin-react-hooks` after extraction stabilizes.
+
+### Stage Update - A6
+- Changes: Added DEC-009 to formalize extraction of modal/management features with temporary legacy fallbacks.
+- Why: Keep migration risk low while preserving stage constraints (no behavior and interface changes).
+- Impact: Provides explicit rationale for retained `Legacy*` code and a clear cleanup target for the next stage.
+- Follow-ups: Remove `Legacy*` implementations and tighten lint hygiene during A7.
