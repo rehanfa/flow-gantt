@@ -50,6 +50,27 @@ src/
 
 `gantt-app.jsx` now imports theme objects, static constants, and pure utility helpers from these modules while React components, hooks, contexts, and page-level view logic remain in the monolith for later stages.
 
+## Modules Extracted In A3
+```text
+src/
+  components/
+    feedback/
+      EmptyState.jsx
+    form/
+      Field.jsx
+    overlay/
+      Modal.jsx
+      ModalHeader.jsx
+      TaskPanel.jsx
+    primitives/
+      Avatar.jsx
+      Badge.jsx
+      Dot.jsx
+      TypePill.jsx
+```
+
+These shared UI components are now imported into `gantt-app.jsx`. Theme and breakpoint state still live in the monolith and are passed into shell-style components as props to avoid moving hooks/contexts in A3.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -73,3 +94,9 @@ src/
 - Why: Reduce monolith size and begin moving pure logic into stable module boundaries without touching React rendering logic.
 - Impact: `gantt-app.jsx` now depends on explicit imports for reusable pure logic, making later component/hook extraction safer.
 - Follow-ups: A3 should focus on shared presentational components only, leaving provider and page composition untouched.
+
+### Stage Update - A3
+- Changes: Extracted shared UI primitives and modal shell components into `src/components`, including `Avatar`, `TypePill`, `EmptyState`, `Modal`, `TaskPanel`, `ModalHeader`, and `Field`.
+- Why: Reduce monolith size further while keeping rendering behavior stable and avoiding context/hook migration too early.
+- Impact: `gantt-app.jsx` now delegates a significant shared presentation layer to reusable component modules.
+- Follow-ups: A4 should extract reusable hooks/contexts next, then progressively reduce prop plumbing introduced in A3 where appropriate.

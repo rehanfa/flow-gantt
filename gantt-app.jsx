@@ -1,6 +1,15 @@
 import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from "react";
 import React from "react";
 import { DARK, LIGHT } from "./src/app/theme/theme.js";
+import Avatar from "./src/components/primitives/Avatar.jsx";
+import Badge from "./src/components/primitives/Badge.jsx";
+import Dot from "./src/components/primitives/Dot.jsx";
+import TypePill from "./src/components/primitives/TypePill.jsx";
+import EmptyState from "./src/components/feedback/EmptyState.jsx";
+import Modal from "./src/components/overlay/Modal.jsx";
+import TaskPanel from "./src/components/overlay/TaskPanel.jsx";
+import ModalHeader from "./src/components/overlay/ModalHeader.jsx";
+import Field from "./src/components/form/Field.jsx";
 import {
   TASK_TYPES,
   PRIORITIES,
@@ -313,215 +322,6 @@ const SEED_PROJECT5={
   createdAt:new Date(Date.now()-86400000*2).toISOString(),
 };
 
-// ─── TINY COMPONENTS ─────────────────────────────────────────────────────────
-function Avatar({name,color,size=26}){
-  return <div style={{width:size,height:size,borderRadius:"50%",background:color||"#4f6ee8",display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*.38,fontWeight:700,color:"#fff",flexShrink:0,border:"2px solid rgba(255,255,255,.1)"}}>{name?.slice(0,2)?.toUpperCase()||"?"}</div>;
-}
-function Badge({label,color,bg}){
-  return <span style={{padding:"2px 6px",borderRadius:4,fontSize:10,fontWeight:600,background:bg||color+"22",color,border:`1px solid ${color}44`,whiteSpace:"nowrap"}}>{label}</span>;
-}
-function Dot({color,size=7}){return <span style={{width:size,height:size,borderRadius:"50%",background:color,display:"inline-block",flexShrink:0}}/>;}
-function TypePill({type,typeMeta}){
-  const meta=typeMeta||TYPE_META;
-  const m=meta[type]||meta.Task||TYPE_META.Task;
-  return <span className="type-pill" style={{color:m.color,borderColor:m.color+"44",background:m.color+"11"}}>{m.icon} {type}</span>;
-}
-
-// ─── EMPTY STATE ─────────────────────────────────────────────────────────────
-const EMPTY_ILLUSTRATIONS={
-  tasks:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <rect x="8" y="6" width="36" height="40" rx="5" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
-      <rect x="15" y="16" width="22" height="3" rx="1.5" fill={color+"60"}/>
-      <rect x="15" y="23" width="16" height="3" rx="1.5" fill={color+"40"}/>
-      <rect x="15" y="30" width="19" height="3" rx="1.5" fill={color+"40"}/>
-      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
-      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-    </svg>
-  ),
-  members:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <circle cx="20" cy="18" r="8" fill={color+"20"} stroke={color+"50"} strokeWidth="1.5"/>
-      <path d="M6 42c0-7.732 6.268-14 14-14s14 6.268 14 14" stroke={color+"50"} strokeWidth="1.5" strokeLinecap="round" fill="none"/>
-      <circle cx="36" cy="18" r="6" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
-      <path d="M28 42c0-5.523 3.582-10 8-10" stroke={color+"40"} strokeWidth="1.5" strokeLinecap="round" fill="none"/>
-      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
-      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-    </svg>
-  ),
-  gantt:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <rect x="6" y="8" width="40" height="36" rx="5" fill={color+"10"} stroke={color+"30"} strokeWidth="1.5"/>
-      <rect x="12" y="17" width="14" height="4" rx="2" fill={color+"60"}/>
-      <rect x="18" y="25" width="18" height="4" rx="2" fill={color+"45"}/>
-      <rect x="14" y="33" width="20" height="4" rx="2" fill={color+"30"}/>
-      <line x1="12" y1="13" x2="12" y2="42" stroke={color+"30"} strokeWidth="1" strokeDasharray="2 2"/>
-    </svg>
-  ),
-  projects:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <path d="M8 16a4 4 0 0 1 4-4h8l4 5h16a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V16z" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
-      <circle cx="38" cy="38" r="9" fill={color} opacity="0.9"/>
-      <line x1="38" y1="33.5" x2="38" y2="42.5" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <line x1="33.5" y1="38" x2="42.5" y2="38" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-    </svg>
-  ),
-  search:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <circle cx="22" cy="22" r="13" fill={color+"15"} stroke={color+"40"} strokeWidth="1.5"/>
-      <line x1="31" y1="31" x2="44" y2="44" stroke={color+"50"} strokeWidth="2.5" strokeLinecap="round"/>
-      <line x1="17" y1="22" x2="27" y2="22" stroke={color+"60"} strokeWidth="2" strokeLinecap="round"/>
-    </svg>
-  ),
-  assigned:(color)=>(
-    <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-      <rect x="10" y="8" width="32" height="36" rx="4" fill={color+"10"} stroke={color+"30"} strokeWidth="1.5"/>
-      <path d="M20 26l4 4 8-8" stroke={color+"70"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-      <rect x="16" y="16" width="20" height="2.5" rx="1.25" fill={color+"30"}/>
-      <rect x="16" y="36" width="12" height="2.5" rx="1.25" fill={color+"20"}/>
-    </svg>
-  ),
-};
-
-function EmptyState({type="tasks",title,subtitle,action,actionLabel,compact=false}){
-  const th=useTheme();
-  const color=th.accent;
-  const illus=EMPTY_ILLUSTRATIONS[type]||EMPTY_ILLUSTRATIONS.tasks;
-  return(
-    <div style={{
-      display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-      padding:compact?"24px 16px":"44px 24px",
-      gap:compact?8:12,
-      flex:1,textAlign:"center",
-    }}>
-      <div style={{
-        width:compact?56:72,height:compact?56:72,
-        borderRadius:compact?16:20,
-        background:color+"0d",
-        display:"flex",alignItems:"center",justifyContent:"center",
-        marginBottom:compact?2:4,
-      }}>
-        {illus(color)}
-      </div>
-      <div style={{fontSize:compact?13:15,fontWeight:700,color:th.textPrimary,lineHeight:1.3}}>{title}</div>
-      {subtitle&&<div style={{fontSize:compact?11:12,color:th.textMuted,maxWidth:220,lineHeight:1.5}}>{subtitle}</div>}
-      {action&&actionLabel&&(
-        <button onClick={action}
-          style={{marginTop:4,padding:compact?"5px 14px":"7px 18px",borderRadius:8,border:"none",
-            background:color,color:"#fff",cursor:"pointer",
-            fontSize:compact?11:12,fontWeight:600,
-            boxShadow:`0 2px 8px ${color}44`,transition:"opacity .15s"}}>
-          {actionLabel}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ─── MODAL WRAPPER ────────────────────────────────────────────────────────────
-function Modal({onClose,children,footer,width=540}){
-  const th=useTheme();
-  const {isMobile}=useBreakpoint();
-  return(
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:isMobile?"flex-end":"center",justifyContent:"center",zIndex:9000,padding:isMobile?0:"16px"}} onClick={onClose}>
-      <div className="fade-in"
-        style={{background:th.modalBg,borderRadius:isMobile?"20px 20px 0 0":16,
-          width:isMobile?"100%":Math.min(width,window.innerWidth-32),
-          maxHeight:isMobile?"92dvh":"88vh",
-          display:"flex",flexDirection:"column",
-          boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}
-        onClick={e=>e.stopPropagation()}>
-        {isMobile&&<div style={{width:40,height:4,borderRadius:2,background:"#e0e0e0",margin:"12px auto 0",flexShrink:0}}/>}
-        <div style={{overflowY:"auto",flex:1,padding:isMobile?"16px 16px 8px":"20px 24px 8px",WebkitOverflowScrolling:"touch"}}>
-          {children}
-        </div>
-        {footer}
-      </div>
-    </div>
-  );
-}
-
-// ─── TASK SIDE PANEL ─────────────────────────────────────────────────────────
-function TaskPanel({onClose,children,footer,title,isNew}){
-  const th=useTheme();
-  const {isMobile,isTablet}=useBreakpoint();
-  const isSmall=isMobile||isTablet;
-  // On small screens fall back to bottom sheet
-  if(isSmall){
-    return(
-      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:9000}} onClick={onClose}>
-        <div style={{background:th.modalBg,borderRadius:"20px 20px 0 0",width:"100%",maxHeight:"92dvh",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}
-          onClick={e=>e.stopPropagation()}>
-          <div style={{width:40,height:4,borderRadius:2,background:"#e0e0e0",margin:"12px auto 0",flexShrink:0}}/>
-          <div style={{overflowY:"auto",flex:1,padding:"16px 16px 8px",WebkitOverflowScrolling:"touch"}}>{children}</div>
-          {footer}
-        </div>
-      </div>
-    );
-  }
-  return(
-    <>
-      {/* Subtle backdrop — doesn't block interaction */}
-      <div style={{position:"fixed",inset:0,zIndex:8999,pointerEvents:"none",
-        background:"rgba(0,0,0,0)"}}/>
-      {/* Panel */}
-      <div style={{
-        position:"fixed",top:0,right:0,bottom:0,
-        width:Math.min(480,window.innerWidth-60),
-        zIndex:9000,
-        background:th.modalBg,
-        borderLeft:`1px solid ${th.borderSub}`,
-        display:"flex",flexDirection:"column",
-        boxShadow:"-8px 0 40px rgba(0,0,0,.15)",
-        animation:"slideInRight .2s cubic-bezier(.4,0,.2,1)",
-      }}>
-        {/* Panel header */}
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
-          padding:"16px 20px",borderBottom:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
-          <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:4,height:20,borderRadius:2,background:th.accent,flexShrink:0}}/>
-            <h2 style={{color:th.textPrimary,fontSize:15,fontWeight:700,margin:0}}>{title}</h2>
-          </div>
-          <button onClick={onClose}
-            style={{background:"none",border:`1px solid ${th.border}`,color:th.textMuted,
-              fontSize:14,cursor:"pointer",width:28,height:28,borderRadius:7,
-              display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}
-            className="btn-ghost">✕</button>
-        </div>
-        {/* Scrollable content */}
-        <div style={{overflowY:"auto",flex:1,padding:"16px 20px 0",WebkitOverflowScrolling:"touch"}}>
-          {children}
-        </div>
-        {footer}
-      </div>
-    </>
-  );
-}
-
-function ModalHeader({title,onClose}){
-  const th=useTheme();
-  return(
-    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
-      <h2 style={{color:th.textPrimary,fontSize:18,fontWeight:700,margin:0}}>{title}</h2>
-      <button onClick={onClose} style={{background:"none",border:"none",color:th.textMuted,fontSize:20,cursor:"pointer",width:32,height:32,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}} className="btn-ghost">✕</button>
-    </div>
-  );
-}
-
-function Field({label,required,children}){
-  const th=useTheme();
-  return(
-    <div style={{display:"flex",flexDirection:"column",gap:4}}>
-      <label style={{color:th.textMuted,fontSize:11,fontWeight:500}}>
-        {label}{required&&<span style={{color:"#ef4444",marginLeft:2}}>*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 const mkIS=(th)=>({background:th.inputBg,border:`1px solid ${th.inputBorder}`,borderRadius:7,padding:"7px 10px",color:th.inputColor,fontSize:13,width:"100%",transition:"border-color .15s"});
 const mkSS=(th)=>({...mkIS(th),cursor:"pointer",appearance:"none",WebkitAppearance:"none"});
 
@@ -576,33 +376,33 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers
   };
   return(
     <div style={{display:"flex",flexDirection:"column",gap:12}}>
-      <Field label="Name">
+      <Field th={th} label="Name">
         <input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder={`${form.type} name…`} autoFocus/>
       </Field>
-      <Field label="Description">
+      <Field th={th} label="Description">
         <textarea style={{...tIS,height:52,resize:"none"}} value={form.description||""} onChange={e=>s("description",e.target.value)} placeholder="Add details…"/>
       </Field>
       <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:10}}>
-        <Field label="Status">
+        <Field th={th} label="Status">
           <select style={tSS} value={form.status} onChange={e=>{const st=e.target.value;s("status",st);if(st==="Done")s("progress",100);else if(st==="To Do")s("progress",0);}}>{STATUSES.map(x=><option key={x}>{x}</option>)}</select>
         </Field>
-        <Field label="Priority">
+        <Field th={th} label="Priority">
           <select style={tSS} value={form.priority} onChange={e=>s("priority",e.target.value)}>{PRIORITIES.map(x=><option key={x}>{x}</option>)}</select>
         </Field>
-        <Field label="Assignee">
+        <Field th={th} label="Assignee">
           <select style={tSS} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}>
             <option value="">Unassigned</option>
             {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </Field>
         {showGroup&&(
-          <Field label="Group / Section">
+          <Field th={th} label="Group / Section">
             <select style={tSS} value={form.group||""} onChange={e=>s("group",e.target.value)}>
               {groups.map(g=><option key={g}>{g}</option>)}
             </select>
           </Field>
         )}
-        <Field label="Start Date">
+        <Field th={th} label="Start Date">
           <input style={tIS} type="date" value={form.startDate||toISO(BASE_DATE)} onChange={e=>{
             const sd=e.target.value;
             s("startDate",sd);
@@ -614,7 +414,7 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers
             }
           }}/>
         </Field>
-        <Field label="Duration (days)">
+        <Field th={th} label="Duration (days)">
           <div style={{display:"flex",alignItems:"center",gap:8}}>
             <input style={{...tIS,width:80,flexShrink:0}} type="number" min={1} max={999}
               value={form.duration||countWorkingDays(form.startDate||toISO(BASE_DATE),form.endDate||addWorkingDays(form.startDate||toISO(BASE_DATE),4))}
@@ -634,7 +434,7 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers
             )}
           </div>
         </Field>
-        <Field label="End Date">
+        <Field th={th} label="End Date">
           <input style={tIS} type="date"
             value={form.endDate||addWorkingDaysWithHolidays(form.startDate||toISO(BASE_DATE),4,holidaySet)}
             onChange={e=>{
@@ -646,7 +446,7 @@ function TaskFields({form,s,members,groups,showGroup,typeMeta,project,allMembers
             }}/>
         </Field>
       </div>
-      <Field label={`Progress — ${form.progress||0}%`}>
+      <Field th={th} label={`Progress — ${form.progress||0}%`}>
         <input type="range" min={0} max={100} value={form.progress||0} onChange={e=>s("progress",+e.target.value)} style={{accentColor:meta.color,width:"100%"}}/>
       </Field>
       <label style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer"}}>
@@ -844,7 +644,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
   );
 
   return(
-    <TaskPanel onClose={handleClose} footer={Footer}
+    <TaskPanel th={th} isMobile={isMobile} isTablet={false} onClose={handleClose} footer={Footer}
       title={isNew?(parentType?`Add Child Task`:"New Task"):`Edit: ${form.name||"Task"}`}
       isNew={isNew}>
 
@@ -867,7 +667,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
       <div style={{display:"flex",flexDirection:"column",gap:10}}>
 
         {/* Title */}
-        <Field label="Title" required>
+        <Field th={th} label="Title" required>
           <input style={{...inputStyle,fontSize:14,fontWeight:500}} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Task title" autoFocus/>
         </Field>
 
@@ -875,7 +675,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 
         {/* Status + Priority with color indicators */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-          <Field label="Status">
+          <Field th={th} label="Status">
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <div style={{width:8,height:8,borderRadius:"50%",background:STATUS_COLORS[form.status]||"#9ca3af",flexShrink:0}}/>
               <div style={{position:"relative",flex:1}}>
@@ -890,7 +690,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
               </div>
             </div>
           </Field>
-          <Field label="Priority">
+          <Field th={th} label="Priority">
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <div style={{width:8,height:8,borderRadius:"50%",background:PRIORITY_COLORS[form.priority]||"#9ca3af",flexShrink:0}}/>
               <div style={{position:"relative",flex:1}}>
@@ -905,7 +705,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
 
         {/* Assignee + Group */}
         <div style={{display:"grid",gridTemplateColumns:parentType?"1fr":"1fr 1fr",gap:12}}>
-          <Field label="Assignee">
+          <Field th={th} label="Assignee">
             <div style={{position:"relative"}}>
               <select style={selectStyle} value={form.assigneeId||""} onChange={e=>s("assigneeId",e.target.value)}>
                 <option value="">Unassigned</option>
@@ -915,7 +715,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
             </div>
           </Field>
           {!parentType&&(
-            <Field label="Group">
+            <Field th={th} label="Group">
               <div style={{position:"relative"}}>
                 <select style={selectStyle} value={form.group||""} onChange={e=>s("group",e.target.value)}>
                   {groups.map(g=><option key={g}>{g}</option>)}
@@ -944,7 +744,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
           return(
             <div style={{display:"flex",flexDirection:"column",gap:10}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-                <Field label="Start Date">
+                <Field th={th} label="Start Date">
                   <input style={inputStyle} type="date" value={form.startDate||today} onChange={e=>{
                     const sd=e.target.value;
                     s("startDate",sd);
@@ -952,7 +752,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
                     s("endDate",addWorkingDaysWithHolidays(sd,dur-1,hols));
                   }}/>
                 </Field>
-                <Field label={
+                <Field th={th} label={
                   <div style={{display:"flex",alignItems:"center",gap:6}}>
                     <span>End Date</span>
                     {badge&&<span style={{fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:10,
@@ -968,7 +768,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
                     }}/>
                 </Field>
               </div>
-              <Field label="Duration (working days)">
+              <Field th={th} label="Duration (working days)">
                 <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                   <input style={{...inputStyle,width:80,flexShrink:0}} type="number" min={1} max={999}
                     value={curDuration}
@@ -1001,7 +801,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
         })()}
 
         {/* Progress slider — visual with colored track */}
-        <Field label={
+        <Field th={th} label={
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
             <span>Progress</span>
             <span style={{fontSize:12,fontWeight:700,color:meta.color}}>{form.progress||0}%</span>
@@ -1028,7 +828,7 @@ function TaskModal({task,parentType,members,groups,taskTypes,typeMeta,onSave,onD
         <SectionDivider label="Description"/>
 
         {/* Description */}
-        <Field label="">
+        <Field th={th} label="">
           <textarea style={{...inputStyle,height:68,resize:"vertical",minHeight:44,lineHeight:1.5}}
             value={form.description||""} onChange={e=>s("description",e.target.value)}
             placeholder="Add a description, notes, or acceptance criteria…"/>
@@ -1167,22 +967,22 @@ function AddProjectModal({onSave,onClose,existing}){
     </div>
   );
   return(
-    <Modal onClose={onClose} width={520} footer={footer}>
-      <ModalHeader title={isEdit?"Edit Project":"New Project"} onClose={onClose}/>
+    <Modal th={th} isMobile={isMobile} onClose={onClose} width={520} footer={footer}>
+      <ModalHeader th={th} title={isEdit?"Edit Project":"New Project"} onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
-        <Field label="Project Name" required>
+        <Field th={th} label="Project Name" required>
           <input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="e.g. Website Redesign" autoFocus/>
         </Field>
-        <Field label="Description">
+        <Field th={th} label="Description">
           <textarea style={{...tIS,height:64,resize:"none"}} value={form.description} onChange={e=>s("description",e.target.value)} placeholder="What is this project about?"/>
         </Field>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
-          <Field label="Icon">
+          <Field th={th} label="Icon">
             <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
               {PROJECT_ICONS.map(ic=><button key={ic} onClick={()=>s("icon",ic)} style={{width:36,height:36,borderRadius:7,border:`2px solid ${form.icon===ic?th.accent:th.border}`,background:form.icon===ic?th.accentSoftBg:th.inputBg,fontSize:16,cursor:"pointer"}}>{ic}</button>)}
             </div>
           </Field>
-          <Field label="Color">
+          <Field th={th} label="Color">
             <div style={{display:"flex",gap:6,flexWrap:"wrap",paddingTop:4}}>
               {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:26,height:26,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
             </div>
@@ -1190,7 +990,7 @@ function AddProjectModal({onSave,onClose,existing}){
         </div>
 
         {/* Groups */}
-        <Field label="Groups">
+        <Field th={th} label="Groups">
           <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
             {(form.groups||[]).map(g=>(
               <span key={g} style={{display:"inline-flex",alignItems:"center",gap:4,padding:"3px 10px",borderRadius:20,background:th.accentSoftBg,color:th.accent,fontSize:12,fontWeight:500}}>
@@ -1208,7 +1008,7 @@ function AddProjectModal({onSave,onClose,existing}){
         </Field>
 
         {/* Task Types */}
-        <Field label="Task Types">
+        <Field th={th} label="Task Types">
           <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
             {TASK_TYPES.map(t=>{
               const sel=(form.taskTypes||[]).includes(t);
@@ -1234,6 +1034,7 @@ function AddProjectModal({onSave,onClose,existing}){
 // ─── MEMBER MODAL ─────────────────────────────────────────────────────────────
 function MemberModal({member,onSave,onClose,project}){
   const th=useTheme();
+  const {isMobile}=useBreakpoint();
   const tIS=mkIS(th);
   const [form,setForm]=useState(member||{id:"m"+uid(),name:"",email:"",role:"Member",avatar:"",color:PROJECT_COLORS[Math.floor(Math.random()*PROJECT_COLORS.length)],region:"None",leaves:[]});
   const s=(k,v)=>setForm(f=>({...f,[k]:v}));
@@ -1255,12 +1056,12 @@ function MemberModal({member,onSave,onClose,project}){
     </div>
   );
   return(
-    <Modal onClose={onClose} width={440} footer={footer}>
-      <ModalHeader title={member?"Edit Member":"Add Member"} onClose={onClose}/>
+    <Modal th={th} isMobile={isMobile} onClose={onClose} width={440} footer={footer}>
+      <ModalHeader th={th} title={member?"Edit Member":"Add Member"} onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:16,paddingBottom:8}}>
-        <Field label="Full Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Jane Doe" autoFocus/></Field>
-        <Field label="Email" required><input style={tIS} type="email" value={form.email} onChange={e=>s("email",e.target.value)} placeholder="jane@company.com"/></Field>
-        <Field label="Role">
+        <Field th={th} label="Full Name" required><input style={tIS} value={form.name} onChange={e=>s("name",e.target.value)} placeholder="Jane Doe" autoFocus/></Field>
+        <Field th={th} label="Email" required><input style={tIS} type="email" value={form.email} onChange={e=>s("email",e.target.value)} placeholder="jane@company.com"/></Field>
+        <Field th={th} label="Role">
           <div style={{position:"relative"}}>
             <select style={mkSS(th)} value={form.role} onChange={e=>s("role",e.target.value)}>
               {["Admin","Member","Viewer"].map(r=><option key={r}>{r}</option>)}
@@ -1268,7 +1069,7 @@ function MemberModal({member,onSave,onClose,project}){
             <span style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",color:th.textMuted,fontSize:12}}>▾</span>
           </div>
         </Field>
-        <Field label="Region / Holidays">
+        <Field th={th} label="Region / Holidays">
           <div style={{position:"relative"}}>
             <select style={mkSS(th)} value={form.region||"None"} onChange={e=>s("region",e.target.value)}>
               {availableRegions.map(r=><option key={r} value={r}>{r==="None"?"No Region":r}</option>)}
@@ -1289,7 +1090,7 @@ function MemberModal({member,onSave,onClose,project}){
             );
           })()}
         </Field>
-        <Field label="Color">
+        <Field th={th} label="Color">
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             {PROJECT_COLORS.map(c=><button key={c} onClick={()=>s("color",c)} style={{width:28,height:28,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#fff":"transparent"}`,outline:form.color===c?`2px solid ${c}`:"none",cursor:"pointer"}}/>)}
           </div>
@@ -1598,13 +1399,13 @@ function ManageGroupsModal({project,onUpdateProject,onClose}){
   };
 
   return(
-    <Modal onClose={onClose} width={440} footer={
+    <Modal th={th} isMobile={false} onClose={onClose} width={440} footer={
       <div style={{display:"flex",gap:9,justifyContent:"flex-end",padding:"12px 16px 20px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
         <button onClick={onClose} style={{padding:"10px 14px",borderRadius:9,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12,minHeight:44}}>Cancel</button>
         <button onClick={save} style={{padding:"10px 18px",borderRadius:9,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700,minHeight:44}}>Save</button>
       </div>
     }>
-      <ModalHeader title="Manage Groups / Sections" icon="📂" onClose={onClose}/>
+      <ModalHeader th={th} title="Manage Groups / Sections" icon="📂" onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
         {groups.map((g,i)=>(
           <div key={i} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 10px",borderRadius:8,border:`1px solid ${th.border}`,background:th.panelBg}}>
@@ -1674,13 +1475,13 @@ function ManageTypesModal({project,onUpdateProject,onClose}){
   };
 
   return(
-    <Modal onClose={onClose} width={500} footer={
+    <Modal th={th} isMobile={false} onClose={onClose} width={500} footer={
       <div style={{display:"flex",gap:9,justifyContent:"flex-end",padding:"12px 16px 20px",borderTop:`1px solid ${th.border}`,flexShrink:0,background:th.modalBg}}>
         <button onClick={onClose} style={{padding:"10px 14px",borderRadius:9,border:`1px solid ${th.borderSub}`,background:"none",color:th.textSub,cursor:"pointer",fontSize:12,minHeight:44}}>Cancel</button>
         <button onClick={save} style={{padding:"10px 18px",borderRadius:9,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:700,minHeight:44}}>Save</button>
       </div>
     }>
-      <ModalHeader title="Manage Task Types" icon="🏷️" onClose={onClose}/>
+      <ModalHeader th={th} title="Manage Task Types" icon="🏷️" onClose={onClose}/>
       <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:16}}>
         {types.map((name,i)=>{
           const m=meta[name]||{icon:"✅",color:"#047857"};
@@ -2324,7 +2125,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           </div>
           );})}
         {filteredTop.length===0&&(
-<EmptyState type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={()=>setModal({mode:"new"})} actionLabel="+ New Task"/>
+<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={()=>setModal({mode:"new"})} actionLabel="+ New Task"/>
         )}
       </div>
 
@@ -3621,7 +3422,7 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
       <div ref={taskPanelScrollRef} style={{flex:1,overflowY:"auto",background:th.cardBg,position:"relative"}}
         onScroll={e=>onScrollSync?.(e.currentTarget.scrollTop)}>
         {flatRows.length===0?(
-<EmptyState type="tasks" title="No tasks yet" subtitle="Add your first task" action={()=>setModal({mode:"new"})} actionLabel="+ New Task" compact/>
+<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Add your first task" action={()=>setModal({mode:"new"})} actionLabel="+ New Task" compact/>
         ):(
         <div style={{height:totalH}}>
           {flatRows.map((row,ri)=>{
@@ -3940,7 +3741,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
       {/* Member list */}
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px"}}>
         {projectMembers.length===0?(
-<EmptyState type="members" title="No members yet" subtitle="Add your first team member" action={()=>openMemberModal(null)} actionLabel="Add Member" compact/>
+<EmptyState th={th} type="members" title="No members yet" subtitle="Add your first team member" action={()=>openMemberModal(null)} actionLabel="Add Member" compact/>
         ):projectMembers.map(m=>{
           const cnt=allItems.filter(x=>x.assigneeId===m.id).length;
           const doneC=allItems.filter(x=>x.assigneeId===m.id&&x.status==="Done").length;
@@ -4134,7 +3935,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
                 padding:"1px 7px",borderRadius:10,fontWeight:600}}>{memberItems.length}</span>
             </div>
             {memberItems.length===0?(
-<EmptyState type="assigned" title="No tasks assigned" subtitle="This member has no tasks yet" compact/>
+<EmptyState th={th} type="assigned" title="No tasks assigned" subtitle="This member has no tasks yet" compact/>
             ):memberItems.map((t,i)=>{
               const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;
               const sc=COLORS_S[t.status]||"#9ca3af";
@@ -4260,7 +4061,7 @@ function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
           </div>
         </>
       ):(
-<EmptyState type="members" title="Select a member" subtitle="Click any team member to view their assigned tasks and progress"/>
+<EmptyState th={th} type="members" title="Select a member" subtitle="Click any team member to view their assigned tasks and progress"/>
       )}
     </div>
   );
@@ -4542,7 +4343,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
             <h2 style={{fontSize:13,fontWeight:600,color:th.textPrimary,marginBottom:10}}>Recent Tasks</h2>
             <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
               {recentTasks.length===0?(
-<EmptyState type="tasks" title="No tasks yet" subtitle="Tasks will appear here once created" compact/>
+<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Tasks will appear here once created" compact/>
               ):recentTasks.map((t,i)=>{
                 const p=taskProj(t);
                 const sc=COLORS_S[t.status]||"#6b7280";
@@ -4647,7 +4448,7 @@ function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllP
             <h2 style={{fontSize:14,fontWeight:600,color:th.textPrimary,marginBottom:12}}>Recent Tasks</h2>
             <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,overflow:"hidden"}}>
               {recentTasks.length===0?(
-                <EmptyState type="gantt" title="No tasks yet" subtitle="Add tasks to see them on the timeline" compact/>
+                <EmptyState th={th} type="gantt" title="No tasks yet" subtitle="Add tasks to see them on the timeline" compact/>
               ):recentTasks.map((t,i)=>{
                 const p=taskProj(t);
                 const sc=COLORS_S[t.status]||"#6b7280";
@@ -5158,7 +4959,7 @@ function ProjectDashboardView({project,members,onNavigateTasks,onAddTask,onGoToM
             Recent Tasks
           </h3>
           {recent.length===0?(
-            <EmptyState type="tasks" title="No tasks yet" subtitle="Add tasks to start tracking" compact/>
+            <EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Add tasks to start tracking" compact/>
           ):recent.map((t,i)=>{
             const m=memberMap[t.assigneeId];
             const sc=COLORS_S[t.status]||"#9ca3af";

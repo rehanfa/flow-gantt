@@ -24,7 +24,7 @@ Track execution order, stage status, and next actions.
 ## Stage Status
 - A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
 - A2: Completed (constants, templates, and pure utility helpers extracted into `src/`).
-- A3: Not started.
+- A3: Completed (shared primitives and modal shell components extracted into `src/components`).
 - A4: Not started.
 - Remaining milestones: Not started.
 
@@ -45,3 +45,9 @@ Track execution order, stage status, and next actions.
 - Why: Shrink the monolith safely before extracting UI and context-heavy code.
 - Impact: A3 can now target shared UI primitives with less surrounding noise in `gantt-app.jsx`.
 - Follow-ups: Start A3 with presentational component extraction and keep runtime behavior unchanged.
+
+### Stage Update - A3
+- Changes: Completed shared UI extraction for primitives, empty states, and modal shell components.
+- Why: Separate reusable presentation from page/view logic without changing behavior.
+- Impact: A4 can now focus on hooks and contexts with a cleaner component layer already in place.
+- Follow-ups: Start A4 with `useBreakpoint`, theme/toast/modal/filter contexts, and other reusable hook logic.

@@ -42,6 +42,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Pure modules have low coupling and can be moved safely while preserving behavior.
 - Consequences: The monolith still owns rendering and interaction orchestration until later stages, but now depends on explicit domain/theme imports.
 
+### DEC-006
+- Date: 2026-04-03
+- Decision: In A3, extract shared UI primitives and shell components first, but keep theme/breakpoint hooks in the monolith and pass required values via props.
+- Rationale: This preserves A3's narrow scope and avoids mixing component extraction with hook/context migration.
+- Consequences: Some prop plumbing is temporary and should be reduced in A4 once shared hooks/contexts are extracted cleanly.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -59,3 +65,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Preserve behavior while reducing monolith size and coupling incrementally.
 - Impact: Later stages can reference DEC-005 when deciding whether something is safe to move.
 - Follow-ups: Revisit boundaries in A3/A4 as components and hooks are extracted.
+
+### Stage Update - A3
+- Changes: Recorded the A3 decision to extract shared UI components while deferring hook/context extraction.
+- Why: Keep the stage low-risk and behavior-preserving.
+- Impact: Later stages can reference DEC-006 when deciding whether remaining prop-based components should switch back to shared hooks.
+- Follow-ups: Revisit prop plumbing in A4 after hook/context extraction.
