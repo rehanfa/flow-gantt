@@ -108,6 +108,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: CSV import was still one of the largest remaining places where the shell directly owned domain merge behavior, and extracting it creates another stable seam without changing UI entrypoints.
 - Consequences: Task/member import rules now live beside other domain services and are easier to reuse or test later, but file parsing and browser file-input orchestration remain in the shell for now.
 
+### DEC-017
+- Date: 2026-04-03
+- Decision: Move remaining member-view orchestration for saving members and adding/removing leaves into a dedicated pure `memberService`, while keeping `MembersView` responsible only for interaction state and toast timing.
+- Rationale: `MembersView` still composed multiple repository calls inline, which made the last member-specific mutations inconsistent with the rest of the A8 service-boundary direction.
+- Consequences: Member and leave update flows now have a clearer domain-level seam, while broader member-detail UI behavior and selection state remain unchanged and still live in the feature view.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -176,7 +182,7 @@ Record major technical/product decisions with rationale and consequences.
 - Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
 
 ### Stage Update - A8
-- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, and DEC-016 for the follow-on CSV task/member import service slice.
+- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, DEC-016 for the CSV task/member import service slice, and DEC-017 for the member/leave orchestration service slice.
 - Why: Record the sequencing and scope constraints that shaped A8 so later slices keep extending the same boundary style without quietly broadening UX scope.
-- Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, and CSV import merge behavior, while keeping `App` as the source of truth for state during the transition.
+- Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, CSV import merge behavior, and member/leave orchestration, while keeping `App` as the source of truth for state during the transition.
 - Follow-ups: Continue migrating remaining direct data manipulation paths to these modules, finish parity smoke checks for members/groups/task delete, and defer any backend/persistence switch until after behavior parity is proven.

@@ -13,13 +13,13 @@ import { uid, collectAll } from "../../../domain/utils/taskTree.js";
 import { mkIS } from "../viewStyles.js";
 import { MemberModal } from "./MemberModal.jsx";
 import {
-  addLeaveToMember,
-  addMemberToProject,
-  appendMember,
-  removeLeaveFromMember,
   removeMemberFromProject,
-  replaceMemberInList,
 } from "../../../domain/repositories/memberRepository.js";
+import {
+  addLeaveForMember,
+  removeLeaveForMember,
+  saveMemberForProject,
+} from "../../../domain/services/memberService.js";
 
 export default function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(undefined);
@@ -391,9 +391,9 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     <button onClick={()=>{
                       if(!newLeave.startDate||!newLeave.endDate)return;
                       const leave={id:"lv"+uid(),type:newLeave.type,startDate:newLeave.startDate,endDate:newLeave.endDate,note:newLeave.note};
-                      const updated=addLeaveToMember(sel,leave);
-                      setMembers(prev=>replaceMemberInList(prev,updated));
-                      setSel(updated);
+                      const next=addLeaveForMember({members,member:sel,leave});
+                      setMembers(next.members);
+                      setSel(next.member);
                       setAddingLeave(false);
                       setNewLeave({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});
                     }}
@@ -419,9 +419,9 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                       <div style={{fontSize:10,color:th.textFaint}}>{lv.startDate} → {lv.endDate}{lv.note?` · ${lv.note}`:""}</div>
                     </div>
                     <button onClick={()=>{
-                      const updated=removeLeaveFromMember(sel,li);
-                      setMembers(prev=>replaceMemberInList(prev,updated));
-                      setSel(updated);
+                      const next=removeLeaveForMember({members,member:sel,leaveIndex:li});
+                      setMembers(next.members);
+                      setSel(next.member);
                     }}
                       style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
                         fontSize:12,padding:"2px 4px",borderRadius:4,flexShrink:0}}
@@ -457,9 +457,10 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
           member={editMember}
           project={project}
           onSave={(form)=>{
-            const exists=members.find(m=>m.id===form.id);
-            if(exists){setMembers(prev=>replaceMemberInList(prev,form));showToast(`${form.name} updated`,"success");}
-            else{setMembers(prev=>appendMember(prev,form));onUpdateProject(addMemberToProject(project,form.id));showToast(`${form.name} added to team`,"success");}
+            const next=saveMemberForProject({project,members,member:form});
+            setMembers(next.members);
+            if(!next.exists) onUpdateProject(next.project);
+            showToast(`${form.name} ${next.exists?"updated":"added to team"}`,"success");
             setEditMember(undefined);
           }}
           onClose={()=>setEditMember(undefined)}
