@@ -26,7 +26,8 @@ Track execution order, stage status, and next actions.
 - A2: Completed (constants, templates, and pure utility helpers extracted into `src/`).
 - A3: Completed (shared primitives and modal shell components extracted into `src/components`).
 - A4: Completed (hooks/context modules extracted into `src/hooks` with provider wiring preserved in `App`).
-- Remaining milestones: Not started.
+- A5: Completed (page-level views extracted into `src/features/views` with unchanged props and behavior).
+- Remaining milestones: A6 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -57,3 +58,9 @@ Track execution order, stage status, and next actions.
 - Why: Reduce monolith coupling while keeping the same rendering and provider behavior.
 - Impact: A5 can proceed with page/feature extraction using stable shared hooks/context modules.
 - Follow-ups: Start A5 with page-level decomposition and feature boundaries.
+
+### Stage Update - A5
+- Changes: Moved primary route-level views (`DashboardView`, `ProjectsListView`, `ProjectDashboardView`, `TaskListView`, `GanttView`, `SplitView`, `MembersView`) plus gantt internals (`GanttPanel`, `SplitTaskPanel`, `AssigneeFilterButton`), shared `ProjectCard`, `MemberModal`, task-list `FilterPill`, and `mkIS`/`mkSS` into `src/features/views` while `gantt-app.jsx` imports and composes them.
+- Why: Establish feature-oriented file boundaries without changing APIs or runtime behavior.
+- Impact: A6 can target dead code, unused helpers (for example `CsvMenu`), and further monolith shrinkage with smaller, reviewable diffs.
+- Follow-ups: Begin A6 cleanup; optionally add `eslint-plugin-react-hooks` and tighten lint rules once hook comments are restored.

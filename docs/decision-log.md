@@ -54,6 +54,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Keep scope narrow and behavior-stable while moving cross-cutting runtime contracts into reusable modules.
 - Consequences: Feature/page extraction in A5 can depend on centralized hooks/contexts without reworking provider ownership.
 
+### DEC-008
+- Date: 2026-04-03
+- Decision: In A5, extract page-level views and closely coupled gantt split internals into `src/features/views` by feature folder, keeping `main.jsx` → `gantt-app.jsx` entry and all view props/callbacks identical.
+- Rationale: Improve modularity and reviewability without a risky routing or state redesign.
+- Consequences: Shared input style helpers (`mkIS`/`mkSS`) moved to `viewStyles.js`; monolith still owns shell/modals and unused `CsvMenu` until A6.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -83,3 +89,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Document constraints that protected behavior during context migration.
 - Impact: Future stages have an explicit contract for where shared hook/context ownership now lives.
 - Follow-ups: Revisit whether prop-plumbed shell components from A3 should consume shared hooks directly during A5/A6 cleanup.
+
+### Stage Update - A5
+- Changes: Added DEC-008 for view extraction boundaries and documented that shell composition remains in `gantt-app.jsx`.
+- Why: Lock in the no-API-change constraint for the page split and record where follow-on cleanup belongs.
+- Impact: A6 prompts can cite DEC-008 when removing dead code or moving remaining modals.
+- Follow-ups: Decide whether `CsvMenu` should be deleted or wired; optionally adopt `eslint-plugin-react-hooks` after extraction stabilizes.

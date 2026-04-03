@@ -4,7 +4,7 @@
 Describe the current and target technical architecture, boundaries, and module ownership.
 
 ## Current State
-- UI, state, domain helpers, and utility logic are heavily concentrated in `gantt-app.jsx`.
+- UI, state, domain helpers, and utility logic still center on `gantt-app.jsx`, but primary page views and the gantt stack now live under `src/features/views`.
 - Root entrypoint is `main.jsx`, which currently imports `gantt-app.jsx` directly.
 - Context providers (theme, toast, modal/filter helpers) are colocated in the monolith file.
 - Task operations (add/edit/delete/normalize) are implemented inline across views.
@@ -48,7 +48,7 @@ src/
       seedFactories.js
 ```
 
-`gantt-app.jsx` now imports theme objects, static constants, and pure utility helpers from these modules while React components, hooks, contexts, and page-level view logic remain in the monolith for later stages.
+`gantt-app.jsx` imports theme objects, static constants, and pure utility helpers from these modules; remaining monolith code is modals, chrome, tab routing, and orchestration not yet moved in A5.
 
 ## Modules Extracted In A3
 ```text
@@ -80,6 +80,34 @@ src/
 ```
 
 `useBreakpoint` and shared context exports (`ThemeCtx`, `ToastCtx`, `ProjectModalCtx`, `TaskFilterCtx`) are now owned by `src/hooks`. `gantt-app.jsx` keeps the same provider wiring in `App`, but imports hooks/contexts from `src/hooks` instead of defining them inline.
+
+## Modules Extracted In A5
+```text
+src/
+  features/
+    views/
+      viewStyles.js
+      gantt/
+        ganttTimelineConstants.js
+        AssigneeFilterButton.jsx
+        GanttPanel.jsx
+        GanttView.jsx
+        SplitTaskPanel.jsx
+        SplitView.jsx
+      members/
+        MemberModal.jsx
+        MembersView.jsx
+      projects/
+        ProjectCard.jsx
+        DashboardView.jsx
+        ProjectsListView.jsx
+        ProjectDashboardView.jsx
+      task-list/
+        FilterPill.jsx
+        TaskListView.jsx
+```
+
+`gantt-app.jsx` composes these views via imports and still owns CSV helpers, `ProjectHeader`, inline group/type/holiday tabs, command palette, and other shell modals until a later stage.
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -116,3 +144,9 @@ src/
 - Why: Continue modularizing shared runtime wiring without changing feature behavior or provider structure.
 - Impact: Context and viewport logic now have reusable module boundaries and can be imported by future feature modules.
 - Follow-ups: A5 can focus on page/feature extraction with shared hook/context contracts already centralized.
+
+### Stage Update - A5
+- Changes: Extracted page-level views and gantt split internals into `src/features/views` with shared `viewStyles` (`mkIS`/`mkSS`) and gantt timeline constants; wired `gantt-app.jsx` via default imports.
+- Why: Create clear feature folders while preserving props, context usage, and behavior.
+- Impact: Monolith is smaller and review boundaries align with navigation tabs; shell and modals remain in `gantt-app.jsx` for A6.
+- Follow-ups: A6 should remove dead code (unused `CsvMenu`, `ganttScrollMemory` if still unused), consolidate lint noise, and continue peeling non-view components.

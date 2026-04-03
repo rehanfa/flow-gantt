@@ -56,3 +56,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Ensure context/hook extraction did not introduce import/export regressions.
 - Impact: Confirms Milestone A no-behavior-change constraints remain intact through A4.
 - Follow-ups: Add focused smoke checks for extracted modules once A5 splits page-level code.
+
+### Stage Update - A5
+- Changes: Added an `npm run lint` script (ESLint + `eslint-plugin-react`) scoped to `gantt-app.jsx`, `main.jsx`, and `src/`; fixed latent `no-undef` issues (`REGION_HOLIDAYS` import, `AddProjectModal` `isMobile`/`useBreakpoint`); verified `npm run build` after view extraction.
+- Why: Give Milestone A a repeatable static check alongside build, and catch missing imports when files move.
+- Impact: Lint reports warnings on legacy unused bindings; build remains the hard gate for correctness.
+- Follow-ups: Reduce warning noise in A6; add `eslint-plugin-react-hooks` if exhaustive-deps comments return.
