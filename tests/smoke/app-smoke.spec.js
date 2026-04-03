@@ -1,0 +1,119 @@
+import { expect, test } from "@playwright/test";
+
+async function openProjectAtlas(page) {
+  await page.goto("/");
+  await expect(page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first()).toBeVisible();
+  await page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first().click();
+  await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+}
+
+async function openProjectTab(page, label) {
+  await page.locator("button").filter({ hasText: label }).first().click();
+}
+
+test.describe("minimal smoke suite", () => {
+  test("opens Project Atlas and renders core tabs", async ({ page }) => {
+    await openProjectAtlas(page);
+
+    await openProjectTab(page, "Tasks");
+    await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+
+    await openProjectTab(page, "Gantt");
+    await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+
+    await openProjectTab(page, "Split");
+    await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+
+    await openProjectTab(page, "Members");
+    await expect(page.getByText("Team", { exact: true })).toBeVisible();
+
+    await openProjectTab(page, "Holidays");
+    await expect(page.getByText("Holidays & Leaves")).toBeVisible();
+  });
+
+  test("creates and deletes a task", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Tasks");
+
+    await page.getByRole("button", { name: "Add Task" }).click();
+    await page.getByPlaceholder("Task title").fill("Smoke Task");
+    await page.getByRole("button", { name: "Create" }).click();
+
+    const row = page.locator(".row-hover").filter({ hasText: "Smoke Task" }).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page.getByText("Edit: Smoke Task")).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete" }).last().click();
+    await expect(page.locator(".row-hover").filter({ hasText: "Smoke Task" })).toHaveCount(0);
+  });
+
+  test("adds edits and removes a member", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Members");
+
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByPlaceholder("Jane Doe").fill("Smoke Member");
+    await page.getByPlaceholder("jane@company.com").fill("smoke-member@example.com");
+    await page.getByRole("button", { name: "Add Member" }).click();
+
+    const memberRow = page.locator(".row-hover").filter({ hasText: "Smoke Member" }).first();
+    await expect(memberRow).toBeVisible();
+    await memberRow.click();
+
+    await page.getByRole("button", { name: "Edit" }).last().click();
+    await expect(page.getByText("Edit Member")).toBeVisible();
+    await page.locator("select").first().selectOption("Viewer");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Smoke Member updated")).toBeVisible();
+
+    await page.getByRole("button", { name: "Remove" }).last().click();
+    await expect(page.locator(".row-hover").filter({ hasText: "Smoke Member" })).toHaveCount(0);
+  });
+
+  test("imports task member and holiday csv files", async ({ page }) => {
+    await openProjectAtlas(page);
+
+    await page.getByRole("button", { name: "CSV" }).first().click();
+    await page.locator("label").filter({ hasText: "Import Holidays" }).locator('input[type="file"]').setInputFiles({
+      name: "holidays.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Date (YYYY-MM-DD),Holiday Name,Region\n2026-12-31,Smoke Holiday,Custom\n"),
+    });
+    await expect(page.getByText("Imported 1 holiday")).toBeVisible();
+
+    await openProjectTab(page, "Members");
+    await page.getByRole("button", { name: "CSV" }).last().click();
+    await page.locator("label").filter({ hasText: "Import Members" }).locator('input[type="file"]').setInputFiles({
+      name: "members.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Name,Email,Role\nImported Member,imported@example.com,Member\n"),
+    });
+    await expect(page.locator(".row-hover").filter({ hasText: "Imported Member" }).first()).toBeVisible();
+
+    await openProjectTab(page, "Tasks");
+    await page.getByRole("button", { name: "CSV" }).last().click();
+    await page.locator("label").filter({ hasText: "Import Tasks" }).locator('input[type="file"]').setInputFiles({
+      name: "tasks.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "Task Name,Type,Group,Status,Priority,Start Date (DD/MM/YYYY),End Date (DD/MM/YYYY),Progress,Description,Assignee,Parent Task Name\nImported Task,Task,Planning,To Do,Normal,01/01/2026,03/01/2026,0,Smoke import,,\n"
+      ),
+    });
+    await expect(page.locator(".row-hover").filter({ hasText: "Imported Task" }).first()).toBeVisible();
+  });
+
+  test("saves group changes and keeps task view rendering", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Groups");
+
+    await page.locator('input[placeholder*="Design"]').fill("Smoke Group");
+    await page.locator("button").filter({ hasText: "+ Add" }).first().click();
+    await expect(page.getByText("Smoke Group")).toBeVisible();
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("Groups saved")).toBeVisible();
+
+    await openProjectTab(page, "Tasks");
+    await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+  });
+});

@@ -4,8 +4,14 @@
 Define practical validation gates per milestone to reduce regressions.
 
 ## Current Baseline
-- Manual smoke testing is currently primary.
+- Vitest covers the extracted domain services in `tests/unit`.
+- Playwright provides a minimal browser smoke suite in `tests/smoke`.
 - Lint/build checks available in project scripts.
+
+## Automation Commands
+- `npm run test` or `npm run test:unit` for fast service-level checks.
+- `npm run test:smoke` for the minimal browser regression suite.
+- `npm run test:all` to run both layers before a larger change or stage handoff.
 
 ## Stage Gates
 
@@ -88,7 +94,7 @@ Define practical validation gates per milestone to reduce regressions.
 - Follow-ups: Run focused manual smoke for CSV task/member/holiday import-export/template flows and include a task sorting/normalization parity note for this stage output.
 
 ### Stage Update - A8
-- Changes: Re-ran `npm run lint` and `npm run build` after the A8 seed-data move, after the first in-memory repository/service slice (`projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`), again after the project settings slice (`projectSettingsService`) plus the follow-up `TaskListView` hook-order fix, again after the CSV import slice (`csvImportService`), again after the member orchestration slice (`memberService`), again after the project form slice (`projectService`), and again after the holiday CSV import cleanup in `holidayService`; all checks passed. Focused headless-browser smoke then verified app load, project open, and `Holidays` tab rendering for the latest slice, and earlier A8 smoke already covered Tasks/Gantt/Split tab rendering, holiday save, task-type save, task creation, `Members` tab rendering, and opening the new-project modal.
+- Changes: Re-ran `npm run lint` and `npm run build` after the A8 seed-data move, after the first in-memory repository/service slice (`projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`), again after the project settings slice (`projectSettingsService`) plus the follow-up `TaskListView` hook-order fix, again after the CSV import slice (`csvImportService`), again after the member orchestration slice (`memberService`), again after the project form slice (`projectService`), and again after the holiday CSV import cleanup in `holidayService`; all checks passed. Focused browser smoke then verified app load, project open, Tasks/Gantt/Split rendering, Holidays rendering, new-project modal open, CSV task/member/holiday imports, member add/edit/remove, task create/delete, and group-management rendering parity.
 - Why: Confirm each A8 batch preserved imports/exports and compilation while direct data-manipulation logic moved behind stable domain interfaces, and use runtime smoke to catch view-level regressions not covered by static checks.
-- Impact: Static validation remains green and the `Tasks` tab regression found during smoke is fixed, but manual/browser follow-up is still required for CSV import UX, task delete, member add/remove/edit, and some group-management flows because selector ambiguity in the current headless smoke harness makes those checks inconclusive.
-- Follow-ups: Run a final focused browser/manual pass for CSV imports, member add/remove, task delete, and group-management parity before marking A8 complete.
+- Impact: Static validation remained green throughout A8, the `Tasks` tab regression found during smoke was fixed in-stage, and the targeted parity checks completed without surfacing additional A8 regressions.
+- Follow-ups: Treat A8 validation as complete; expand automated regression coverage later only if these flows become frequent change hotspots.
