@@ -48,6 +48,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: This preserves A3's narrow scope and avoids mixing component extraction with hook/context migration.
 - Consequences: Some prop plumbing is temporary and should be reduced in A4 once shared hooks/contexts are extracted cleanly.
 
+### DEC-007
+- Date: 2026-04-03
+- Decision: In A4, extract only shared hook/context modules (`useBreakpoint`, theme/toast/project-modal/task-filter contexts) while preserving `App` provider wiring.
+- Rationale: Keep scope narrow and behavior-stable while moving cross-cutting runtime contracts into reusable modules.
+- Consequences: Feature/page extraction in A5 can depend on centralized hooks/contexts without reworking provider ownership.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -71,3 +77,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Keep the stage low-risk and behavior-preserving.
 - Impact: Later stages can reference DEC-006 when deciding whether remaining prop-based components should switch back to shared hooks.
 - Follow-ups: Revisit prop plumbing in A4 after hook/context extraction.
+
+### Stage Update - A4
+- Changes: Added DEC-007 to formalize scope-limited hook/context extraction with unchanged provider structure.
+- Why: Document constraints that protected behavior during context migration.
+- Impact: Future stages have an explicit contract for where shared hook/context ownership now lives.
+- Follow-ups: Revisit whether prop-plumbed shell components from A3 should consume shared hooks directly during A5/A6 cleanup.

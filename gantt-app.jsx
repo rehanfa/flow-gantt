@@ -1,6 +1,17 @@
-import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import React from "react";
 import { DARK, LIGHT } from "./src/app/theme/theme.js";
+import useBreakpoint from "./src/hooks/useBreakpoint.js";
+import {
+  ThemeCtx,
+  ProjectModalCtx,
+  TaskFilterCtx,
+  ToastCtx,
+  useTheme,
+  useProjectModal,
+  useTaskFilter,
+  useToast,
+} from "./src/hooks/contexts.js";
 import Avatar from "./src/components/primitives/Avatar.jsx";
 import Badge from "./src/components/primitives/Badge.jsx";
 import Dot from "./src/components/primitives/Dot.jsx";
@@ -69,26 +80,6 @@ import {
   sortByDate,
   normalizeTaskTree,
 } from "./src/domain/utils/taskTree.js";
-
-// ─── BREAKPOINT HOOK ─────────────────────────────────────────────────────────
-function useBreakpoint(){
-  const [w,setW]=useState(()=>typeof window!=="undefined"?window.innerWidth:1280);
-  useEffect(()=>{
-    const handler=()=>setW(window.innerWidth);
-    window.addEventListener("resize",handler,{passive:true});
-    return()=>window.removeEventListener("resize",handler);
-  },[]);
-  return{isMobile:w<640,isTablet:w>=640&&w<1024,isDesktop:w>=1024,w};
-}
-
-// ─── THEME ────────────────────────────────────────────────────────────────────
-const ThemeCtx = createContext(null);
-const useTheme = () => useContext(ThemeCtx);
-const ProjectModalCtx = createContext(null);
-const useProjectModal = () => useContext(ProjectModalCtx);
-const TaskFilterCtx = createContext(null);
-const ToastCtx = createContext(null);
-const useToast = () => useContext(ToastCtx);
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const G = ({th}) => (
@@ -1552,7 +1543,7 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
     return Object.fromEntries(ids.map(id=>[id,true]));
   });
   const pushModal=useProjectModal();
-  const initFilter=useContext(TaskFilterCtx);
+  const initFilter=useTaskFilter();
   const [modal,setModalRaw]=useState(null);
   useEffect(()=>{
     if(initFilter){

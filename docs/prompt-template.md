@@ -213,7 +213,7 @@ Final output format:
 - D1+ admin/operations
 ---
 
-## 4) Example (A3)
+## 6) Example (A3)
 
 ```text
 Stage: A3 - Extract shared primitive UI components
@@ -274,6 +274,79 @@ Final output format:
 4) Validation results (lint/build/tests)
 5) Risks or open questions
 6) Next recommended stage (A4)
+```
+
+---
+
+
+## 7) Example (A4)
+
+```text
+Stage: A4 - Extract hooks/context modules
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Read and align with these docs (create only if missing):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update docs first and explain why.
+
+Scope for this stage:
+Extract hooks and contexts from `gantt-app.jsx`:
+- useBreakpoint
+- theme context hook
+- toast context
+- project modal context
+- task filter context
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Keep provider wiring in App unchanged.
+- No behavior changes.
+- Run lint/build and fix.
+- Implement in batches.
+- After each batch, run lint/build checks and fix issues.
+- If uncertain about removing code, keep it and mark for follow-up.
+
+Documentation requirements (same PR/stage):
+- Update only affected docs:
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A4"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- Task sorting/normalization behavior remains unchanged.
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests)
+5) Risks or open questions
+6) Next recommended stage (A5)
 ```
 
 ---

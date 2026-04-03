@@ -71,6 +71,16 @@ src/
 
 These shared UI components are now imported into `gantt-app.jsx`. Theme and breakpoint state still live in the monolith and are passed into shell-style components as props to avoid moving hooks/contexts in A3.
 
+## Modules Extracted In A4
+```text
+src/
+  hooks/
+    contexts.js
+    useBreakpoint.js
+```
+
+`useBreakpoint` and shared context exports (`ThemeCtx`, `ToastCtx`, `ProjectModalCtx`, `TaskFilterCtx`) are now owned by `src/hooks`. `gantt-app.jsx` keeps the same provider wiring in `App`, but imports hooks/contexts from `src/hooks` instead of defining them inline.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -100,3 +110,9 @@ These shared UI components are now imported into `gantt-app.jsx`. Theme and brea
 - Why: Reduce monolith size further while keeping rendering behavior stable and avoiding context/hook migration too early.
 - Impact: `gantt-app.jsx` now delegates a significant shared presentation layer to reusable component modules.
 - Follow-ups: A4 should extract reusable hooks/contexts next, then progressively reduce prop plumbing introduced in A3 where appropriate.
+
+### Stage Update - A4
+- Changes: Extracted `useBreakpoint` plus theme/toast/project-modal/task-filter contexts and hook adapters into `src/hooks`.
+- Why: Continue modularizing shared runtime wiring without changing feature behavior or provider structure.
+- Impact: Context and viewport logic now have reusable module boundaries and can be imported by future feature modules.
+- Follow-ups: A5 can focus on page/feature extraction with shared hook/context contracts already centralized.

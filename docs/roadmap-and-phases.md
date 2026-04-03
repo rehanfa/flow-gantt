@@ -25,7 +25,7 @@ Track execution order, stage status, and next actions.
 - A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
 - A2: Completed (constants, templates, and pure utility helpers extracted into `src/`).
 - A3: Completed (shared primitives and modal shell components extracted into `src/components`).
-- A4: Not started.
+- A4: Completed (hooks/context modules extracted into `src/hooks` with provider wiring preserved in `App`).
 - Remaining milestones: Not started.
 
 ## Dependencies
@@ -51,3 +51,9 @@ Track execution order, stage status, and next actions.
 - Why: Separate reusable presentation from page/view logic without changing behavior.
 - Impact: A4 can now focus on hooks and contexts with a cleaner component layer already in place.
 - Follow-ups: Start A4 with `useBreakpoint`, theme/toast/modal/filter contexts, and other reusable hook logic.
+
+### Stage Update - A4
+- Changes: Extracted `useBreakpoint` and theme/toast/project-modal/task-filter contexts/hooks into `src/hooks`.
+- Why: Reduce monolith coupling while keeping the same rendering and provider behavior.
+- Impact: A5 can proceed with page/feature extraction using stable shared hooks/context modules.
+- Follow-ups: Start A5 with page-level decomposition and feature boundaries.

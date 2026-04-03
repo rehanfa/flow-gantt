@@ -50,3 +50,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Keep refactor and feature work verifiable per stage.
 - Impact: Future stage prompts can include explicit acceptance checks.
 - Follow-ups: Add automated test targets as modules are extracted.
+
+### Stage Update - A4
+- Changes: Re-validated lint/build gates after extracting shared hook/context modules into `src/hooks`.
+- Why: Ensure context/hook extraction did not introduce import/export regressions.
+- Impact: Confirms Milestone A no-behavior-change constraints remain intact through A4.
+- Follow-ups: Add focused smoke checks for extracted modules once A5 splits page-level code.
