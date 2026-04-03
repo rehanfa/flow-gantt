@@ -17,6 +17,7 @@ Track execution order, stage status, and next actions.
 - A5 page/feature extraction
 - A6 modal/management extraction
 - A7 dead-code cleanup after modularization
+- A7.5 legacy fallback cleanup and smoke validation
 - B1-B6 auth and permissions
 - C1-C5 plans and billing
 - D1-D4 admin and hardening
@@ -29,6 +30,7 @@ Track execution order, stage status, and next actions.
 - A5: Completed (page-level views extracted into `src/features/views` with unchanged props and behavior).
 - A6: Completed (modal and inline manager surfaces extracted to feature files, behavior preserved).
 - A7: Completed (dead-code cleanup pass reduced lint warning surface while keeping uncertain legacy blocks for follow-up removal).
+- A7.5: Completed (remaining `Legacy*` modal/management implementations removed from `gantt-app.jsx`; lint/build gates passed).
 - Remaining milestones: B1 onward not started.
 
 ## Dependencies
@@ -78,3 +80,9 @@ Track execution order, stage status, and next actions.
 - Why: Complete post-modularization dead-code cleanup without changing behavior or interfaces.
 - Impact: Lint warning surface dropped from 60 to 20, with remaining warnings isolated to retained legacy fallback implementations.
 - Follow-ups: Remove retained `Legacy*` in-file implementations from `gantt-app.jsx` after a dedicated smoke-validation pass.
+
+### Stage Update - A7.5
+- Changes: Deleted all remaining in-file `Legacy*` fallback implementations from `gantt-app.jsx` and removed newly-unused imports/constants/helpers.
+- Why: Close the deferred cleanup loop from A7 while preserving existing feature-module behavior paths.
+- Impact: Warning surface moved from the A7 20-warning baseline to 0, and shell ownership is now more explicit.
+- Follow-ups: Begin A8 by further shrinking monolith orchestration responsibilities behind feature/service boundaries.

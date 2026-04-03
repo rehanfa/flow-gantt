@@ -74,3 +74,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Ensure warning reduction work does not introduce import/export regressions or build failures.
 - Impact: Lint warnings reduced from 60 to 20; build remains green and warning concentration now points to retained legacy fallback blocks only.
 - Follow-ups: Execute the manual smoke checklist (task/group/type/holiday create-edit-delete and task normalization checks) before deleting the remaining `Legacy*` fallback implementations.
+
+### Stage Update - A7.5
+- Changes: Ran `npm run lint` and `npm run build` after removing all remaining `Legacy*` fallback implementations from `gantt-app.jsx`; lint is now warning-free and build remains green.
+- Why: Validate that fallback cleanup did not introduce import/export breakage or compilation regressions.
+- Impact: Static quality gates improved from the A7 baseline (20 warnings to 0), reducing noise for subsequent stages.
+- Follow-ups: Complete focused manual smoke checks for task/group/type/holiday create-edit-delete paths plus task sorting/normalization parity, and record results in the stage PR notes.

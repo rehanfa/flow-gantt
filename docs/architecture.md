@@ -120,7 +120,7 @@ src/
         ManageInlineViews.jsx
 ```
 
-The settings and modal management surfaces are now imported from feature files. To keep the extraction low-risk, legacy in-file copies were retained in `gantt-app.jsx` with `Legacy*` names for follow-up removal.
+The settings and modal management surfaces are now imported from feature files, and the temporary in-file `Legacy*` fallback implementations have now been removed from `gantt-app.jsx` after stabilization.
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -169,3 +169,9 @@ The settings and modal management surfaces are now imported from feature files. 
 - Why: Continue decomposition of modal and management concerns without changing state flow, props, or runtime behavior.
 - Impact: Feature ownership is clearer for project/task settings; `gantt-app.jsx` now acts more as orchestration shell.
 - Follow-ups: Remove `Legacy*` modal/management copies after one stabilization stage and trim lint-warning noise in the shell.
+
+### Stage Update - A7.5
+- Changes: Removed remaining legacy modal/management implementations and associated dead imports/constants/helpers from `gantt-app.jsx`; shell composition now references only extracted feature modules.
+- Why: Complete the deferred A7 fallback cleanup now that usage verification and staging checks confirmed no active references to `Legacy*` paths.
+- Impact: Architecture ownership is cleaner (feature modules are the single source of modal/settings behavior), and lint warning surface for the shell dropped to zero.
+- Follow-ups: Continue A8 by reducing remaining monolith orchestration concerns (for example CSV/helper wiring and shell-only utilities) with the same behavior-parity guardrails.

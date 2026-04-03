@@ -587,7 +587,87 @@ Final output format:
 ---
 
 
-## 11) Example (A8)
+## 11) Example (A7.5)
+
+```text
+Stage: A7.5 - Finalize legacy fallback cleanup and smoke validation
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Verify and align these docs (create only the missing docs listed here, then continue):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update the relevant docs before code changes and explain why.
+
+Scope for this stage:
+Complete the deferred cleanup from A7 with behavior parity:
+- Remove remaining Legacy* modal/management implementations from gantt-app.jsx only after usage verification.
+- Remove any now-unused imports/functions/constants left after Legacy* removal.
+- Resolve remaining lint warnings created by retained fallback code where safely removable.
+- Keep uncertain logic only if absolutely necessary, mark with TODO + explicit follow-up.
+- Run full manual smoke checklist focused on task/group/type/holiday create-edit-delete and task normalization behavior.
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Preserve existing props, data flow, and runtime behavior.
+- Keep all current behavior and state flow unchanged.
+- No API contract changes (frontend/backend interfaces remain the same).
+- Remove only code proven unused by static analysis/usages and runtime checks.
+- Implement in batches.
+- After each batch, run these checks and fix issues before continuing:
+  - npm run lint
+  - npm run build
+- If uncertain, keep code and mark with TODO + follow-up note.
+
+Documentation requirements (same PR/stage):
+- Update only docs affected by this stage (plus any missing docs created in "Before coding"):
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A7.5"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- No new lint errors; warning surface reduced versus the current 20-warning A7 baseline.
+- smoke test create/edit/delete flows for task/group/type/holiday.
+- Task sorting/normalization behavior remains unchanged (verify via existing tests; if absent, include a manual verification note).
+- Legacy fallback paths removed or explicitly documented as deferred with rationale.
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests/manual smoke)
+5) Risks or open questions
+6) Deferred items / intentionally not done in A7.5
+7) Next recommended stage (A8)
+```
+
+---
+
+
+## 12) Example (A8)
 
 ```text
 Stage: A8 - Introduce service/repository boundaries

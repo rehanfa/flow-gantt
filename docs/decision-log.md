@@ -72,6 +72,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Keep the stage behavior-safe by removing only clearly-unused code and tracking uncertain removals explicitly.
 - Consequences: Legacy fallback blocks remain isolated as the final warning cluster and require a follow-up removal pass with targeted smoke validation.
 
+### DEC-011
+- Date: 2026-04-03
+- Decision: In A7.5, remove the remaining `Legacy*` modal/management implementations from `gantt-app.jsx` after confirming no runtime references and keeping feature-module paths as the sole implementation.
+- Rationale: The fallback period completed, static usage checks showed no active consumers, and retaining duplicate code was the primary source of shell warning noise and maintenance risk.
+- Consequences: `gantt-app.jsx` now has a single implementation path for task/project/group/type/holiday management; smoke validation remains required to confirm behavior parity for create/edit/delete and normalization flows.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -119,3 +125,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Preserve existing runtime behavior while shrinking warning noise and technical debt incrementally.
 - Impact: Keeps the codebase stable while making the remaining legacy cleanup scope explicit and isolated.
 - Follow-ups: Remove remaining `Legacy*` implementations from `gantt-app.jsx` in the next stage after a focused smoke pass.
+
+### Stage Update - A7.5
+- Changes: Added DEC-011 and completed the deferred removal of all remaining `Legacy*` modal/management code from `gantt-app.jsx`.
+- Why: Finalize the post-extraction cleanup once fallback usage risk was reduced and static checks showed no references.
+- Impact: Eliminates duplicate implementation ambiguity and clears the remaining shell warning cluster.
+- Follow-ups: Carry forward with A8 shell decomposition and keep behavior-parity smoke checks in place for each extraction batch.
