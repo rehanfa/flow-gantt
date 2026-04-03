@@ -120,6 +120,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Project creation/editing still assembled normalized project objects inline in the modal, which was one of the last clear domain-shaping responsibilities still living in UI code.
 - Consequences: Project form defaults and saved payload construction now have explicit domain ownership, while navigation, toasts, and project list state remain in the shell.
 
+### DEC-019
+- Date: 2026-04-03
+- Decision: Move holiday CSV import parsing and merge orchestration fully into `holidayService`, leaving `createCsvHandlers.js` responsible only for file reading, toast reporting, and dispatching the returned project patch.
+- Rationale: Holiday import still duplicated import-specific parsing and a final holiday-region patch in the shell even after earlier service extraction.
+- Consequences: All holiday mutation rules now live in one service module, while browser file-input concerns remain outside the domain layer.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -188,7 +194,7 @@ Record major technical/product decisions with rationale and consequences.
 - Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
 
 ### Stage Update - A8
-- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, DEC-016 for the CSV task/member import service slice, DEC-017 for the member/leave orchestration service slice, and DEC-018 for the project form shaping service slice.
+- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, DEC-015 for the project settings service slice, DEC-016 for the CSV task/member import service slice, DEC-017 for the member/leave orchestration service slice, DEC-018 for the project form shaping service slice, and DEC-019 for the holiday CSV import service cleanup.
 - Why: Record the sequencing and scope constraints that shaped A8 so later slices keep extending the same boundary style without quietly broadening UX scope.
 - Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, CSV import merge behavior, member/leave orchestration, and project form shaping, while keeping `App` as the source of truth for state during the transition.
 - Follow-ups: Finish parity smoke checks for CSV imports, members/groups/task delete, and defer any backend/persistence switch until after behavior parity is proven.

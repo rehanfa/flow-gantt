@@ -4,7 +4,7 @@ import {
   CSV_TEMPLATE_HOLIDAYS,
 } from "../../domain/constants/csvTemplates.js";
 import { toDisplay } from "../../domain/utils/dateUtils.js";
-import { mergeImportedHolidays } from "../../domain/services/holidayService.js";
+import { importHolidayCsv } from "../../domain/services/holidayService.js";
 import {
   addImportedMembersToProject,
   buildImportedMembers,
@@ -162,45 +162,10 @@ export function createCsvHandlers({
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
-        const lines = ev.target.result.split(/\r?\n/).filter((l) => l.trim());
-        if (lines.length < 2) {
-          showToast("CSV has no data rows", "error");
-          e.target.value = "";
-          return;
-        }
-        const headers = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
-        const dateIdx = headers.findIndex((h) => h.includes("date"));
-        const nameIdx = headers.findIndex((h) => h.includes("name") || h.includes("holiday"));
-        const regionIdx = headers.findIndex((h) => h.includes("region"));
-        if (dateIdx === -1 || nameIdx === -1) {
-          showToast("CSV must have Date and Holiday Name columns", "error");
-          e.target.value = "";
-          return;
-        }
-        const newHols = [];
-        const newRegs = new Set(target.holidays?.regions || []);
-        lines.slice(1).forEach((line) => {
-          const cols = line.match(/(".*?"|[^,]+|(?<=,)(?=,)|^(?=,)|(?<=,)$)/g) || line.split(",");
-          const clean = cols.map((c) => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
-          const date = (clean[dateIdx] || "").trim();
-          const name = (clean[nameIdx] || "").trim();
-          const region = (regionIdx >= 0 ? (clean[regionIdx] || "").trim() : "Custom") || "Custom";
-          if (!date || !name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-          newHols.push({ date, name, region });
-          if (region !== "Custom") newRegs.add(region);
-        });
-        if (!newHols.length) {
-          showToast("No valid rows found", "error");
-          e.target.value = "";
-          return;
-        }
-        const { project: updatedProject, added } = mergeImportedHolidays(target, newHols.map((holiday) => ({
-          ...holiday,
-          region: holiday.region || "Custom",
-        })));
-        updateProject({ ...updatedProject, holidays: { ...updatedProject.holidays, regions: [...newRegs] } });
+        const { project: updatedProject, added, total } = importHolidayCsv(target, ev.target.result);
+        updateProject(updatedProject);
         showToast(
-          `Imported ${added} holiday${added !== 1 ? "s" : ""}${newHols.length - added > 0 ? `, ${newHols.length - added} skipped` : ""}`,
+          `Imported ${added} holiday${added !== 1 ? "s" : ""}${total - added > 0 ? `, ${total - added} skipped` : ""}`,
           added > 0 ? "success" : "error"
         );
       } catch (err) {
