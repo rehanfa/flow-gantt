@@ -1,0 +1,214 @@
+# Stage Prompt Template
+
+Use this template for every stage (A2, A3, B1, C2, etc.) so code and docs stay aligned.
+
+---
+
+## 1) Copy/Paste Prompt (Generic)
+
+```text
+Stage: <STAGE_ID> - <STAGE_NAME>
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Read and align with these docs (create only if missing):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update docs first and explain why.
+
+Scope for this stage:
+- <TASK_1>
+- <TASK_2>
+- <TASK_3>
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Implement in batches.
+- After each batch, run lint/build checks and fix issues.
+- If uncertain about removing code, keep it and mark for follow-up.
+
+Documentation requirements (same PR/stage):
+- Update only affected docs:
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - <STAGE_ID>"
+  - Changes / Why / Impact / Follow-ups
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests)
+5) Risks or open questions
+6) Next recommended stage
+```
+
+---
+
+## 2) Quick Fill Checklist
+
+Replace these placeholders before running:
+
+- `<STAGE_ID>`: e.g. `A2`
+- `<STAGE_NAME>`: e.g. `Extract constants and pure utils`
+- `<TASK_1..3>`: 2-6 concrete tasks for this stage
+
+Optional additions:
+
+- Add "Non-goals" bullet list
+- Add "Definition of done" checklist
+
+---
+
+## 3) Example (A1)
+
+```text
+Stage: A1 - Baseline docs and architecture skeleton
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Read and align with:
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale/conflicting, update docs first.
+
+Scope for this stage:
+- Create/initialize missing docs in `docs/` with concise baseline content.
+- Define current-state and target-state architecture in docs.
+- Create module/folder skeleton for refactor without moving business logic yet.
+
+Constraints:
+- No behavior changes.
+- No feature additions.
+- Keep app build/lint passing.
+
+Implementation requirements:
+- Keep code changes minimal and structural only.
+- Avoid large logic moves in A1.
+- Validate app still runs after skeleton creation.
+
+Documentation requirements:
+- Ensure these docs exist and are populated:
+  - docs/product-overview.md
+  - docs/architecture.md
+  - docs/domain-model.md
+  - docs/api-contracts.md
+  - docs/mvp-scope.md
+  - docs/roadmap-and-phases.md
+  - docs/decision-log.md
+  - docs/testing-strategy.md
+- Add "Stage Update - A1" in each touched doc.
+
+Final output format:
+1) Scope completed
+2) Files changed
+3) Docs created/updated
+4) Validation results
+5) Risks/open questions
+6) Next stage recommendation (A2)
+```
+
+---
+
+## 4) Example (A2)
+
+```text
+Stage: A2 - Extract constants and pure utilities
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Read and align with:
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale/conflicting, update docs first.
+
+Scope for this stage:
+- Extract static constants (theme, enums, maps) from `gantt-app.jsx` into modular files.
+- Extract pure non-React utility functions (date/task helpers, task normalization helpers) into `utils/` or `domain/` files.
+- Update imports/exports with no behavior change.
+
+Constraints:
+- No feature changes.
+- No UI changes.
+- Keep behavior identical.
+- Do not move React components, hooks, providers, or page-level view logic in this stage.
+
+Implementation requirements:
+- Implement in small batches.
+- Prefer extracting:
+  - theme/constants
+  - task/date utility helpers
+  - static config maps/enums
+- Run lint/build after each batch.
+- If a function has hidden React/state coupling, do not extract it in A2; leave it for a later stage and note it.
+
+Documentation requirements:
+- Update `docs/architecture.md` (new module locations and boundaries).
+- Update `docs/roadmap-and-phases.md` (mark A2 progress/status).
+- Update `docs/decision-log.md` if any extraction boundary decisions are made.
+- Add `Stage Update - A2` in each touched doc.
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- Task sorting/normalization behavior remains unchanged.
+
+Final output format:
+1) Scope completed
+2) Files changed
+3) Docs updated
+4) Validation results
+5) Risks/open questions
+6) Next stage recommendation (A3)
+```
+
+---
+
+## 5) Recommended Stage Sequence (Reference)
+
+- A2 constants/utils extraction
+- A3 shared UI extraction
+- A4 hooks/contexts extraction
+- A5 page/feature extraction
+- A6 cleanup/dead code
+- A7 API-ready boundaries
+- B1+ access control
+- C1+ monetization
+- D1+ admin/operations
+

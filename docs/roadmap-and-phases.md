@@ -1,0 +1,41 @@
+# Roadmap And Phases
+
+## Purpose
+Track execution order, stage status, and next actions.
+
+## Milestones
+- **Milestone A (Tech foundation):** #1 Refactor/remove unused, #2 Split monolith, #3 Backend-ready architecture.
+- **Milestone B (Access control):** #4 Signup/Auth, #5 Collaboration roles.
+- **Milestone C (Monetization):** #6 Plan restrictions, #7 Payment integration.
+- **Milestone D (Operations):** #8 Admin portal.
+
+## Suggested PR Sequence
+- A1 architecture/skeleton docs
+- A2 constants/utils extraction
+- A3 shared UI extraction
+- A4 hooks/contexts extraction
+- A5 page/feature extraction
+- A6 cleanup/dead code removal
+- A7 service/repository boundaries
+- B1-B6 auth and permissions
+- C1-C5 plans and billing
+- D1-D4 admin and hardening
+
+## Stage Status
+- A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
+- A2: Not started.
+- A3: Not started.
+- A4: Not started.
+- Remaining milestones: Not started.
+
+## Dependencies
+- Backend integration readiness is prerequisite for robust auth/billing wiring.
+- Auth is prerequisite for roles and subscriptions.
+- Roles/plans are prerequisite for admin controls.
+
+## Stage Updates
+### Stage Update - A1
+- Changes: Added milestone roadmap and PR-level sequence, then completed A1 with baseline docs plus a tracked `src/` skeleton.
+- Why: Create explicit execution order and prepare the repository for safe staged extraction.
+- Impact: A2 can now move constants/utilities into prepared module locations with lower structural churn.
+- Follow-ups: Mark A2 in progress when first extraction PR begins.

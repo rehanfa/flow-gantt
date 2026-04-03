@@ -1,0 +1,52 @@
+# Testing Strategy
+
+## Purpose
+Define practical validation gates per milestone to reduce regressions.
+
+## Current Baseline
+- Manual smoke testing is currently primary.
+- Lint/build checks available in project scripts.
+
+## Stage Gates
+
+### Milestone A (Refactor)
+- No behavior changes allowed.
+- Must pass lint/build after each extraction batch.
+- Smoke-check critical flows:
+  - create/edit/delete task
+  - list/gantt/split rendering
+  - groups/types updates reflected across views
+
+### Milestone B (Auth/Roles)
+- Validate auth flows:
+  - signup/login/logout
+  - session persistence and expiry behavior
+- Validate permission enforcement:
+  - editor can edit
+  - editor cannot delete project
+  - viewer read-only behavior
+
+### Milestone C (Plans/Billing)
+- Validate gating:
+  - blocked actions show upgrade UX
+  - entitlements refresh correctly after status changes
+- Validate billing states:
+  - active/past_due/canceled/trial behavior in UI
+
+### Milestone D (Admin)
+- Validate admin-only access.
+- Validate role/subscription changes apply correctly.
+- Validate audit entries for sensitive operations.
+
+## Regression Checklist (Always)
+- App boots successfully.
+- Navigation between pages/tabs works.
+- No console errors in core paths.
+- No broken imports after refactor.
+
+## Stage Updates
+### Stage Update - A1
+- Changes: Added milestone-based test gates and baseline regression checklist.
+- Why: Keep refactor and feature work verifiable per stage.
+- Impact: Future stage prompts can include explicit acceptance checks.
+- Follow-ups: Add automated test targets as modules are extracted.
