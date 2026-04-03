@@ -26,6 +26,7 @@ import {
 } from "../../domain/utils/dateUtils.js";
 import { uid } from "../../domain/utils/taskTree.js";
 import { mkIS, mkSS } from "../views/viewStyles.js";
+import { saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
 
 function ChildRow({ child, members, onSave, onDelete, typeMeta }) {
   const th = useTheme();
@@ -316,13 +317,7 @@ export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const renamesRef = useRef({});
   useEffect(() => { renamesRef.current = {}; }, []);
   const save = () => {
-    let finalGroups = groups;
-    if (editing !== null) { const newVal = editing.value.trim(); if (newVal) finalGroups = groups.map((g, i) => i === editing.idx ? newVal : g); }
-    const renames = { ...renamesRef.current };
-    if (editing !== null) { const oldName = groups[editing.idx]; const newVal = editing.value.trim(); if (oldName && newVal && oldName !== newVal) renames[oldName] = newVal; }
-    const applyRenames = (ts) => ts.map((t) => ({ ...t, group: renames[t.group] != null ? renames[t.group] : t.group, children: applyRenames(t.children || []) }));
-    const tasks = Object.keys(renames).length > 0 ? applyRenames(project.tasks) : project.tasks;
-    onUpdateProject({ ...project, groups: finalGroups, tasks });
+    onUpdateProject(saveProjectGroups({ project, groups, editing, renames: renamesRef.current }));
     onClose();
   };
   const commitEdit = (idx) => {
@@ -357,7 +352,7 @@ export function ManageTypesModal({ project, onUpdateProject, onClose }) {
   const updateMeta = (name, key, val) => setMeta((m) => ({ ...m, [name]: { ...m[name], [key]: val } }));
   const addType = () => { const n = newType.name.trim(); if (!n || types.includes(n)) return; setTypes((t) => [...t, n]); setMeta((m) => ({ ...m, [n]: { icon: newType.icon, color: newType.color } })); setNewType({ name: "", icon: "🔧", color: "#1d4ed8" }); };
   const removeType = (idx) => { const name = types[idx]; if (["Task", "Epic", "Story", "Bug", "Milestone"].includes(name)) return; setTypes((t) => t.filter((_, i) => i !== idx)); setMeta((m) => { const next = { ...m }; delete next[name]; return next; }); };
-  const save = () => { onUpdateProject({ ...project, taskTypes: types, typeMeta: meta }); onClose(); };
+  const save = () => { onUpdateProject(saveProjectTaskTypes(project, types, meta)); onClose(); };
   return (
     <Modal th={th} isMobile={false} onClose={onClose} width={500} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: th.accent, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 700, minHeight: 44 }}>Save</button></div>}>
       <ModalHeader th={th} title="Manage Task Types" icon="🏷️" onClose={onClose} />

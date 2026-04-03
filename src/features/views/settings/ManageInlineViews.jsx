@@ -6,6 +6,12 @@ import { CSV_TEMPLATE_HOLIDAYS } from "../../../domain/constants/csvTemplates.js
 import { toISO } from "../../../domain/utils/dateUtils.js";
 import { collectAll } from "../../../domain/utils/taskTree.js";
 import { saveProjectHolidays } from "../../../domain/services/holidayService.js";
+import {
+  removeProjectGroupAndMoveTasks,
+  removeProjectTaskTypeAndMoveTasks,
+  saveProjectGroups,
+  saveProjectTaskTypes,
+} from "../../../domain/services/projectSettingsService.js";
 import { mkIS } from "../viewStyles.js";
 
 const TYPE_ICONS = ["✅", "⚡", "📖", "◎", "🐛", "⚑", "◆", "🔧", "📌", "🎯", "🚀", "💡", "🔥", "⭐", "🏷️", "📋"];
@@ -231,13 +237,7 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
   const taskCounts = useMemo(() => { const counts = {}; collectAll(project.tasks || []).forEach((t) => { const g = t.group || "General"; counts[g] = (counts[g] || 0) + 1; }); return counts; }, [project.tasks]);
   const save = (grpsOverride) => {
     const grps = grpsOverride || groups;
-    let finalGroups = grps;
-    if (editing !== null) { const newVal = editing.value.trim(); if (newVal) finalGroups = grps.map((g, i) => i === editing.idx ? newVal : g); }
-    const renames = { ...renamesRef.current };
-    if (editing !== null) { const oldName = grps[editing.idx]; const newVal = editing.value.trim(); if (oldName && newVal && oldName !== newVal) renames[oldName] = newVal; }
-    const applyRenames = (ts) => ts.map((t) => ({ ...t, group: renames[t.group] != null ? renames[t.group] : t.group, children: applyRenames(t.children || []) }));
-    const tasks = Object.keys(renames).length > 0 ? applyRenames(project.tasks) : project.tasks;
-    onUpdateProject({ ...project, groups: finalGroups, tasks });
+    onUpdateProject(saveProjectGroups({ project, groups: grps, editing, renames: renamesRef.current }));
     showToast("Groups saved", "success");
     setDirty(false);
   };
@@ -267,15 +267,12 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
     if (!confirmRemove) return;
     const { idx, moveTo } = confirmRemove;
     const name = groups[idx];
-    const moveTasks = (ts) => ts.map((t) => ({ ...t, group: (t.group || "General") === name ? moveTo : t.group, children: moveTasks(t.children || []) }));
-    const newTasks = moveTasks(project.tasks || []);
     const newGroups = groups.filter((_, i) => i !== idx);
     renamesRef.current[name] = moveTo;
     setGroups(newGroups);
     setDirty(true);
     setConfirmRemove(null);
-    const applyRenames = (ts) => ts.map((t) => ({ ...t, group: renamesRef.current[t.group] != null ? renamesRef.current[t.group] : t.group, children: applyRenames(t.children || []) }));
-    onUpdateProject({ ...project, groups: newGroups, tasks: applyRenames(newTasks) });
+    onUpdateProject(removeProjectGroupAndMoveTasks({ project, groups, groupName: name, moveTo, renames: renamesRef.current }));
     showToast(`Group removed, tasks moved to "${moveTo}"`, "success");
     setDirty(false);
   };
@@ -364,20 +361,17 @@ export function ManageTypesInline({ project, onUpdateProject }) {
     if (!confirmRemoveType) return;
     const { idx, moveTo } = confirmRemoveType;
     const name = types[idx];
-    const moveTasks = (ts) => ts.map((t) => ({ ...t, type: t.type === name ? moveTo : t.type, children: moveTasks(t.children || []) }));
-    const newTasks = moveTasks(project.tasks || []);
     const newTypes = types.filter((_, i) => i !== idx);
-    const newMeta = { ...meta };
-    delete newMeta[name];
+    const updatedProject = removeProjectTaskTypeAndMoveTasks({ project, types, meta, typeName: name, moveTo });
     setTypes(newTypes);
-    setMeta(newMeta);
+    setMeta(updatedProject.typeMeta);
     setConfirmRemoveType(null);
-    onUpdateProject({ ...project, taskTypes: newTypes, typeMeta: newMeta, tasks: newTasks });
+    onUpdateProject(updatedProject);
     showToast(`Type removed, tasks moved to "${moveTo}"`, "success");
     setDirty(false);
   };
   const save = () => {
-    onUpdateProject({ ...project, taskTypes: types, typeMeta: meta });
+    onUpdateProject(saveProjectTaskTypes(project, types, meta));
     showToast("Task types saved", "success");
     setDirty(false);
   };

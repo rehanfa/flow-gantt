@@ -325,11 +325,18 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const isSmall=isMobile||isTablet;
   const toolbarRef=useRef(null);
   const [toolbarCompact,setToolbarCompact]=useState(false);
+  const [csvOpen,setCsvOpen]=useState(false);
+  const csvRef=useRef(null);
   useEffect(()=>{
     const el=toolbarRef.current; if(!el)return;
     const ro=new ResizeObserver(([e])=>setToolbarCompact(e.contentRect.width<900));
     ro.observe(el); return()=>ro.disconnect();
   },[]);
+  useEffect(()=>{
+    if(!csvOpen)return;
+    const h=(e)=>{if(csvRef.current&&!csvRef.current.contains(e.target))setCsvOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[csvOpen]);
 
   const anyFilter=filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search||filterOverdue;
   const clearFilters=()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");setFilterOverdue(false);};
@@ -479,50 +486,41 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
               </div>
             );
           })()}
-          {csvHandlers&&!(isSmall||toolbarCompact)&&(()=>{
-            const [csvOpen,setCsvOpen]=useState(false);
-            const csvRef=useRef(null);
-            useEffect(()=>{
-              if(!csvOpen)return;
-              const h=(e)=>{if(csvRef.current&&!csvRef.current.contains(e.target))setCsvOpen(false);};
-              document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
-            },[csvOpen]);
-            return(
-              <div ref={csvRef} style={{position:"relative",flexShrink:0,marginLeft:4}}>
-                <button onClick={()=>setCsvOpen(v=>!v)}
-                  style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:28,borderRadius:7,
-                    border:`1px solid ${csvOpen?th.accent:th.border}`,
-                    background:csvOpen?th.accent+"12":"none",
-                    color:csvOpen?th.accent:th.textMuted,
-                    cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                  </svg>
-                  CSV
-                </button>
-                {csvOpen&&(
-                  <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:9000,width:190,
-                    background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:10,
-                    boxShadow:"0 8px 24px rgba(0,0,0,.12)",padding:"5px",animation:"fadeIn .12s ease"}}>
-                    <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
-                    {[
-                      {label:"Import Tasks",isImport:true,onChange:csvHandlers.importTasks},
-                      {label:"Export Tasks",onClick:csvHandlers.exportTasks},
-                      {label:"Tasks Template",onClick:csvHandlers.templateTasks},
-                    ].map(item=>(
-                      <label key={item.label} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",
-                        borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
-                        className="row-hover"
-                        onClick={item.isImport?undefined:()=>{item.onClick?.();setCsvOpen(false);}}>
-                        {item.isImport&&<input type="file" accept=".csv" style={{display:"none"}} onChange={e=>{item.onChange?.(e);setCsvOpen(false);}}/>}
-                        {item.label}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+          {csvHandlers&&!(isSmall||toolbarCompact)&&(
+            <div ref={csvRef} style={{position:"relative",flexShrink:0,marginLeft:4}}>
+              <button onClick={()=>setCsvOpen(v=>!v)}
+                style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:28,borderRadius:7,
+                  border:`1px solid ${csvOpen?th.accent:th.border}`,
+                  background:csvOpen?th.accent+"12":"none",
+                  color:csvOpen?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                CSV
+              </button>
+              {csvOpen&&(
+                <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",zIndex:9000,width:190,
+                  background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:10,
+                  boxShadow:"0 8px 24px rgba(0,0,0,.12)",padding:"5px",animation:"fadeIn .12s ease"}}>
+                  <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
+                  {[
+                    {label:"Import Tasks",isImport:true,onChange:csvHandlers.importTasks},
+                    {label:"Export Tasks",onClick:csvHandlers.exportTasks},
+                    {label:"Tasks Template",onClick:csvHandlers.templateTasks},
+                  ].map(item=>(
+                    <label key={item.label} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",
+                      borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
+                      className="row-hover"
+                      onClick={item.isImport?undefined:()=>{item.onClick?.();setCsvOpen(false);}}>
+                      {item.isImport&&<input type="file" accept=".csv" style={{display:"none"}} onChange={e=>{item.onChange?.(e);setCsvOpen(false);}}/>}
+                      {item.label}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </>)}
       </div>
 

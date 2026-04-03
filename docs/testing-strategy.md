@@ -88,7 +88,7 @@ Define practical validation gates per milestone to reduce regressions.
 - Follow-ups: Run focused manual smoke for CSV task/member/holiday import-export/template flows and include a task sorting/normalization parity note for this stage output.
 
 ### Stage Update - A8
-- Changes: Re-ran `npm run lint` and `npm run build` after the A8 seed-data move and again after introducing the first in-memory repository/service slice (`projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`); all checks passed.
-- Why: Confirm both A8 batches preserved imports/exports and compilation while direct data-manipulation logic moved behind stable domain interfaces.
-- Impact: Static validation remains green for the new service/repository seam, but manual smoke coverage is still required for task create/edit/delete, member add/remove/edit, holiday save/import, and task list/gantt/split rendering parity because there is no automated UI regression suite.
-- Follow-ups: Perform focused manual smoke for those impacted flows and include a task sorting/normalization parity note before marking A8 complete.
+- Changes: Re-ran `npm run lint` and `npm run build` after the A8 seed-data move, after the first in-memory repository/service slice (`projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`), and again after the project settings slice (`projectSettingsService`) plus the follow-up `TaskListView` hook-order fix; all checks passed. A focused headless-browser smoke pass then verified app load, project open, Tasks/Gantt/Split tab rendering, holiday save, task-type save, and task creation.
+- Why: Confirm each A8 batch preserved imports/exports and compilation while direct data-manipulation logic moved behind stable domain interfaces, and use runtime smoke to catch view-level regressions not covered by static checks.
+- Impact: Static validation remains green and the `Tasks` tab regression found during smoke is fixed, but manual/browser follow-up is still required for task delete, member add/remove/edit, and some group-management flows because selector ambiguity in the current headless smoke harness makes those checks inconclusive.
+- Follow-ups: Run a final focused browser/manual pass for member add/remove, task delete, and group-management parity before marking A8 complete.

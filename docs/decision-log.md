@@ -96,6 +96,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: This creates stable domain interfaces for duplicated mutation logic without mixing the boundary change with a persistence or state-management rewrite.
 - Consequences: UI callers become thinner and less repetitive, but some operations remain only partially migrated and should move to the same interfaces in later A8 slices.
 
+### DEC-015
+- Date: 2026-04-03
+- Decision: Move project settings mutations (`groups`, `taskTypes`, `typeMeta`, and task reassignment during settings changes) into a dedicated pure `projectSettingsService`, while intentionally preserving the current behavioral differences between modal and inline settings flows.
+- Rationale: Group/type updates were still duplicated across multiple UI surfaces, but collapsing the modal and inline UX behaviors into one interaction model would expand scope beyond the A8 boundary work.
+- Consequences: Settings mutation logic is now centralized and easier to extend, while any UX harmonization between inline and modal settings remains an explicit later decision rather than an accidental side effect of this extraction.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -164,7 +170,7 @@ Record major technical/product decisions with rationale and consequences.
 - Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
 
 ### Stage Update - A8
-- Changes: Added DEC-013 for the seed-data move and DEC-014 for the first in-memory repository/service boundary pass covering project list, tasks, members, holidays, and gantt-specific working-day logic.
-- Why: Record both the sequencing decision (seed ownership first) and the boundary decision (pure domain interfaces before storage changes) that shape current A8 implementation.
-- Impact: A8 now has an explicit contract for where duplicated mutation logic should live, while keeping `App` as the source of truth for state during the transition.
-- Follow-ups: Continue migrating remaining direct data manipulation paths to these modules and defer any backend/persistence switch until after behavior parity is proven.
+- Changes: Added DEC-013 for the seed-data move, DEC-014 for the first in-memory repository/service boundary pass, and DEC-015 for the follow-on project settings service slice covering groups/types mutations without changing existing inline-vs-modal behavior.
+- Why: Record the sequencing and scope constraints that shaped A8 so later slices keep extending the same boundary style without quietly broadening UX scope.
+- Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations and for project settings mutations, while keeping `App` as the source of truth for state during the transition.
+- Follow-ups: Continue migrating remaining direct data manipulation paths to these modules, finish parity smoke checks for members/groups, and defer any backend/persistence switch until after behavior parity is proven.

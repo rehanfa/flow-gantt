@@ -34,7 +34,7 @@ Track execution order, stage status, and next actions.
 - A7: Completed (dead-code cleanup pass reduced lint warning surface while keeping uncertain legacy blocks for follow-up removal).
 - A7.5: Completed (remaining `Legacy*` modal/management implementations removed from `gantt-app.jsx`; lint/build gates passed).
 - A7.75: Completed (CSV shell orchestration extracted into `src/app/shell/createCsvHandlers.js`; lint/build gates passed; no API contract changes).
-- A8: In progress (seed data moved into `src/domain/seeds/demoSeeds.js`, then first in-memory repository/service modules introduced for projects/tasks/members/holidays/gantt with unchanged behavior and green lint/build gates).
+- A8: In progress (seed data moved into `src/domain/seeds/demoSeeds.js`; repository/service seams now cover projects/tasks/members/holidays/gantt plus project settings groups/types; green lint/build gates continue, and runtime smoke caught/fixed one `TaskListView` hook-order regression).
 - Remaining milestones: B1 onward not started.
 
 ## Dependencies
@@ -98,7 +98,7 @@ Track execution order, stage status, and next actions.
 - Follow-ups: Start A8 with a first service/repository vertical slice (likely tasks first), preserving current contracts and rerunning the same lint/build/manual-smoke gates per slice.
 
 ### Stage Update - A8
-- Changes: Started A8 by moving demo member/project/task seed definitions out of `gantt-app.jsx`, then completed the next vertical slice by introducing pure in-memory repository/service modules for project list updates, task operations, member/team updates, holiday patching, and gantt working-day calculations.
-- Why: Keep A8 incremental and reviewable while still making real progress on the stage goal of stable service/repository boundaries.
-- Impact: The stage now has both reduced monolith size and an initial domain-layer seam for duplicated data operations, but A8 remains in progress because not all direct manipulation paths have been migrated yet.
-- Follow-ups: Continue A8 with the next small batch, targeting remaining direct data orchestration paths and manual smoke verification of task/project/member/holiday behavior parity.
+- Changes: Started A8 by moving demo member/project/task seed definitions out of `gantt-app.jsx`, then added pure in-memory repository/service modules for project list updates, task operations, member/team updates, holiday patching, gantt working-day calculations, and project settings group/type mutations; a focused runtime smoke pass also exposed and fixed a `TaskListView` hook-order bug before the batch was closed.
+- Why: Keep A8 incremental and reviewable while still making real progress on the stage goal of stable service/repository boundaries, with each slice validated before the next one starts.
+- Impact: The stage now has both reduced monolith size and a broader domain-layer seam for duplicated data operations, but A8 remains in progress because some CSV/member/project orchestration paths still bypass these interfaces.
+- Follow-ups: Continue A8 with the next small batch targeting remaining CSV/member/project direct mutations, and finish focused smoke verification for member add/remove and group-management flows.
