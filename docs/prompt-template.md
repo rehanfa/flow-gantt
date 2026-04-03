@@ -773,6 +773,7 @@ Introduce service/repository boundaries while preserving UI behavior:
   - tasks
   - members
   - holidays
+  - gantt
 - Move data operations from view/monolith code to repository/service layer incrementally.
 - Keep current local/in-memory behavior (no backend switch required in this stage).
 - Keep UI components calling stable interfaces instead of direct storage/manipulation logic.

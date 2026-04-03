@@ -19,6 +19,7 @@ Track execution order, stage status, and next actions.
 - A7 dead-code cleanup after modularization
 - A7.5 legacy fallback cleanup and smoke validation
 - A7.75 incremental shell decomposition (CSV/helpers/command slices)
+- A8 incremental data/orchestration extraction (seed data first, then repository seams)
 - B1-B6 auth and permissions
 - C1-C5 plans and billing
 - D1-D4 admin and hardening
@@ -33,6 +34,7 @@ Track execution order, stage status, and next actions.
 - A7: Completed (dead-code cleanup pass reduced lint warning surface while keeping uncertain legacy blocks for follow-up removal).
 - A7.5: Completed (remaining `Legacy*` modal/management implementations removed from `gantt-app.jsx`; lint/build gates passed).
 - A7.75: Completed (CSV shell orchestration extracted into `src/app/shell/createCsvHandlers.js`; lint/build gates passed; no API contract changes).
+- A8: In progress (first vertical slice completed by moving demo seed data into `src/domain/seeds/demoSeeds.js` with unchanged behavior and green lint/build gates).
 - Remaining milestones: B1 onward not started.
 
 ## Dependencies
@@ -94,3 +96,9 @@ Track execution order, stage status, and next actions.
 - Why: Apply the stage batch pattern (single concern extraction + validation) before crossing into A8 service/repository boundaries.
 - Impact: `gantt-app.jsx` is slimmer and reviewability improved, while CSV UI flows still use the same props, callbacks, and behavior.
 - Follow-ups: Start A8 with a first service/repository vertical slice (likely tasks first), preserving current contracts and rerunning the same lint/build/manual-smoke gates per slice.
+
+### Stage Update - A8
+- Changes: Started A8 with a constrained extraction slice that moved demo member/project/task seed definitions out of `gantt-app.jsx` and into `src/domain/seeds/demoSeeds.js`.
+- Why: Keep A8 incremental and reviewable, beginning with a cohesive low-risk segment before broader service/repository boundary work.
+- Impact: The monolith shell is smaller, project-specific settings remain colocated with their seed projects, and the stage remains in progress rather than marked complete.
+- Follow-ups: Continue A8 with the next small batch, likely around task/project data orchestration helpers or repository-style seams.

@@ -122,6 +122,16 @@ src/
 
 The settings and modal management surfaces are now imported from feature files, and the temporary in-file `Legacy*` fallback implementations have now been removed from `gantt-app.jsx` after stabilization.
 
+## Modules Extracted In A8
+```text
+src/
+  domain/
+    seeds/
+      demoSeeds.js
+```
+
+The first A8 extraction slice moves demo members/projects/task seed definitions out of `gantt-app.jsx` and into `src/domain/seeds/demoSeeds.js`. App state ownership, props, and runtime behavior remain unchanged; `gantt-app.jsx` now imports the seed arrays instead of declaring them inline.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -181,3 +191,9 @@ The settings and modal management surfaces are now imported from feature files, 
 - Why: Reduce orchestration density in the monolith with a low-risk, single-concern extraction before service/repository boundaries.
 - Impact: Runtime behavior and UI contracts remain unchanged while CSV ownership now has an explicit shell module boundary under `src/app/shell`.
 - Follow-ups: In A8, continue with service/repository seams (tasks/members/holidays data operations) without altering current frontend/backend contracts.
+
+### Stage Update - A8
+- Changes: Extracted demo seed members/projects/tasks from `gantt-app.jsx` into `src/domain/seeds/demoSeeds.js` and rewired the app shell to initialize state from the imported seed arrays.
+- Why: Reduce monolith size further with a low-risk data ownership move before introducing broader A8 service/repository seams.
+- Impact: `groups`, `taskTypes`, and `typeMeta` now live with project seed data rather than inline in the shell, while state flow and UI behavior stay unchanged.
+- Follow-ups: Continue A8 with similarly small slices, targeting orchestration/data seams rather than globalizing project-specific settings.

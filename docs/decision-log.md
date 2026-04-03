@@ -84,6 +84,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: CSV import/export/template logic is cohesive and high-volume in `gantt-app.jsx`, making it a low-risk single-concern extraction that preserves current data flow and callback contracts.
 - Consequences: Monolith orchestration is reduced without introducing service/repository boundaries early; additional shell slices remain deferred to A8 and later.
 
+### DEC-013
+- Date: 2026-04-03
+- Decision: In the first A8 slice, extract demo seed members/projects/tasks into `src/domain/seeds/demoSeeds.js` while keeping `App` state initialization and all existing project/member data shapes unchanged.
+- Rationale: Seed/demo data is a cohesive monolith segment that can move safely without changing runtime contracts, and project-specific settings (`groups`, `taskTypes`, `typeMeta`) belong with project seeds rather than new global constants.
+- Consequences: `gantt-app.jsx` is smaller and reviewability improves, but broader repository/service boundaries are still pending for later A8 slices.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -150,3 +156,9 @@ Record major technical/product decisions with rationale and consequences.
 - Current in-memory project/member state shape remains the source of truth for CSV operations until A8 introduces service/repository seams.
 - Existing task normalization/sorting behavior is guarded by unchanged `normalizeTaskTree` paths and is out of scope for modification in this slice.
 - Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
+
+### Stage Update - A8
+- Changes: Added DEC-013 to record the decision to move demo seed data into `src/domain/seeds/demoSeeds.js` without changing app state flow or data contracts.
+- Why: Document why this A8 slice targets seed ownership first instead of prematurely globalizing project settings or introducing wider service seams in the same pass.
+- Impact: Future A8 slices can build from a smaller shell and a clearer distinction between static defaults, project-scoped settings, and runtime orchestration.
+- Follow-ups: Continue A8 with narrow extraction slices around orchestration or repository boundaries, preserving the same behavior-parity constraints.

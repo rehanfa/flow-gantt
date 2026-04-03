@@ -86,3 +86,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Confirm that the shell concern extraction preserved import/export wiring and build integrity.
 - Impact: Static gates remain green while reducing CSV logic concentration in `gantt-app.jsx`.
 - Follow-ups: Run focused manual smoke for CSV task/member/holiday import-export/template flows and include a task sorting/normalization parity note for this stage output.
+
+### Stage Update - A8
+- Changes: Re-ran `npm run lint` and `npm run build` after moving demo seed data from `gantt-app.jsx` into `src/domain/seeds/demoSeeds.js`; both checks passed.
+- Why: Confirm that the first A8 extraction slice preserved imports/exports and runtime compilation before continuing with additional slices.
+- Impact: Static validation remains green for the seed-data move, but manual smoke coverage is still required for project/task/member flows because no automated UI parity suite exists.
+- Follow-ups: Perform focused manual smoke for project selection plus task create/edit/delete and core task list/gantt/split rendering before widening A8 scope further.
