@@ -17,7 +17,6 @@ import {
   WEEK_START_OFFSET,
   toISO,
   parseDate,
-  isWeekend,
   daysFromBase,
   getToday,
   addCalendarDays,
@@ -25,12 +24,13 @@ import {
   taskEndDay,
   taskCalendarSpan,
   monthViewBarWidth,
-  buildHolidaySet,
 } from "../../../domain/utils/dateUtils.js";
-import { uid, updateById, deleteById, addChild, collectAll, normalizeTaskTree } from "../../../domain/utils/taskTree.js";
+import { collectAll } from "../../../domain/utils/taskTree.js";
 import { mkIS } from "../viewStyles.js";
 import { AssigneeFilterButton } from "./AssigneeFilterButton.jsx";
 import { LABEL_W, MONTHS, dateAt, firstDayOfMonth, ZOOM_CONFIG } from "./ganttTimelineConstants.js";
+import { countTaskWorkingDays } from "../../../domain/services/ganttService.js";
+import { deleteTaskFromProject, saveTaskToProject, updateProjectTaskById } from "../../../domain/services/taskService.js";
 
 export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
@@ -180,42 +180,33 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
     const daysPerPx=dpb/z.blockW;
     const memberMap={};members.forEach(m=>memberMap[m.id]=m);
 
-    // Holiday-aware working day count for a task
-    const taskWorkingDays=(t,sd,ed)=>{
-      const assignee=memberMap[t.assigneeId];
-      const hols=buildHolidaySet(project,assignee);
-      let c=1;const d=new Date(parseDate(sd));const end=new Date(parseDate(ed));
-      while(d<end){d.setDate(d.getDate()+1);if(!isWeekend(d)&&!hols.has(toISO(d)))c++;}
-      return Math.max(1,c);
-    };
-
     const getClientX=(e)=>e.touches?e.touches[0].clientX:e.clientX;
 
     const onMove=(e)=>{
       if(e.cancelable)e.preventDefault();
       const dd=Math.round((getClientX(e)-dragging.startX)*daysPerPx);
-      const updated=updateById(project.tasks,dragging.id,t=>{
+      const updatedProject=updateProjectTaskById(project,dragging.id,t=>{
         if(dragging.dtype==="move"){
           const newStart=addCalendarDays(dragging.origStart,dd);
           const span=taskCalendarSpan({startDate:dragging.origStart,endDate:dragging.origEnd});
           const newEnd=addCalendarDays(newStart,span-1);
-          return{...t,startDate:newStart,endDate:newEnd,duration:taskWorkingDays(t,newStart,newEnd)};
+          return{...t,startDate:newStart,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:newEnd})};
         }
         if(dragging.dtype==="resize-start"){
           const newStart=addCalendarDays(dragging.origStart,dd);
           if(newStart<=dragging.origEnd)
-            return{...t,startDate:newStart,duration:taskWorkingDays(t,newStart,dragging.origEnd)};
+            return{...t,startDate:newStart,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:dragging.origEnd})};
           return t;
         }
         if(dragging.dtype==="resize-end"){
           const newEnd=addCalendarDays(dragging.origEnd,dd);
           if(newEnd>=dragging.origStart)
-            return{...t,endDate:newEnd,duration:taskWorkingDays(t,dragging.origStart,newEnd)};
+            return{...t,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:dragging.origStart,endDate:newEnd})};
           return t;
         }
         return t;
       });
-      onUpdateProject({...project,tasks:normalizeTaskTree(updated)});
+      onUpdateProject(updatedProject);
     };
     const onUp=()=>setDragging(null);
 
@@ -239,14 +230,8 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
     return next;
   });
 
-  const saveTask=(form,parentId,m)=>{
-    let tasks;
-    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
-    else tasks=[...project.tasks,{...form,id:"t"+uid()}];
-    onUpdateProject({...project,tasks:normalizeTaskTree(tasks)});
-  };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
+  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId}));
+  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
   const allGroups=project.groups?.length?project.groups:[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"].filter(Boolean);
   const taskTypes=project.taskTypes||TASK_TYPES;
 

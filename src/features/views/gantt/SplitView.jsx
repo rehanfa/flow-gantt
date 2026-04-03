@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { useTheme, useProjectModal } from "../../../hooks/contexts.js";
 import useBreakpoint from "../../../hooks/useBreakpoint.js";
 import { TASK_TYPES, TYPE_META } from "../../../domain/constants/taskConstants.js";
-import { uid, updateById, deleteById, addChild, normalizeTaskTree } from "../../../domain/utils/taskTree.js";
 import { GanttPanel } from "./GanttPanel.jsx";
 import { SplitTaskPanel } from "./SplitTaskPanel.jsx";
+import { deriveProjectGroups, deleteTaskFromProject, saveTaskToProject } from "../../../domain/services/taskService.js";
 
 export default function SplitView({project,members,onUpdateProject}){
   const th=useTheme();
@@ -39,19 +39,12 @@ export default function SplitView({project,members,onUpdateProject}){
   const [draftTask,setDraftTask]=useState(null);
   const pushModal=useProjectModal();
 
-  const groups=project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"];
+  const groups=deriveProjectGroups(project);
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
 
-  const saveTask=(form,parentId,m)=>{
-    let tasks;
-    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
-    else tasks=[...project.tasks,{...form,id:"t"+uid()}];
-    const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
-    onUpdateProject({...project,tasks:normalizeTaskTree(tasks),groups:updGroups});
-  };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
+  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId,groups}));
+  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
 
   const setModal=(m)=>{
     if(m){

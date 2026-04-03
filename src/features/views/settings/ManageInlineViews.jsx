@@ -5,6 +5,7 @@ import { REGION_COLORS, REGION_HOLIDAYS } from "../../../domain/constants/holida
 import { CSV_TEMPLATE_HOLIDAYS } from "../../../domain/constants/csvTemplates.js";
 import { toISO } from "../../../domain/utils/dateUtils.js";
 import { collectAll } from "../../../domain/utils/taskTree.js";
+import { saveProjectHolidays } from "../../../domain/services/holidayService.js";
 import { mkIS } from "../viewStyles.js";
 
 const TYPE_ICONS = ["✅", "⚡", "📖", "◎", "🐛", "⚑", "◆", "🔧", "📌", "🎯", "🚀", "💡", "🔥", "⭐", "🏷️", "📋"];
@@ -54,7 +55,7 @@ export function ManageHolidaysInline({ project, onUpdateProject }) {
   };
   const allTabs = ["Custom", ...regions];
   const save = () => {
-    onUpdateProject({ ...project, holidays: { dates: holidays, regions } });
+    onUpdateProject(saveProjectHolidays(project, holidays, regions));
     showToast("Holidays saved", "success");
     setDirty(false);
   };

@@ -88,7 +88,7 @@ Define practical validation gates per milestone to reduce regressions.
 - Follow-ups: Run focused manual smoke for CSV task/member/holiday import-export/template flows and include a task sorting/normalization parity note for this stage output.
 
 ### Stage Update - A8
-- Changes: Re-ran `npm run lint` and `npm run build` after moving demo seed data from `gantt-app.jsx` into `src/domain/seeds/demoSeeds.js`; both checks passed.
-- Why: Confirm that the first A8 extraction slice preserved imports/exports and runtime compilation before continuing with additional slices.
-- Impact: Static validation remains green for the seed-data move, but manual smoke coverage is still required for project/task/member flows because no automated UI parity suite exists.
-- Follow-ups: Perform focused manual smoke for project selection plus task create/edit/delete and core task list/gantt/split rendering before widening A8 scope further.
+- Changes: Re-ran `npm run lint` and `npm run build` after the A8 seed-data move and again after introducing the first in-memory repository/service slice (`projectRepository`, `memberRepository`, `taskService`, `holidayService`, `ganttService`); all checks passed.
+- Why: Confirm both A8 batches preserved imports/exports and compilation while direct data-manipulation logic moved behind stable domain interfaces.
+- Impact: Static validation remains green for the new service/repository seam, but manual smoke coverage is still required for task create/edit/delete, member add/remove/edit, holiday save/import, and task list/gantt/split rendering parity because there is no automated UI regression suite.
+- Follow-ups: Perform focused manual smoke for those impacted flows and include a task sorting/normalization parity note before marking A8 complete.

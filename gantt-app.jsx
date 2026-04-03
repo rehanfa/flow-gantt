@@ -16,12 +16,15 @@ import {
 } from "./src/domain/constants/taskConstants.js";
 import { SEED_MEMBERS, SEED_PROJECTS } from "./src/domain/seeds/demoSeeds.js";
 import {
+  appendProject,
+  findProjectById,
+  removeProjectById,
+  replaceProjectInList,
+} from "./src/domain/repositories/projectRepository.js";
+import { saveTaskToProject, deleteTaskFromProject } from "./src/domain/services/taskService.js";
+import {
   uid,
-  updateById,
-  deleteById,
-  addChild,
   collectAll,
-  normalizeTaskTree,
 } from "./src/domain/utils/taskTree.js";
 import TaskListView from "./src/features/views/task-list/TaskListView.jsx";
 import GanttView from "./src/features/views/gantt/GanttView.jsx";
@@ -853,11 +856,11 @@ export default function App(){
   useEffect(()=>{if(isSmall)setNavCollapsed(true);},[isSmall]);
 
   const updateProject=useCallback((updated)=>{
-    setProjects(p=>p.map(x=>x.id===updated.id?updated:x));
+    setProjects(p=>replaceProjectInList(p,updated));
     if(activeProject?.id===updated.id)setActiveProject(updated);
   },[activeProject]);
 
-  const addProject=(p)=>{setProjects(prev=>[...prev,p]);setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);showToast(`Project "${p.name}" created`,"success");};
+  const addProject=(p)=>{setProjects(prev=>appendProject(prev,p));setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);showToast(`Project "${p.name}" created`,"success");};
 
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
@@ -934,8 +937,8 @@ export default function App(){
 
   const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
   const deleteProject=(id)=>{
-    const p=projects.find(x=>x.id===id);
-    setProjects(prev=>prev.filter(p=>p.id!==id));
+    const p=findProjectById(projects,id);
+    setProjects(prev=>removeProjectById(prev,id));
     setNavPage("projects");setActiveProject(null);
     showToast(`Project "${p?.name||"Project"}" deleted`,"delete");
   };
@@ -1103,23 +1106,15 @@ export default function App(){
           allTasks={collectAll(projects.find(p=>p.id===projectModal.project?.id)?.tasks||[])}
           onSave={(form)=>{
             const {m,project:proj,groups:grps,onSave}=projectModal;
-            // Use fresh activeProject tasks for the save
-            const freshProj=projects.find(p=>p.id===proj.id)||proj;
-            let tasks;
-            if(m?.mode==="edit") tasks=updateById(freshProj.tasks,form.id,()=>({...form}));
-            else if(m?.mode==="newChild"&&m.parentId) tasks=addChild(freshProj.tasks,m.parentId,{...form,id:"t"+uid()});
-            else tasks=[...freshProj.tasks,{...form,id:"t"+uid()}];
-            // Sort + propagate parent dates from children
-            tasks=normalizeTaskTree(tasks);
-            const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
-            updateProject({...freshProj,tasks,groups:updGroups});
+            const freshProj=findProjectById(projects,proj.id)||proj;
+            updateProject(saveTaskToProject({project:freshProj,form,modal:m,parentId:m?.parentId,groups:grps}));
             showToast(m?.mode==="edit"?`Task "${form.name}" updated`:`Task "${form.name}" created`,"success");
             onSave&&onSave(form);
           }}
           onDelete={(id)=>{
             const {project:proj,onDelete}=projectModal;
-            const freshProj=projects.find(p=>p.id===proj.id)||proj;
-            updateProject({...freshProj,tasks:deleteById(freshProj.tasks,id)});
+            const freshProj=findProjectById(projects,proj.id)||proj;
+            updateProject(deleteTaskFromProject(freshProj,id));
             showToast("Task deleted","delete");
             onDelete&&onDelete(id);
           }}
@@ -1161,14 +1156,9 @@ export default function App(){
           project={activeProject}
           allTasks={collectAll(activeProject.tasks||[])}
           onSave={(form)=>{
-            const newTask={...form,id:"t"+uid()};
-            const freshProj=projects.find(p=>p.id===activeProject.id)||activeProject;
-            let tasks=[...freshProj.tasks,newTask];
-            tasks=normalizeTaskTree(tasks);
-            const grps=freshProj.groups||["General"];
-            const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
-            updateProject({...freshProj,tasks,groups:updGroups});
-            showToast(`Task "${newTask.name}" created`,"success");
+            const freshProj=findProjectById(projects,activeProject.id)||activeProject;
+            updateProject(saveTaskToProject({project:freshProj,form,modal:null,groups:freshProj.groups||["General"]}));
+            showToast(`Task "${form.name}" created`,"success");
             setShowAddTask(false);
           }}
           onDelete={()=>{}}

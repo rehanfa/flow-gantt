@@ -12,6 +12,14 @@ import { toISO } from "../../../domain/utils/dateUtils.js";
 import { uid, collectAll } from "../../../domain/utils/taskTree.js";
 import { mkIS } from "../viewStyles.js";
 import { MemberModal } from "./MemberModal.jsx";
+import {
+  addLeaveToMember,
+  addMemberToProject,
+  appendMember,
+  removeLeaveFromMember,
+  removeMemberFromProject,
+  replaceMemberInList,
+} from "../../../domain/repositories/memberRepository.js";
 
 export default function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(undefined);
@@ -250,7 +258,7 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     Edit
                   </button>
-                  <button onClick={()=>{onUpdateProject({...project,members:project.members.filter(x=>x!==sel.id)});showToast(`${sel.name} removed from team`,"delete");setSel(null);}}
+                  <button onClick={()=>{onUpdateProject(removeMemberFromProject(project,sel.id));showToast(`${sel.name} removed from team`,"delete");setSel(null);}}
                     style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
                       border:"1px solid #fecaca",background:"none",color:"#ef4444",
                       cursor:"pointer",fontSize:11,fontWeight:500}}>
@@ -383,8 +391,8 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     <button onClick={()=>{
                       if(!newLeave.startDate||!newLeave.endDate)return;
                       const leave={id:"lv"+uid(),type:newLeave.type,startDate:newLeave.startDate,endDate:newLeave.endDate,note:newLeave.note};
-                      const updated={...sel,leaves:[...(sel.leaves||[]),leave]};
-                      setMembers(prev=>prev.map(m=>m.id===sel.id?updated:m));
+                      const updated=addLeaveToMember(sel,leave);
+                      setMembers(prev=>replaceMemberInList(prev,updated));
                       setSel(updated);
                       setAddingLeave(false);
                       setNewLeave({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});
@@ -411,8 +419,8 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                       <div style={{fontSize:10,color:th.textFaint}}>{lv.startDate} → {lv.endDate}{lv.note?` · ${lv.note}`:""}</div>
                     </div>
                     <button onClick={()=>{
-                      const updated={...sel,leaves:(sel.leaves||[]).filter((_,i)=>i!==li)};
-                      setMembers(prev=>prev.map(m=>m.id===sel.id?updated:m));
+                      const updated=removeLeaveFromMember(sel,li);
+                      setMembers(prev=>replaceMemberInList(prev,updated));
                       setSel(updated);
                     }}
                       style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
@@ -450,8 +458,8 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
           project={project}
           onSave={(form)=>{
             const exists=members.find(m=>m.id===form.id);
-            if(exists){setMembers(prev=>prev.map(m=>m.id===form.id?form:m));showToast(`${form.name} updated`,"success");}
-            else{setMembers(prev=>[...prev,form]);onUpdateProject({...project,members:[...project.members,form.id]});showToast(`${form.name} added to team`,"success");}
+            if(exists){setMembers(prev=>replaceMemberInList(prev,form));showToast(`${form.name} updated`,"success");}
+            else{setMembers(prev=>appendMember(prev,form));onUpdateProject(addMemberToProject(project,form.id));showToast(`${form.name} added to team`,"success");}
             setEditMember(undefined);
           }}
           onClose={()=>setEditMember(undefined)}

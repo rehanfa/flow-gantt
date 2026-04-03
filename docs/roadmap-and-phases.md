@@ -34,7 +34,7 @@ Track execution order, stage status, and next actions.
 - A7: Completed (dead-code cleanup pass reduced lint warning surface while keeping uncertain legacy blocks for follow-up removal).
 - A7.5: Completed (remaining `Legacy*` modal/management implementations removed from `gantt-app.jsx`; lint/build gates passed).
 - A7.75: Completed (CSV shell orchestration extracted into `src/app/shell/createCsvHandlers.js`; lint/build gates passed; no API contract changes).
-- A8: In progress (first vertical slice completed by moving demo seed data into `src/domain/seeds/demoSeeds.js` with unchanged behavior and green lint/build gates).
+- A8: In progress (seed data moved into `src/domain/seeds/demoSeeds.js`, then first in-memory repository/service modules introduced for projects/tasks/members/holidays/gantt with unchanged behavior and green lint/build gates).
 - Remaining milestones: B1 onward not started.
 
 ## Dependencies
@@ -98,7 +98,7 @@ Track execution order, stage status, and next actions.
 - Follow-ups: Start A8 with a first service/repository vertical slice (likely tasks first), preserving current contracts and rerunning the same lint/build/manual-smoke gates per slice.
 
 ### Stage Update - A8
-- Changes: Started A8 with a constrained extraction slice that moved demo member/project/task seed definitions out of `gantt-app.jsx` and into `src/domain/seeds/demoSeeds.js`.
-- Why: Keep A8 incremental and reviewable, beginning with a cohesive low-risk segment before broader service/repository boundary work.
-- Impact: The monolith shell is smaller, project-specific settings remain colocated with their seed projects, and the stage remains in progress rather than marked complete.
-- Follow-ups: Continue A8 with the next small batch, likely around task/project data orchestration helpers or repository-style seams.
+- Changes: Started A8 by moving demo member/project/task seed definitions out of `gantt-app.jsx`, then completed the next vertical slice by introducing pure in-memory repository/service modules for project list updates, task operations, member/team updates, holiday patching, and gantt working-day calculations.
+- Why: Keep A8 incremental and reviewable while still making real progress on the stage goal of stable service/repository boundaries.
+- Impact: The stage now has both reduced monolith size and an initial domain-layer seam for duplicated data operations, but A8 remains in progress because not all direct manipulation paths have been migrated yet.
+- Follow-ups: Continue A8 with the next small batch, targeting remaining direct data orchestration paths and manual smoke verification of task/project/member/holiday behavior parity.

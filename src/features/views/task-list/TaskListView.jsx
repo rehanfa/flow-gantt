@@ -15,7 +15,13 @@ import {
   COLORS_S,
   TYPE_META,
 } from "../../../domain/constants/taskConstants.js";
-import { uid, updateById, deleteById, addChild, collectAll, normalizeTaskTree } from "../../../domain/utils/taskTree.js";
+import { collectAll } from "../../../domain/utils/taskTree.js";
+import {
+  deriveProjectGroups,
+  deleteTaskFromProject,
+  reorderTopLevelTasks,
+  saveTaskToProject,
+} from "../../../domain/services/taskService.js";
 import { mkIS, mkSS } from "../viewStyles.js";
 import { FilterPill } from "./FilterPill.jsx";
 
@@ -58,7 +64,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
       onClose:()=>{setModalRaw(null);pushModal&&pushModal(null);}});
     else pushModal&&pushModal(null);
   };
-  const groups=useMemo(()=>project.groups||[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"],[project.groups,project.tasks]);
+  const groups=useMemo(()=>deriveProjectGroups(project),[project]);
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
   const memberMap=useMemo(()=>{const m={};members.forEach(x=>m[x.id]=x);return m;},[members]);
@@ -76,17 +82,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     const onUp=()=>{
       setDragId(id=>{
         setDragOverId(overId=>{
-          if(id&&overId&&id!==overId){
-            // Reorder project.tasks — only top-level within same group
-            const tasks=[...project.tasks];
-            const fromIdx=tasks.findIndex(x=>x.id===id);
-            const toIdx=tasks.findIndex(x=>x.id===overId);
-            if(fromIdx!==-1&&toIdx!==-1){
-              const [moved]=tasks.splice(fromIdx,1);
-              tasks.splice(toIdx,0,moved);
-              onUpdateProject({...project,tasks});
-            }
-          }
+          if(id&&overId&&id!==overId) onUpdateProject(reorderTopLevelTasks(project,id,overId));
           return null;
         });
         return null;
@@ -133,17 +129,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     return keys.length?keys:["General"];
   },[project.groups,grouped]);
 
-  const saveTask=(form,parentId,m)=>{
-    let tasks;
-    if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
-    else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
-    else tasks=[...project.tasks,{...form,id:"t"+uid()}];
-    // Sort + propagate parent dates from children
-    tasks=normalizeTaskTree(tasks);
-    const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
-    onUpdateProject({...project,tasks,groups:updGroups});
-  };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
+  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId,groups}));
+  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
   const toggleExpand=(id)=>setExpanded(e=>({...e,[id]:!e[id]}));
   const renderRows=(tasks,depth=0)=>tasks.map((t)=>{
     const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;

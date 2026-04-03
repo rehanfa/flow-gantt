@@ -126,11 +126,18 @@ The settings and modal management surfaces are now imported from feature files, 
 ```text
 src/
   domain/
+    repositories/
+      memberRepository.js
+      projectRepository.js
     seeds/
       demoSeeds.js
+    services/
+      ganttService.js
+      holidayService.js
+      taskService.js
 ```
 
-The first A8 extraction slice moves demo members/projects/task seed definitions out of `gantt-app.jsx` and into `src/domain/seeds/demoSeeds.js`. App state ownership, props, and runtime behavior remain unchanged; `gantt-app.jsx` now imports the seed arrays instead of declaring them inline.
+The current A8 slices move demo members/projects/task seed definitions out of `gantt-app.jsx` and introduce pure in-memory repository/service modules for project list updates, task save/delete/reorder flows, holiday patching, member/team updates, and gantt working-day calculations. App state ownership, props, and runtime behavior remain unchanged; UI code now calls explicit domain-layer interfaces instead of duplicating these manipulations inline.
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -193,7 +200,7 @@ The first A8 extraction slice moves demo members/projects/task seed definitions 
 - Follow-ups: In A8, continue with service/repository seams (tasks/members/holidays data operations) without altering current frontend/backend contracts.
 
 ### Stage Update - A8
-- Changes: Extracted demo seed members/projects/tasks from `gantt-app.jsx` into `src/domain/seeds/demoSeeds.js` and rewired the app shell to initialize state from the imported seed arrays.
-- Why: Reduce monolith size further with a low-risk data ownership move before introducing broader A8 service/repository seams.
-- Impact: `groups`, `taskTypes`, and `typeMeta` now live with project seed data rather than inline in the shell, while state flow and UI behavior stay unchanged.
-- Follow-ups: Continue A8 with similarly small slices, targeting orchestration/data seams rather than globalizing project-specific settings.
+- Changes: Extracted demo seed members/projects/tasks into `src/domain/seeds/demoSeeds.js`, then added `projectRepository`, `memberRepository`, `taskService`, `holidayService`, and `ganttService` and rewired the app shell/views to use those pure interfaces for the first in-memory data-operation slice.
+- Why: Introduce A8 service/repository boundaries incrementally while preserving the existing React state flow and avoiding a risky all-at-once storage redesign.
+- Impact: The monolith and feature views no longer own several duplicated mutation paths directly; task save/delete/reorder, holiday saves/import merges, member/team updates, gantt working-day counting, and project list updates now have explicit domain ownership.
+- Follow-ups: Continue A8 by moving additional project/member/holiday/task orchestration behind the same boundary style and perform focused manual smoke checks for parity-sensitive flows.

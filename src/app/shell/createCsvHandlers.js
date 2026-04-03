@@ -5,6 +5,7 @@ import {
 } from "../../domain/constants/csvTemplates.js";
 import { TASK_TYPES, TYPE_META } from "../../domain/constants/taskConstants.js";
 import { BASE_DATE, toISO, toDisplay, fromDisplay, addWorkingDays } from "../../domain/utils/dateUtils.js";
+import { mergeImportedHolidays } from "../../domain/services/holidayService.js";
 
 function tasksToCSV(tasks, members) {
   const memberMap = {};
@@ -188,17 +189,11 @@ export function createCsvHandlers({
           e.target.value = "";
           return;
         }
-        const existing = target.holidays?.dates || [];
-        const merged = [...existing];
-        let added = 0;
-        newHols.forEach((h) => {
-          if (!merged.some((x) => x.date === h.date && x.region === h.region)) {
-            merged.push(h);
-            added++;
-          }
-        });
-        merged.sort((a, b) => a.date.localeCompare(b.date));
-        updateProject({ ...target, holidays: { ...target.holidays, dates: merged, regions: [...newRegs] } });
+        const { project: updatedProject, added } = mergeImportedHolidays(target, newHols.map((holiday) => ({
+          ...holiday,
+          region: holiday.region || "Custom",
+        })));
+        updateProject({ ...updatedProject, holidays: { ...updatedProject.holidays, regions: [...newRegs] } });
         showToast(
           `Imported ${added} holiday${added !== 1 ? "s" : ""}${newHols.length - added > 0 ? `, ${newHols.length - added} skipped` : ""}`,
           added > 0 ? "success" : "error"
