@@ -31,7 +31,7 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByText("Holidays & Leaves")).toBeVisible();
   });
 
-  test("creates and deletes a task", async ({ page }) => {
+  test("creates edits and deletes a task", async ({ page }) => {
     await openProjectAtlas(page);
     await openProjectTab(page, "Tasks");
 
@@ -43,9 +43,17 @@ test.describe("minimal smoke suite", () => {
     await expect(row).toBeVisible();
     await row.click();
     await expect(page.getByText("Edit: Smoke Task")).toBeVisible();
+    await page.getByPlaceholder("Task title").fill("Smoke Task Updated");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Task \"Smoke Task Updated\" updated")).toBeVisible();
+
+    const updatedRow = page.locator(".row-hover").filter({ hasText: "Smoke Task Updated" }).first();
+    await expect(updatedRow).toBeVisible();
+    await updatedRow.click();
+    await expect(page.getByText("Edit: Smoke Task Updated")).toBeVisible();
 
     await page.getByRole("button", { name: "Delete" }).last().click();
-    await expect(page.locator(".row-hover").filter({ hasText: "Smoke Task" })).toHaveCount(0);
+    await expect(page.locator(".row-hover").filter({ hasText: "Smoke Task Updated" })).toHaveCount(0);
   });
 
   test("adds edits and removes a member", async ({ page }) => {
@@ -115,5 +123,28 @@ test.describe("minimal smoke suite", () => {
 
     await openProjectTab(page, "Tasks");
     await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+  });
+
+  test("adds edits and deletes a project", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "New Project" }).first().click();
+    await expect(page.getByRole("heading", { name: "New Project" })).toBeVisible();
+
+    await page.getByPlaceholder("e.g. Website Redesign").fill("Smoke Project");
+    await page.getByRole("button", { name: "Create Project" }).click();
+
+    await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+    await expect(page.getByText('Project "Smoke Project" created')).toBeVisible();
+
+    await page.getByRole("button", { name: "Edit" }).first().click();
+    await expect(page.getByText("Edit Project")).toBeVisible();
+    await page.getByPlaceholder("e.g. Website Redesign").fill("Smoke Project Updated");
+    await page.getByRole("button", { name: "Save Changes" }).click();
+
+    await expect(page.getByText('Project "Smoke Project Updated" saved')).toBeVisible();
+
+    await page.getByRole("button", { name: "Delete" }).first().click();
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(page.locator(".proj-card").filter({ hasText: "Smoke Project Updated" })).toHaveCount(0);
   });
 });

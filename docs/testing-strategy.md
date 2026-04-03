@@ -13,6 +13,21 @@ Define practical validation gates per milestone to reduce regressions.
 - `npm run test:smoke` for the minimal browser regression suite.
 - `npm run test:all` to run both layers before a larger change or stage handoff.
 
+## Smoke Coverage
+The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
+- App boot and opening `Project Atlas`
+- Project tab rendering for `Tasks`, `Gantt`, `Split`, `Members`, and `Holidays`
+- Task create, edit, and delete flow
+- Member add, edit, and remove flow
+- Project add, edit, and delete flow
+- CSV import smoke for holidays, members, and tasks
+- Group add/save flow plus task-view rendering after group changes
+
+Current intentional limits:
+- The suite is a narrow regression net, not full end-to-end coverage
+- It does not yet cover auth, permissions, billing, admin, or exhaustive error states
+- It prefers one happy-path scenario per core workflow to stay fast and maintainable
+
 ## Stage Gates
 
 ### Milestone A (Refactor)
