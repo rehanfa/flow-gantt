@@ -32,6 +32,24 @@ src/
 
 This skeleton is intentionally non-invasive: runtime code still uses the existing root-level entrypoint and monolith file until later Milestone A stages extract logic safely.
 
+## Modules Extracted In A2
+```text
+src/
+  app/
+    theme/theme.js
+  domain/
+    constants/
+      taskConstants.js
+      holidayConstants.js
+      csvTemplates.js
+    utils/
+      dateUtils.js
+      taskTree.js
+      seedFactories.js
+```
+
+`gantt-app.jsx` now imports theme objects, static constants, and pure utility helpers from these modules while React components, hooks, contexts, and page-level view logic remain in the monolith for later stages.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -49,3 +67,9 @@ This skeleton is intentionally non-invasive: runtime code still uses the existin
 - Why: Provide a refactor blueprint for A2-A4 without changing runtime behavior.
 - Impact: Future stages can move code into prepared module boundaries incrementally instead of inventing structure ad hoc.
 - Follow-ups: A2 should begin populating `src/` with constants and pure utility modules.
+
+### Stage Update - A2
+- Changes: Extracted theme definitions, task/holiday/static constants, CSV templates, date helpers, task tree helpers, and seed factory helpers into `src/app/theme` and `src/domain`.
+- Why: Reduce monolith size and begin moving pure logic into stable module boundaries without touching React rendering logic.
+- Impact: `gantt-app.jsx` now depends on explicit imports for reusable pure logic, making later component/hook extraction safer.
+- Follow-ups: A3 should focus on shared presentational components only, leaving provider and page composition untouched.

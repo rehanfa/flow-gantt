@@ -1,5 +1,65 @@
 import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from "react";
 import React from "react";
+import { DARK, LIGHT } from "./src/app/theme/theme.js";
+import {
+  TASK_TYPES,
+  PRIORITIES,
+  STATUSES,
+  COLORS_P,
+  COLORS_S,
+  STATUS_BG,
+  TYPE_META,
+  PROJECT_COLORS,
+  PROJECT_ICONS,
+  DAY_W,
+  ROW_H,
+  SIDEBAR_W,
+  HEADER_H,
+  TOTAL_DAYS,
+} from "./src/domain/constants/taskConstants.js";
+import {
+  REGIONS,
+  LEAVE_TYPES,
+  LEAVE_COLORS,
+  REGION_COLORS,
+} from "./src/domain/constants/holidayConstants.js";
+import {
+  CSV_TEMPLATE_TASKS,
+  CSV_TEMPLATE_MEMBERS,
+  CSV_TEMPLATE_HOLIDAYS,
+} from "./src/domain/constants/csvTemplates.js";
+import {
+  BASE_DATE,
+  WEEK_START_OFFSET,
+  toISO,
+  toDisplay,
+  fromDisplay,
+  parseDate,
+  isWeekend,
+  daysFromBase,
+  getToday,
+  workingDaysBetween,
+  addWorkingDays,
+  addCalendarDays,
+  taskStartDay,
+  taskEndDay,
+  taskCalendarSpan,
+  monthViewBarWidth,
+  buildHolidaySet,
+  countNonWorkingDays,
+  addWorkingDaysWithHolidays,
+  getProjectHolidayDates,
+} from "./src/domain/utils/dateUtils.js";
+import { mkItem, mkItemFromLegacy } from "./src/domain/utils/seedFactories.js";
+import {
+  uid,
+  updateById,
+  deleteById,
+  addChild,
+  collectAll,
+  sortByDate,
+  normalizeTaskTree,
+} from "./src/domain/utils/taskTree.js";
 
 // ─── BREAKPOINT HOOK ─────────────────────────────────────────────────────────
 function useBreakpoint(){
@@ -20,120 +80,6 @@ const useProjectModal = () => useContext(ProjectModalCtx);
 const TaskFilterCtx = createContext(null);
 const ToastCtx = createContext(null);
 const useToast = () => useContext(ToastCtx);
-
-const DARK = {
-  night: true,
-  accent:      "#60a5fa",
-  accentLight: "#93c5fd",
-  accentSoftBg:"rgba(96,165,250,0.14)",
-  // root bg — outer wrapper
-  rootBg:      "#0f1117",
-  // sidebar
-  sidebarBg:   "#0d0f14",
-  sidebarGradient:"#0d0f14",
-  sidebarBorder: "#252836",
-  // main card / content area
-  cardBg:      "#161820",
-  cardBorder:  "#252836",
-  // topbar / toolbars
-  barBg:       "#1a1c26",
-  barBorder:   "#252836",
-  // panel / section bg
-  panelBg:     "#1a1c26",
-  panelBg2:    "#1e2030",
-  // rows
-  rowBg0:      "transparent",
-  rowBg1:      "rgba(26,28,38,.3)",
-  rowBg2:      "rgba(26,28,38,.45)",
-  // text
-  textPrimary: "#EAEBF0",
-  textSub:     "#A2A3B8",
-  textMuted:   "#73748A",
-  textFaint:   "#52536A",
-  // borders — stronger for visibility
-  border:      "#252836",
-  borderSub:   "#2e3148",
-  // input — slightly lighter than card for contrast
-  inputBg:     "#1e2030",
-  inputBorder: "#2e3148",
-  inputColor:  "#EAEBF0",
-  // modal
-  modalBg:     "#191b25",
-  // group header
-  groupBg:     "#1a1c2688",
-  groupBg2:    "#1e203088",
-  // gantt label col
-  labelBg:     "#1a1c26",
-  labelHeaderBg:"#1e2030",
-  // member panel
-  memberStatBg:"#1a1c26",
-  // scrollbar
-  scrollThumb: "#2e3148",
-  scrollHover: "#3d4060",
-  // hover classes
-  rowHoverBg:  "rgba(96,165,250,0.07)",
-  rowSelectedBg:"rgba(96,165,250,0.12)",
-  rowSelectedBorder:"#2e3148",
-  btnGhostBg:  "rgba(255,255,255,0.07)",
-  navItemHoverBg: "rgba(255,255,255,0.06)",
-  navItemActiveBg: "rgba(96,165,250,0.15)",
-  navItemActiveText: "#93c5fd",
-  sidebarText:   "#EAEBF0",
-  sidebarTextMuted:"#8A8BA0",
-  tooltipBg:     "#1e2030",
-  chipHoverBg:   "rgba(96,165,250,0.22)",
-  focusOutline:  "#60a5fa",
-};
-
-const LIGHT = {
-  night: false,
-  accent:        "#5b5bd6",
-  accentLight:   "#6e6ef0",
-  accentSoftBg:  "rgba(91,91,214,0.08)",
-  rootBg:        "#f0f2f5",
-  sidebarBg:     "#ffffff",
-  sidebarGradient:"#ffffff",
-  sidebarBorder: "#e8e8ed",
-  cardBg:        "#ffffff",
-  cardBorder:    "#e8e8ed",
-  barBg:         "#ffffff",
-  barBorder:     "#e8e8ed",
-  panelBg:       "#f7f8fa",
-  panelBg2:      "#f7f8fa",
-  rowBg0:        "transparent",
-  rowBg1:        "transparent",
-  rowBg2:        "transparent",
-  textPrimary:   "#111827",
-  textSub:       "#6b7280",
-  textMuted:     "#6b7280",
-  textFaint:     "#9ca3af",
-  border:        "#e8eaed",
-  borderSub:     "#d1d5db",
-  inputBg:       "#ffffff",
-  inputBorder:   "#d1d5db",
-  inputColor:    "#111827",
-  modalBg:       "#ffffff",
-  groupBg:       "#f7f8fa",
-  groupBg2:      "#f7f8fa",
-  labelBg:       "#ffffff",
-  labelHeaderBg: "#ffffff",
-  memberStatBg:  "#f7f8fa",
-  scrollThumb:   "#d1d5db",
-  scrollHover:   "#9ca3af",
-  scrollTrack:   "#f0f2f5",
-  rowHoverBg:    "#f5f6f8",
-  rowSelectedBg: "#eef2ff",
-  rowSelectedBorder:"#c7d2fe",
-  btnGhostBg:    "rgba(0,0,0,0.04)",
-  navItemHoverBg:"rgba(91,91,214,0.07)",
-  navItemActiveBg:"rgba(91,91,214,0.1)",
-  navItemActiveText:"#5b5bd6",
-  sidebarText:   "#374151",
-  sidebarTextMuted:"#6b7280",
-  tooltipBg:     "#1f2937",
-  chipHoverBg:   "rgba(91,91,214,0.12)",
-  focusOutline:  "#5b5bd6",
-};
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const G = ({th}) => (
@@ -189,268 +135,6 @@ const G = ({th}) => (
     }
   `}</style>
 );
-
-// ─── CONSTANTS ────────────────────────────────────────────────────────────────
-const TASK_TYPES = ["Epic","Story","Task","Subtask","Bug","Spike","Milestone"];
-const PRIORITIES = ["Urgent","High","Normal","Low"];
-const STATUSES   = ["To Do","In Progress","In Review","Done","Blocked"];
-const COLORS_P   = {Urgent:"#ef4444",High:"#f97316",Normal:"#3b82f6",Low:"#9ca3af"};
-const COLORS_S   = {"To Do":"#6b7280","In Progress":"#1d4ed8","In Review":"#b45309","Done":"#15803d","Blocked":"#dc2626"};
-const STATUS_BG  = {"To Do":"#f3f4f6","In Progress":"#dbeafe","In Review":"#fef9c3","Done":"#dcfce7","Blocked":"#fee2e2"};
-const TYPE_META  = {
-  Epic:      {icon:"⚡",color:"#3b82f6"},
-  Story:     {icon:"📖",color:"#8b5cf6"},
-  Task:      {icon:"✅",color:"#10b981"},
-  Subtask:   {icon:"◎", color:"#64748b"},
-  Bug:       {icon:"🐛",color:"#ef4444"},
-  Spike:     {icon:"⚑", color:"#f59e0b"},
-  Milestone: {icon:"◆", color:"#ec4899"},
-};
-const PROJECT_COLORS = ["#4f6ee8","#2196F3","#4CAF50","#FF9800","#F44336","#ec4899","#14b8a6","#FFC107"];
-const PROJECT_ICONS  = ["🚀","📦","🎯","💡","🛠️","🌐","📊","🔥"];
-const DAY_W=26, ROW_H=38, SIDEBAR_W=240, HEADER_H=52, TOTAL_DAYS=52;
-
-// ─── DATE HELPERS (working days exclude weekends, local timezone only) ──────────
-const BASE_DATE = new Date(2026,0,1); // Jan 1, 2026 (Thursday)
-const WEEK_START_OFFSET = -3; // Monday of week containing Jan 1 is 3 days before (ISO week alignment)
-const toISO=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const toDisplay=(iso)=>{if(!iso||typeof iso!=="string")return"";const p=iso.match(/^(\d{4})-(\d{2})-(\d{2})/);return p?`${p[3]}/${p[2]}/${p[1]}`:"";};
-const fromDisplay=(s)=>{if(!s||typeof s!=="string")return"";s=s.trim();const p=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!p)return s;const y=p[3].length===2?"20"+p[3]:p[3];return`${y}-${p[2].padStart(2,"0")}-${p[1].padStart(2,"0")}`;};
-const parseDate=(s)=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
-const isWeekend=(d)=>d.getDay()===0||d.getDay()===6;
-function daysFromBase(date){const t=new Date(date);t.setHours(0,0,0,0);const b=new Date(BASE_DATE);b.setHours(0,0,0,0);return Math.round((t-b)/86400000);}
-const getToday=()=>daysFromBase(new Date());
-function workingDaysBetween(startStr,endStr){
-  const start=parseDate(startStr), end=parseDate(endStr);
-  let count=0; const d=new Date(start);
-  while(d<=end){if(!isWeekend(d))count++;d.setDate(d.getDate()+1);}
-  return count;
-}
-function addWorkingDays(startStr,n){
-  const d=new Date(parseDate(startStr));
-  let added=0;
-  while(added<n){d.setDate(d.getDate()+1);if(!isWeekend(d))added++;}
-  return toISO(d);
-}
-function addCalendarDays(dateStr,n){
-  const d=new Date(parseDate(dateStr));
-  d.setDate(d.getDate()+n);
-  return toISO(d);
-}
-function taskStartDay(t){
-  if(t.startDate)return daysFromBase(parseDate(t.startDate));
-  const start=t.start??0;
-  return daysFromBase(new Date(BASE_DATE.getTime()+start*86400000));
-}
-function taskEndDay(t){
-  if(t.endDate)return daysFromBase(parseDate(t.endDate));
-  // Fallback: startDate + duration (working days) -> derive endDate
-  if(t.startDate&&(t.duration!=null))return daysFromBase(parseDate(addWorkingDays(t.startDate,Math.max(1,t.duration)-1)));
-  const start=t.start??0, dur=t.duration??1;
-  // Legacy: start is days-from-base, dur is working days — convert to calendar end
-  const startDate=toISO(new Date(BASE_DATE.getTime()+start*86400000));
-  return daysFromBase(parseDate(addWorkingDays(startDate,Math.max(1,dur)-1)));
-}
-function taskCalendarSpan(t){return Math.max(1,taskEndDay(t)-taskStartDay(t)+1);}
-function monthViewBarWidth(startDay,endDay,blockW){
-  let w=0;
-  for(let d=startDay;d<=endDay;d++){
-    const dt=new Date(BASE_DATE);dt.setDate(dt.getDate()+d);
-    const daysInMonth=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
-    w+=(1/daysInMonth)*blockW;
-  }
-  return w;
-}
-
-// ─── DATA MODEL (startDate/endDate, duration = working days) ──────────────────
-let _taskSeq=0;
-function mkItem(id,name,type,startDate,endDate,priority,status,assigneeId,group,deps=[],progress=0,desc="",children=[]){
-  const duration=workingDaysBetween(startDate,endDate);
-  // Stagger createdAt so tasks have a stable, unique sort order on dashboard
-  const createdAt=new Date(Date.now()-(_taskSeq++)*60000).toISOString();
-  return{id,name,type,startDate,endDate,duration,priority,status,assigneeId,group:group||"",
-         dependencies:deps,progress,milestone:type==="Milestone",
-         description:desc,createdAt,children};
-}
-function mkItemFromLegacy(id,name,type,startDay,workingDays,...rest){
-  const startDate=toISO(new Date(BASE_DATE.getTime()+startDay*86400000));
-  const endDate=addWorkingDays(startDate,Math.max(1,workingDays)-1);
-  return mkItem(id,name,type,startDate,endDate,...rest);
-}
-
-// ─── LEAVE & HOLIDAY CONSTANTS ────────────────────────────────────────────────
-const REGIONS=["UAE","India","Pakistan","None"];
-const LEAVE_TYPES=["Annual","Sick","Public Holiday"];
-const LEAVE_COLORS={Annual:"#3b82f6",Sick:"#f97316","Public Holiday":"#8b5cf6"};
-const REGION_COLORS={UAE:"#3b82f6",India:"#f97316",Pakistan:"#22c55e",Custom:"#8b5cf6"};
-
-const REGION_HOLIDAYS={
-  UAE:[
-    // ── 2025 ──────────────────────────────────────────────────────────────────
-    {date:"2025-01-01",name:"New Year's Day"},
-    {date:"2025-03-30",name:"Eid Al-Fitr"},           // moon-sighting dependent ±1 day
-    {date:"2025-03-31",name:"Eid Al-Fitr Holiday"},
-    {date:"2025-04-01",name:"Eid Al-Fitr Holiday"},
-    {date:"2025-05-30",name:"Arafat Day (Eid Al-Adha Eve)"},
-    {date:"2025-05-31",name:"Eid Al-Adha"},
-    {date:"2025-06-01",name:"Eid Al-Adha Holiday"},
-    {date:"2025-06-02",name:"Eid Al-Adha Holiday"},
-    {date:"2025-06-27",name:"Islamic New Year (Al-Hijra)"},
-    {date:"2025-09-05",name:"Prophet's Birthday (Mawlid)"},// moon-sighting ±1 day
-    {date:"2025-12-01",name:"Commemoration Day"},
-    {date:"2025-12-02",name:"UAE National Day"},
-    {date:"2025-12-03",name:"UAE National Day Holiday"},
-    // ── 2026 ──────────────────────────────────────────────────────────────────
-    {date:"2026-01-01",name:"New Year's Day"},
-    {date:"2026-03-20",name:"Eid Al-Fitr"},           // moon-sighting dependent ±1 day
-    {date:"2026-03-21",name:"Eid Al-Fitr Holiday"},
-    {date:"2026-03-22",name:"Eid Al-Fitr Holiday"},
-    {date:"2026-05-26",name:"Arafat Day (Eid Al-Adha Eve)"},
-    {date:"2026-05-27",name:"Eid Al-Adha"},
-    {date:"2026-05-28",name:"Eid Al-Adha Holiday"},
-    {date:"2026-05-29",name:"Eid Al-Adha Holiday"},
-    {date:"2026-06-16",name:"Islamic New Year (Al-Hijra)"},// moved Mon per UAE law
-    {date:"2026-08-24",name:"Prophet's Birthday (Mawlid)"},// moved Mon per UAE law
-    {date:"2026-12-01",name:"Commemoration Day"},
-    {date:"2026-12-02",name:"UAE National Day (Eid Al-Etihad)"},
-    {date:"2026-12-03",name:"UAE National Day Holiday"},
-  ],
-  India:[
-    // ── 2025 — Central Government Gazetted Holidays ──────────────────────────
-    {date:"2025-01-26",name:"Republic Day"},
-    {date:"2025-02-26",name:"Maha Shivaratri"},
-    {date:"2025-03-14",name:"Holi"},
-    {date:"2025-03-31",name:"Id-ul-Fitr (Eid)"},      // moon-sighting dependent ±1 day
-    {date:"2025-04-10",name:"Mahavir Jayanti"},
-    {date:"2025-04-14",name:"Dr. Ambedkar Jayanti"},
-    {date:"2025-04-18",name:"Good Friday"},
-    {date:"2025-05-12",name:"Buddha Purnima"},
-    {date:"2025-06-07",name:"Id-ul-Zuha (Bakrid)"},   // moon-sighting dependent ±1 day
-    {date:"2025-07-06",name:"Muharram"},               // moon-sighting dependent ±1 day
-    {date:"2025-08-15",name:"Independence Day"},
-    {date:"2025-08-16",name:"Janmashtami"},
-    {date:"2025-09-05",name:"Milad-un-Nabi (Id-e-Milad)"},
-    {date:"2025-10-02",name:"Gandhi Jayanti / Dussehra"},
-    {date:"2025-10-20",name:"Diwali (Deepavali)"},
-    {date:"2025-11-05",name:"Guru Nanak Jayanti"},
-    {date:"2025-12-25",name:"Christmas Day"},
-    // ── 2026 — Central Government Gazetted Holidays ──────────────────────────
-    {date:"2026-01-26",name:"Republic Day"},
-    {date:"2026-03-04",name:"Holi"},
-    {date:"2026-03-21",name:"Id-ul-Fitr (Eid)"},      // moon-sighting dependent ±1 day
-    {date:"2026-03-26",name:"Ram Navami"},
-    {date:"2026-03-31",name:"Mahavir Jayanti"},
-    {date:"2026-04-03",name:"Good Friday"},
-    {date:"2026-04-14",name:"Dr. Ambedkar Jayanti"},
-    {date:"2026-05-01",name:"Buddha Purnima"},
-    {date:"2026-05-27",name:"Id-ul-Zuha (Bakrid)"},   // moon-sighting dependent ±1 day
-    {date:"2026-06-26",name:"Muharram"},               // moon-sighting dependent ±1 day
-    {date:"2026-08-15",name:"Independence Day"},
-    {date:"2026-09-04",name:"Janmashtami"},
-    {date:"2026-09-13",name:"Milad-un-Nabi (Id-e-Milad)"},
-    {date:"2026-10-02",name:"Gandhi Jayanti"},
-    {date:"2026-10-20",name:"Dussehra (Vijayadashami)"},
-    {date:"2026-11-08",name:"Diwali (Deepavali)"},
-    {date:"2026-11-24",name:"Guru Nanak Jayanti"},
-    {date:"2026-12-25",name:"Christmas Day"},
-  ],
-  Pakistan:[
-    // ── 2025 — Official Government (Cabinet Division) Holidays ────────────────
-    {date:"2025-02-05",name:"Kashmir Solidarity Day"},
-    {date:"2025-03-23",name:"Pakistan Day"},
-    {date:"2025-03-30",name:"Eid ul-Fitr"},            // moon-sighting dependent ±1 day
-    {date:"2025-03-31",name:"Eid ul-Fitr Holiday"},
-    {date:"2025-04-01",name:"Eid ul-Fitr Holiday"},
-    {date:"2025-05-01",name:"Labour Day"},
-    {date:"2025-05-28",name:"Youm-e-Takbeer"},
-    {date:"2025-06-06",name:"Eid ul-Adha"},            // moon-sighting dependent ±1 day
-    {date:"2025-06-07",name:"Eid ul-Adha Holiday"},
-    {date:"2025-06-08",name:"Eid ul-Adha Holiday"},
-    {date:"2025-07-05",name:"Ashura"},                 // moon-sighting dependent ±1 day
-    {date:"2025-07-06",name:"Ashura Holiday"},
-    {date:"2025-08-05",name:"Youm-e-Istehsal"},
-    {date:"2025-08-14",name:"Independence Day"},
-    {date:"2025-09-06",name:"Eid Milad-un-Nabi"},      // moon-sighting dependent ±1 day
-    {date:"2025-11-09",name:"Iqbal Day"},
-    {date:"2025-12-25",name:"Quaid-e-Azam Day / Christmas"},
-    // ── 2026 — Official Government Holidays ──────────────────────────────────
-    {date:"2026-02-05",name:"Kashmir Solidarity Day"},
-    {date:"2026-03-21",name:"Eid ul-Fitr"},            // moon-sighting dependent ±1 day
-    {date:"2026-03-22",name:"Eid ul-Fitr Holiday"},
-    {date:"2026-03-23",name:"Pakistan Day / Eid ul-Fitr Holiday"},
-    {date:"2026-05-01",name:"Labour Day"},
-    {date:"2026-05-27",name:"Eid ul-Adha"},            // moon-sighting dependent ±1 day
-    {date:"2026-05-28",name:"Eid ul-Adha Holiday"},
-    {date:"2026-05-29",name:"Eid ul-Adha Holiday"},
-    {date:"2026-06-25",name:"Ashura"},                 // moon-sighting dependent ±1 day
-    {date:"2026-06-26",name:"Ashura Holiday"},
-    {date:"2026-08-14",name:"Independence Day"},
-    {date:"2026-08-25",name:"Eid Milad-un-Nabi"},      // moon-sighting dependent ±1 day
-    {date:"2026-11-09",name:"Iqbal Day"},
-    {date:"2026-12-25",name:"Quaid-e-Azam Day / Christmas"},
-  ],
-};
-
-// Build a Set of ISO date strings that are holidays/leaves for fast lookup
-// Returns {holidaySet, counts} where counts has breakdown by category
-function buildHolidaySet(project,member){
-  const dates=new Set();
-  // 1. Custom holidays (region="Custom") — apply to all members
-  const ph=project?.holidays?.dates||[];
-  ph.filter(h=>!h.region||h.region==="Custom").forEach(h=>dates.add(h.date));
-  // 2. Region holidays — only if saved dates match member's region
-  if(member?.region&&member.region!=="None"){
-    ph.filter(h=>h.region===member.region).forEach(h=>dates.add(h.date));
-  }
-  // 3. Member personal leaves
-  if(member?.leaves){
-    member.leaves.forEach(lv=>{
-      const d=new Date(parseDate(lv.startDate));
-      const e=new Date(parseDate(lv.endDate));
-      while(d<=e){dates.add(toISO(d));d.setDate(d.getDate()+1);}
-    });
-  }
-  return dates;
-}
-
-// Count all non-working days between two dates (inclusive) — weekends + holidays
-function countNonWorkingDays(startStr,endStr,holidaySet){
-  if(!startStr||!endStr)return{total:0,weekends:0,holidays:0,leaves:0};
-  const d=new Date(parseDate(startStr));
-  const end=new Date(parseDate(endStr));
-  let weekends=0,holidays=0;
-  while(d<=end){
-    const iso=toISO(d);
-    const iswk=isWeekend(d);
-    if(iswk)weekends++;
-    else if(holidaySet&&holidaySet.has(iso))holidays++;
-    d.setDate(d.getDate()+1);
-  }
-  return{total:weekends+holidays,weekends,holidays};
-}
-
-function addWorkingDaysWithHolidays(startStr,n,holidaySet){
-  if(n<=0)return startStr; // duration=1 → end=start
-  if(!holidaySet||holidaySet.size===0)return addWorkingDays(startStr,n);
-  const d=new Date(parseDate(startStr));
-  let added=0,safety=0;
-  while(added<n&&safety<500){
-    d.setDate(d.getDate()+1);safety++;
-    if(!isWeekend(d)&&!holidaySet.has(toISO(d)))added++;
-  }
-  return toISO(d);
-}
-
-// Get all holiday dates for a project (union of project holidays + all member region holidays)
-function getProjectHolidayDates(project,members){
-  const dates=new Set();
-  const ph=project?.holidays?.dates||[];
-  ph.forEach(h=>dates.add(h.date));
-  const projectMemberIds=new Set(project?.members||[]);
-  members.filter(m=>projectMemberIds.has(m.id)&&m.region&&m.region!=="None")
-    .forEach(m=>{(REGION_HOLIDAYS[m.region]||[]).forEach(h=>dates.add(h.date));});
-  return dates;
-}
 
 const SEED_MEMBERS=[
   {id:"m1",name:"Alice Chen",  email:"alice@acme.com", role:"Admin",  avatar:"AC",color:"#4f6ee8",region:"UAE",    leaves:[]},
@@ -628,76 +312,6 @@ const SEED_PROJECT5={
   typeMeta:{Epic:{icon:"⚡",color:"#c2410c"},Task:{icon:"✅",color:"#047857"},Subtask:{icon:"◎",color:"#334155"},Milestone:{icon:"◆",color:"#7c2d12"}},
   createdAt:new Date(Date.now()-86400000*2).toISOString(),
 };
-
-// ─── TREE UTILS ───────────────────────────────────────────────────────────────
-function uid(){return Math.random().toString(36).slice(2,9);}
-
-function updateById(tasks,id,updater){
-  const now=new Date().toISOString();
-  return tasks.map(t=>{
-    if(t.id===id)return{...updater(t),updatedAt:now};
-    if(t.children?.length)return{...t,children:updateById(t.children,id,updater)};
-    return t;
-  });
-}
-function deleteById(tasks,id){
-  return tasks.filter(t=>t.id!==id).map(t=>t.children?.length?{...t,children:deleteById(t.children,id)}:t);
-}
-function addChild(tasks,parentId,child){
-  return tasks.map(t=>{
-    if(t.id===parentId)return{...t,children:[...(t.children||[]),child]};
-    if(t.children?.length)return{...t,children:addChild(t.children,parentId,child)};
-    return t;
-  });
-}
-function collectAll(tasks){
-  const out=[];
-  (tasks||[]).forEach(t=>{out.push(t);if(t.children?.length)out.push(...collectAll(t.children));});
-  return out;
-}
-
-// Sort a flat array of tasks by startDate ascending — tasks without dates go last
-function sortByDate(tasks){
-  return [...tasks].sort((a,b)=>{
-    if(!a.startDate&&!b.startDate)return 0;
-    if(!a.startDate)return 1;
-    if(!b.startDate)return -1;
-    return a.startDate.localeCompare(b.startDate);
-  });
-}
-
-// THE single shared normalisation function:
-// 1. Recursively sorts children at every depth level by startDate
-// 2. Propagates parent startDate = min(direct children startDates)
-//                   endDate   = max(direct children endDates)
-// Call this after every add / edit / delete / drag operation.
-function normalizeTaskTree(tasks){
-  // Process each task bottom-up (recurse children first)
-  const processed=tasks.map(t=>{
-    const kids=t.children||[];
-    if(!kids.length)return t;
-
-    // Recurse into children first so their dates are already propagated
-    const normalizedKids=normalizeTaskTree(kids);
-
-    // Sort direct children by startDate
-    const sortedKids=sortByDate(normalizedKids);
-
-    // Derive this parent's date span from direct children
-    const starts=sortedKids.map(c=>c.startDate).filter(Boolean);
-    const ends  =sortedKids.map(c=>c.endDate  ).filter(Boolean);
-
-    return{
-      ...t,
-      children:sortedKids,
-      startDate:starts.length?starts.sort()[0]          :(t.startDate||null),
-      endDate  :ends  .length?ends  .sort().slice(-1)[0]:(t.endDate  ||null),
-    };
-  });
-
-  // Sort this level by startDate
-  return sortByDate(processed);
-}
 
 // ─── TINY COMPONENTS ─────────────────────────────────────────────────────────
 function Avatar({name,color,size=26}){
@@ -5098,20 +4712,6 @@ function membersToCSV(members){
   return[header.join(","),...rows.map(r=>r.join(","))].join("\n");
 }
 
-const CSV_TEMPLATE_TASKS=[
-  "Task Name,Type,Group,Status,Priority,Start Date (DD/MM/YYYY),End Date (DD/MM/YYYY),Progress,Description,Assignee,Parent Task Name",
-  "Website Redesign,Epic,Design,In Progress,High,01/01/2026,31/03/2026,40,Full redesign of company website,,",
-  "Create wireframes,Task,,To Do,Normal,01/01/2026,10/01/2026,0,Initial wireframes,Alice Chen,Website Redesign",
-  "Design mockups,Task,,To Do,Normal,11/01/2026,20/01/2026,0,Hi-fi mockups,Bob Martin,Website Redesign",
-].join("\n");
-
-const CSV_TEMPLATE_MEMBERS=[
-  "Name,Email,Role",
-  "Alice Chen,alice@company.com,Admin",
-  "Bob Martin,bob@company.com,Member",
-  "Carol Singh,carol@company.com,Member",
-].join("\n");
-
 function downloadCSV(filename,csv){
   const blob=new Blob([csv],{type:"text/csv"});
   const url=URL.createObjectURL(blob);
@@ -5129,14 +4729,6 @@ function holidaysToCSV(holidays){
   ]);
   return[header.join(","),...rows.map(r=>r.join(","))].join("\n");
 }
-
-const CSV_TEMPLATE_HOLIDAYS=[
-  "Date (YYYY-MM-DD),Holiday Name,Region",
-  "2026-01-01,New Year's Day,UAE",
-  "2026-01-26,Republic Day,India",
-  "2026-03-23,Pakistan Day,Pakistan",
-  "2026-12-25,Christmas Day,Custom",
-].join("\n");
 
 // ─── PROJECTS LIST VIEW ───────────────────────────────────────────────────────
 function ProjectsListView({projects,members,onSelectProject,onAddProject,onUpdateProject,onUpdateMembers}){

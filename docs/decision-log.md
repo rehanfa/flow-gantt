@@ -36,6 +36,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Establish target structure early without introducing behavior risk during the first refactor stage.
 - Consequences: Later Milestone A stages should migrate code into `src/` incrementally rather than rewiring the app all at once.
 
+### DEC-005
+- Date: 2026-04-03
+- Decision: In A2, extract only pure constants/templates/helpers and avoid moving React components, hooks, contexts, or page-level logic.
+- Rationale: Pure modules have low coupling and can be moved safely while preserving behavior.
+- Consequences: The monolith still owns rendering and interaction orchestration until later stages, but now depends on explicit domain/theme imports.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -47,3 +53,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Establish stable governance for future stages and clarify why A1 avoided runtime rewiring.
 - Impact: Future prompts can reference decision IDs instead of restating context, especially for the staged refactor approach.
 - Follow-ups: Add/change decisions whenever architecture/scope shifts.
+
+### Stage Update - A2
+- Changes: Recorded the A2 boundary decision to extract only pure modules and keep React-heavy logic in place for now.
+- Why: Preserve behavior while reducing monolith size and coupling incrementally.
+- Impact: Later stages can reference DEC-005 when deciding whether something is safe to move.
+- Follow-ups: Revisit boundaries in A3/A4 as components and hooks are extracted.

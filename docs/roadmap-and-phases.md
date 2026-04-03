@@ -23,7 +23,7 @@ Track execution order, stage status, and next actions.
 
 ## Stage Status
 - A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
-- A2: Not started.
+- A2: Completed (constants, templates, and pure utility helpers extracted into `src/`).
 - A3: Not started.
 - A4: Not started.
 - Remaining milestones: Not started.
@@ -39,3 +39,9 @@ Track execution order, stage status, and next actions.
 - Why: Create explicit execution order and prepare the repository for safe staged extraction.
 - Impact: A2 can now move constants/utilities into prepared module locations with lower structural churn.
 - Follow-ups: Mark A2 in progress when first extraction PR begins.
+
+### Stage Update - A2
+- Changes: Completed the first non-React extraction pass by moving static constants, templates, and pure helpers into `src/` modules.
+- Why: Shrink the monolith safely before extracting UI and context-heavy code.
+- Impact: A3 can now target shared UI primitives with less surrounding noise in `gantt-app.jsx`.
+- Follow-ups: Start A3 with presentational component extraction and keep runtime behavior unchanged.
