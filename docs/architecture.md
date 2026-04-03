@@ -175,3 +175,9 @@ The settings and modal management surfaces are now imported from feature files, 
 - Why: Complete the deferred A7 fallback cleanup now that usage verification and staging checks confirmed no active references to `Legacy*` paths.
 - Impact: Architecture ownership is cleaner (feature modules are the single source of modal/settings behavior), and lint warning surface for the shell dropped to zero.
 - Follow-ups: Continue A8 by reducing remaining monolith orchestration concerns (for example CSV/helper wiring and shell-only utilities) with the same behavior-parity guardrails.
+
+### Stage Update - A7.75
+- Changes: Extracted CSV shell orchestration from `gantt-app.jsx` into `src/app/shell/createCsvHandlers.js` (CSV parse/import/export/template handlers and CSV serialization/download helpers), then rewired existing consumers to call the injected shell handlers.
+- Why: Reduce orchestration density in the monolith with a low-risk, single-concern extraction before service/repository boundaries.
+- Impact: Runtime behavior and UI contracts remain unchanged while CSV ownership now has an explicit shell module boundary under `src/app/shell`.
+- Follow-ups: In A8, continue with service/repository seams (tasks/members/holidays data operations) without altering current frontend/backend contracts.

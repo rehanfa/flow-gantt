@@ -661,13 +661,92 @@ Final output format:
 4) Validation results (lint/build/tests/manual smoke)
 5) Risks or open questions
 6) Deferred items / intentionally not done in A7.5
+7) Next recommended stage (A7.75)
+```
+
+---
+
+
+## 12) Example (A7.75)
+
+```text
+Stage: A7.75 - Incremental shell decomposition before A8
+
+You are working in an iterative delivery process with living documentation.
+
+Before coding:
+1) Verify and align these docs (create only the missing docs listed here, then continue):
+   - docs/product-overview.md
+   - docs/architecture.md
+   - docs/domain-model.md
+   - docs/api-contracts.md
+   - docs/mvp-scope.md
+   - docs/roadmap-and-phases.md
+   - docs/decision-log.md
+   - docs/testing-strategy.md
+2) Summarize assumptions in 5 bullets.
+3) If docs are stale or conflicting, update the relevant docs before code changes and explain why.
+
+Scope for this stage:
+Start with incremental shell decomposition of `gantt-app.jsx` orchestration while preserving behavior:
+- Focus on CSV/helpers/command/shell concerns only (do not start service/repository boundaries yet).
+- Keep extraction incremental and low-risk.
+- Use the same batch pattern for every slice:
+  - small extraction batch
+  - lint + build
+  - focused manual smoke on impacted flows
+
+Constraints:
+- Do not expand scope beyond this stage.
+- Do not change behavior unless this stage explicitly requires it.
+- Keep changes small and reviewable.
+- Preserve existing UX unless explicitly requested.
+
+Implementation requirements:
+- Preserve existing props, data flow, and runtime behavior.
+- Keep all current behavior and state flow unchanged.
+- No API contract changes (frontend/backend interfaces remain the same).
+- Extract only one shell concern at a time (CSV, helpers, command palette, or shell composition utility).
+- After each batch, run these checks and fix issues before continuing:
+  - npm run lint
+  - npm run build
+- If uncertain, keep code and mark with TODO + follow-up note.
+
+Documentation requirements (same PR/stage):
+- Update only docs affected by this stage (plus any missing docs created in "Before coding"):
+  - architecture.md (if structure changed)
+  - domain-model.md (if entities/rules changed)
+  - api-contracts.md (if interfaces/contracts changed)
+  - mvp-scope.md (if scope changed)
+  - roadmap-and-phases.md (status + next step)
+  - decision-log.md (new/updated decisions)
+  - testing-strategy.md (new test gates/checks)
+- In each touched doc, add:
+  - "Stage Update - A7.75"
+  - Changes / Why / Impact / Follow-ups
+
+Validation checklist:
+- App builds successfully.
+- No import/export errors.
+- Task list, gantt, and split view still render.
+- No new lint errors.
+- Focused manual smoke checks passed for flows touched by each batch.
+- Task sorting/normalization behavior remains unchanged (verify via existing tests; if absent, include a manual verification note).
+
+Final output format:
+1) Scope completed (what was done)
+2) Files changed
+3) Docs updated
+4) Validation results (lint/build/tests/manual smoke)
+5) Risks or open questions
+6) Deferred items / intentionally not done in A7.75
 7) Next recommended stage (A8)
 ```
 
 ---
 
 
-## 12) Example (A8)
+## 13) Example (A8)
 
 ```text
 Stage: A8 - Introduce service/repository boundaries

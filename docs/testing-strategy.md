@@ -80,3 +80,9 @@ Define practical validation gates per milestone to reduce regressions.
 - Why: Validate that fallback cleanup did not introduce import/export breakage or compilation regressions.
 - Impact: Static quality gates improved from the A7 baseline (20 warnings to 0), reducing noise for subsequent stages.
 - Follow-ups: Complete focused manual smoke checks for task/group/type/holiday create-edit-delete paths plus task sorting/normalization parity, and record results in the stage PR notes.
+
+### Stage Update - A7.75
+- Changes: Re-ran `npm run lint` and `npm run build` after extracting CSV shell orchestration into `src/app/shell/createCsvHandlers.js`; both checks passed.
+- Why: Confirm that the shell concern extraction preserved import/export wiring and build integrity.
+- Impact: Static gates remain green while reducing CSV logic concentration in `gantt-app.jsx`.
+- Follow-ups: Run focused manual smoke for CSV task/member/holiday import-export/template flows and include a task sorting/normalization parity note for this stage output.

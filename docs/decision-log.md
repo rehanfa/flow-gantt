@@ -78,6 +78,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: The fallback period completed, static usage checks showed no active consumers, and retaining duplicate code was the primary source of shell warning noise and maintenance risk.
 - Consequences: `gantt-app.jsx` now has a single implementation path for task/project/group/type/holiday management; smoke validation remains required to confirm behavior parity for create/edit/delete and normalization flows.
 
+### DEC-012
+- Date: 2026-04-03
+- Decision: In A7.75, extract only CSV shell orchestration into `src/app/shell/createCsvHandlers.js` using dependency injection from `App`, while keeping command palette and other shell concerns in place for later slices.
+- Rationale: CSV import/export/template logic is cohesive and high-volume in `gantt-app.jsx`, making it a low-risk single-concern extraction that preserves current data flow and callback contracts.
+- Consequences: Monolith orchestration is reduced without introducing service/repository boundaries early; additional shell slices remain deferred to A8 and later.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -131,3 +137,16 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Finalize the post-extraction cleanup once fallback usage risk was reduced and static checks showed no references.
 - Impact: Eliminates duplicate implementation ambiguity and clears the remaining shell warning cluster.
 - Follow-ups: Carry forward with A8 shell decomposition and keep behavior-parity smoke checks in place for each extraction batch.
+
+### Stage Update - A7.75
+- Changes: Added DEC-012 and completed one shell-only extraction slice by moving CSV parse/import/export/template orchestration and helper functions into `src/app/shell/createCsvHandlers.js`.
+- Why: Keep A7.75 scope constrained to one concern and preserve runtime behavior before entering service/repository decomposition in A8.
+- Impact: CSV behavior remains stable while module ownership is clearer and future service boundary work has a cleaner shell surface.
+- Follow-ups: Execute focused manual smoke checks for CSV task/member/holiday import-export flows and carry the next slice into A8.
+
+#### Assumptions (A7.75)
+- The canonical contracts documentation file is `docs/api-contracts.md` and no frontend/backend API contract change is required in this stage.
+- CSV import/export UX and callback signatures consumed by `ProjectHeader`, `TaskListView`, and `MembersView` must remain unchanged.
+- Current in-memory project/member state shape remains the source of truth for CSV operations until A8 introduces service/repository seams.
+- Existing task normalization/sorting behavior is guarded by unchanged `normalizeTaskTree` paths and is out of scope for modification in this slice.
+- Manual smoke for impacted CSV flows is required because there is no dedicated automated CSV E2E coverage yet.
