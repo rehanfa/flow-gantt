@@ -656,6 +656,49 @@ function collectAll(tasks){
   return out;
 }
 
+// Sort a flat array of tasks by startDate ascending — tasks without dates go last
+function sortByDate(tasks){
+  return [...tasks].sort((a,b)=>{
+    if(!a.startDate&&!b.startDate)return 0;
+    if(!a.startDate)return 1;
+    if(!b.startDate)return -1;
+    return a.startDate.localeCompare(b.startDate);
+  });
+}
+
+// THE single shared normalisation function:
+// 1. Recursively sorts children at every depth level by startDate
+// 2. Propagates parent startDate = min(direct children startDates)
+//                   endDate   = max(direct children endDates)
+// Call this after every add / edit / delete / drag operation.
+function normalizeTaskTree(tasks){
+  // Process each task bottom-up (recurse children first)
+  const processed=tasks.map(t=>{
+    const kids=t.children||[];
+    if(!kids.length)return t;
+
+    // Recurse into children first so their dates are already propagated
+    const normalizedKids=normalizeTaskTree(kids);
+
+    // Sort direct children by startDate
+    const sortedKids=sortByDate(normalizedKids);
+
+    // Derive this parent's date span from direct children
+    const starts=sortedKids.map(c=>c.startDate).filter(Boolean);
+    const ends  =sortedKids.map(c=>c.endDate  ).filter(Boolean);
+
+    return{
+      ...t,
+      children:sortedKids,
+      startDate:starts.length?starts.sort()[0]          :(t.startDate||null),
+      endDate  :ends  .length?ends  .sort().slice(-1)[0]:(t.endDate  ||null),
+    };
+  });
+
+  // Sort this level by startDate
+  return sortByDate(processed);
+}
+
 // ─── TINY COMPONENTS ─────────────────────────────────────────────────────────
 function Avatar({name,color,size=26}){
   return <div style={{width:size,height:size,borderRadius:"50%",background:color||"#4f6ee8",display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*.38,fontWeight:700,color:"#fff",flexShrink:0,border:"2px solid rgba(255,255,255,.1)"}}>{name?.slice(0,2)?.toUpperCase()||"?"}</div>;
@@ -2196,13 +2239,13 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
     if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
     else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
+    // Sort + propagate parent dates from children
+    tasks=normalizeTaskTree(tasks);
     const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
     onUpdateProject({...project,tasks,groups:updGroups});
   };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
+  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
   const toggleExpand=(id)=>setExpanded(e=>({...e,[id]:!e[id]}));
-
-  const COL="30px 1fr 100px 82px 106px 72px 30px";
   const mobileCOL="1fr 80px 28px";
 
   const renderRows=(tasks,depth=0)=>tasks.map((t,ti)=>{
@@ -2276,19 +2319,31 @@ function TaskListView({project,members,onUpdateProject,csvHandlers}){
           </div>
 
           {/* Name + child count + overdue badge */}
-          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:7}}>
-            <span style={{
-              fontSize:depth===0?13:12,
-              color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
-              fontWeight:depth===0?600:400,
-              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-              textDecoration:isDone?"line-through":"none",
-            }}>{t.name}</span>
-            {hasKids&&(
-              <span style={{fontSize:9,fontWeight:700,color:th.textFaint,
-                background:th.night?"rgba(255,255,255,0.08)":th.border,
-                padding:"1px 6px",borderRadius:10,flexShrink:0,whiteSpace:"nowrap"}}>
-                {doneSubs}/{(t.children||[]).length}
+          <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",justifyContent:"center",gap:1}}>
+            <div style={{display:"flex",alignItems:"center",gap:7,minWidth:0}}>
+              <span style={{
+                fontSize:depth===0?13:12,
+                color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
+                fontWeight:depth===0?600:400,
+                overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                textDecoration:isDone?"line-through":"none",
+              }}>{t.name}</span>
+              {hasKids&&(
+                <span style={{fontSize:9,fontWeight:700,color:th.textFaint,
+                  background:th.night?"rgba(255,255,255,0.08)":th.border,
+                  padding:"1px 6px",borderRadius:10,flexShrink:0,whiteSpace:"nowrap"}}>
+                  {doneSubs}/{(t.children||[]).length}
+                </span>
+              )}
+            </div>
+            {t.startDate&&t.endDate&&(
+              <span style={{
+                fontSize:9,color:th.textFaint,whiteSpace:"nowrap",
+                fontWeight:400,lineHeight:1,
+              }}>
+                {new Date(t.startDate).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+                {" – "}
+                {new Date(t.endDate).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
               </span>
             )}
           </div>
@@ -3062,7 +3117,7 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
         }
         return t;
       });
-      onUpdateProject({...project,tasks:updated});
+      onUpdateProject({...project,tasks:normalizeTaskTree(updated)});
     };
     const onUp=()=>setDragging(null);
 
@@ -3091,9 +3146,9 @@ function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColu
     if(m?.mode==="edit") tasks=updateById(project.tasks,form.id,()=>({...form}));
     else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
-    onUpdateProject({...project,tasks});
+    onUpdateProject({...project,tasks:normalizeTaskTree(tasks)});
   };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
+  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
   const allGroups=project.groups?.length?project.groups:[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"].filter(Boolean);
   const taskTypes=project.taskTypes||TASK_TYPES;
 
@@ -3996,14 +4051,23 @@ function SplitTaskPanel({project,members,onUpdateProject,collapsed,setCollapsed,
                 </span>
                 {/* Color bar */}
                 <div style={{width:2,height:depth===0?20:16,borderRadius:1,background:meta.color,flexShrink:0,marginRight:4}}/>
-                {/* Name */}
-                <span style={{flex:1,fontSize:depth===0?13:12,
-                  color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
-                  fontWeight:depth===0?600:400,
-                  overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-                  textDecoration:isDone?"line-through":"none"}}>
-                  {t.name}
-                </span>
+                {/* Name + date range */}
+                <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",justifyContent:"center",gap:1}}>
+                  <span style={{fontSize:depth===0?13:12,
+                    color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
+                    fontWeight:depth===0?600:400,
+                    overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                    textDecoration:isDone?"line-through":"none"}}>
+                    {t.name}
+                  </span>
+                  {t.startDate&&t.endDate&&(
+                    <span style={{fontSize:9,color:th.textFaint,whiteSpace:"nowrap",lineHeight:1}}>
+                      {new Date(t.startDate).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+                      {" – "}
+                      {new Date(t.endDate).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+                    </span>
+                  )}
+                </div>
                 {/* Status dot */}
                 <div style={{width:6,height:6,borderRadius:"50%",background:COLORS_S[t.status]||"#9ca3af",flexShrink:0}} title={t.status}/>
                 {/* Priority dot */}
@@ -4071,9 +4135,9 @@ function SplitView({project,members,onUpdateProject}){
     else if(m?.mode==="newChild"&&parentId) tasks=addChild(project.tasks,parentId,{...form,id:"t"+uid()});
     else tasks=[...project.tasks,{...form,id:"t"+uid()}];
     const updGroups=form.group&&!groups.includes(form.group)?[...groups,form.group]:groups;
-    onUpdateProject({...project,tasks,groups:updGroups});
+    onUpdateProject({...project,tasks:normalizeTaskTree(tasks),groups:updGroups});
   };
-  const deleteTask=(id)=>onUpdateProject({...project,tasks:deleteById(project.tasks,id)});
+  const deleteTask=(id)=>onUpdateProject({...project,tasks:normalizeTaskTree(deleteById(project.tasks,id))});
 
   const setModal=(m)=>{
     if(m){
@@ -6452,6 +6516,8 @@ export default function App(){
             if(m?.mode==="edit") tasks=updateById(freshProj.tasks,form.id,()=>({...form}));
             else if(m?.mode==="newChild"&&m.parentId) tasks=addChild(freshProj.tasks,m.parentId,{...form,id:"t"+uid()});
             else tasks=[...freshProj.tasks,{...form,id:"t"+uid()}];
+            // Sort + propagate parent dates from children
+            tasks=normalizeTaskTree(tasks);
             const updGroups=form.group&&!grps.includes(form.group)?[...grps,form.group]:grps;
             updateProject({...freshProj,tasks,groups:updGroups});
             showToast(m?.mode==="edit"?`Task "${form.name}" updated`:`Task "${form.name}" created`,"success");
