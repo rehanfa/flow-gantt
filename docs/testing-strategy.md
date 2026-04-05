@@ -47,6 +47,9 @@ Current intentional limits:
   - editor can edit
   - editor cannot delete project
   - viewer read-only behavior
+- Validate backend rate limiting baseline:
+  - auth burst returns `429` with `Retry-After`
+  - repeated failed login attempts are throttled
 
 ### Milestone C (Plans/Billing)
 - Validate gating:
@@ -54,11 +57,17 @@ Current intentional limits:
   - entitlements refresh correctly after status changes
 - Validate billing states:
   - active/past_due/canceled/trial behavior in UI
+- Validate plan-aware rate-limit tuning:
+  - tier-specific limits apply correctly by subscription plan
+  - billing/checkout endpoints enforce strict thresholds
 
 ### Milestone D (Admin)
 - Validate admin-only access.
 - Validate role/subscription changes apply correctly.
 - Validate audit entries for sensitive operations.
+- Validate operations visibility and controls:
+  - rate-limit events/metrics are observable
+  - operational limit adjustments are auditable
 
 ## Regression Checklist (Always)
 - App boots successfully.

@@ -5,9 +5,9 @@ Track execution order, stage status, and next actions.
 
 ## Milestones
 - **Milestone A (Tech foundation):** #1 Refactor/remove unused, #2 Split monolith, #3 Backend-ready architecture.
-- **Milestone B (Access control):** #4 Signup/Auth, #5 Collaboration roles.
-- **Milestone C (Monetization):** #6 Plan restrictions, #7 Payment integration.
-- **Milestone D (Operations):** #8 Admin portal.
+- **Milestone B (Access control):** #4 Signup/Auth, #5 Collaboration roles *(rate limiting design baseline; implementation starts with backend work)*.
+- **Milestone C (Monetization):** #6 Plan restrictions, #7 Payment integration *(rate limiting tuning by plan tier and endpoint class)*.
+- **Milestone D (Operations):** #8 Admin portal *(monitoring/alerts and operational limit adjustments)*.
 
 ## Suggested PR Sequence
 - A1 architecture/skeleton docs
@@ -41,6 +41,7 @@ Track execution order, stage status, and next actions.
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
 - Auth is prerequisite for roles and subscriptions.
 - Roles/plans are prerequisite for admin controls.
+- Backend-enforced rate limiting is required before public auth/billing endpoints are production-ready.
 
 ## Stage Updates
 ### Stage Update - A1

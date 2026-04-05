@@ -45,10 +45,29 @@ Define API-facing contracts and integration boundaries for backend adoption.
   - `message` (user-readable)
   - `details` (optional)
   - `requestId` (optional)
+- Rate limit response:
+  - `status`: `429`
+  - `code`: `RATE_LIMIT_EXCEEDED`
+  - `message`: human-readable retry guidance
+  - `details.retryAfterSeconds` (optional)
+  - `requestId` (required in production)
+- Header expectations:
+  - `Retry-After` on `429`
 
 ## Versioning Notes
 - Start with `/v1` namespace.
 - Any breaking changes require doc updates here and in `decision-log.md`.
+
+## Rate Limiting (Planned)
+- Enforcement ownership:
+  - Backend edge (gateway/reverse proxy) plus application middleware.
+- Initial endpoint tiers:
+  - Auth (`signup/login/reset`): strict
+  - Mutations (`create/update/delete`): medium
+  - Reads (`list/get`): moderate burst tolerance
+  - Billing/checkout/webhooks: strict plus abuse monitoring
+- Plan-aware tuning:
+  - Milestone C introduces per-plan policy tuning after base enforcement exists.
 
 ## Stage Updates
 ### Stage Update - A1
