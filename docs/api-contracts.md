@@ -45,29 +45,60 @@ Define API-facing contracts and integration boundaries for backend adoption.
   - `message` (user-readable)
   - `details` (optional)
   - `requestId` (optional)
-- Rate limit response:
+- Rate limit response (throttling contract):
   - `status`: `429`
   - `code`: `RATE_LIMIT_EXCEEDED`
   - `message`: human-readable retry guidance
-  - `details.retryAfterSeconds` (optional)
-  - `requestId` (required in production)
+  - `details.retryAfterSeconds` (optional; mirrors `Retry-After` when both are present)
+  - `requestId` (**required** in production for every `429`, same as other server errors)
 - Header expectations:
-  - `Retry-After` on `429`
+  - `Retry-After` on every `429` (seconds integer preferred for clients; HTTP-date allowed per RFC 7231)
+  - Clients should prefer `Retry-After` for backoff; body `details.retryAfterSeconds` is a convenience duplicate when present
+- Correlation:
+  - The same `requestId` value must appear in response JSON and in server access/error logs for that request (Kotlin Spring Boot middleware should set/propagate early in the filter chain)
 
 ## Versioning Notes
 - Start with `/v1` namespace.
 - Any breaking changes require doc updates here and in `decision-log.md`.
 
-## Rate Limiting (Planned)
-- Enforcement ownership:
-  - Backend edge (gateway/reverse proxy) plus application middleware.
-- Initial endpoint tiers:
-  - Auth (`signup/login/reset`): strict
-  - Mutations (`create/update/delete`): medium
-  - Reads (`list/get`): moderate burst tolerance
-  - Billing/checkout/webhooks: strict plus abuse monitoring
-- Plan-aware tuning:
-  - Milestone C introduces per-plan policy tuning after base enforcement exists.
+## Rate Limiting (Planned — B0 baseline)
+
+### Ownership (initial backend rollout)
+- **Primary enforcement:** Kotlin **Spring Boot** application middleware — a servlet **`Filter`** and/or **`HandlerInterceptor`** (or equivalent once-per-request hook) that classifies the route, resolves limiter keys, and rejects over-limit requests before controller work.
+- **Deferred (not part of B0):** Edge/gateway or reverse-proxy rate limiting. It may be layered later for defense in depth; B0 does not specify or require it.
+
+### Endpoint tiers (policy buckets)
+Limits are defined **per tier** (separate buckets/counters), not only per route:
+- **Auth** — signup, login, logout, password reset, token refresh, OAuth callback/exchange: **strict** (lowest sustained rate; tight burst); abuse-sensitive.
+- **Mutation** — create/update/delete/reorder and other non-idempotent writes: **medium** (lower than reads).
+- **Read** — list/get/search/metadata and idempotent GETs: **higher sustained** throughput with **moderate** burst tolerance.
+- **Billing / admin-sensitive** — checkout/session creation, billing webhooks, entitlements/subscription reads that drive money decisions, admin or role-escalation operations: **strict**; treat as fraud/abuse-critical alongside monitoring.
+
+### Limiter keys / dimensions
+Resolution order is implementation-defined but must be **documented per environment**; typical dimensions:
+- **`userId`** (or principal subject) for authenticated traffic — primary bucket for per-user limits.
+- **`role`** where tier limits differ by role (for example stricter caps for privileged actions).
+- **`apiKey`** (or hashed key id) for API-key or service-to-service calls when applicable.
+- **Endpoint pattern** — mapping from path/template (for example `/v1/auth/**`, `/v1/billing/**`) to tier and optional per-route overrides.
+- **IP fallback** — for unauthenticated requests or when identity is unknown; use **client IP** behind trusted `X-Forwarded-For` handling; conservative limits to prevent shared-egress abuse.
+
+### Numeric limits (ranges — follow-up to tighten)
+Exact numbers depend on traffic and infrastructure; until measured, use **ranges** and replace with concrete values per environment:
+- **Auth:** roughly **5–30** requests / minute per composite key (IP + identifier where available); tune down for `login`/`reset` if needed.
+- **Mutation:** roughly **60–300** requests / minute per authenticated user (project/task scope may subdivide later).
+- **Read:** roughly **300–1200** requests / minute per authenticated user (health/public read may use separate buckets).
+- **Billing / admin-sensitive:** roughly **30–120** requests / minute per user or per api-key identity as appropriate; webhooks may use **per-source** IP + signature validation outside pure rate limits.
+
+**Follow-ups:** Replace ranges with agreed production defaults; add per-plan tuning in Milestone C where product requires it.
+
+### Release gate (auth / billing production readiness)
+Before public production cutover for **authentication** or **billing** routes:
+- Tiered Spring middleware rate limiting is **enabled** for all exposed auth and billing-class endpoints.
+- **`429`** responses include **`Retry-After`** and a **`requestId`** in the JSON body (and structured logs).
+- Operational visibility exists for elevated **`429`** rates on auth/billing tiers (metrics/dashboards or log queries — exact tooling TBD).
+
+### Plan-aware tuning
+- Milestone C introduces per-plan policy tuning after base enforcement exists.
 
 ## Stage Updates
 ### Stage Update - A1
@@ -75,3 +106,9 @@ Define API-facing contracts and integration boundaries for backend adoption.
 - Why: Prepare frontend for backend integration in Milestone A.
 - Impact: Future implementation can target stable interfaces from day one.
 - Follow-ups: Add concrete request/response examples in A4.
+
+### Stage Update - B0
+- Changes: Set initial rate-limit **ownership** to Kotlin Spring Boot middleware (`Filter` / `HandlerInterceptor`); defined **endpoint tiers** (auth, mutation, read, billing/admin-sensitive); defined **limiter keys** (`userId`, `role`, `apiKey`, endpoint pattern, IP fallback); specified **429** + **`Retry-After`** + **`requestId`** throttling contract and auth/billing **release-gate** language; documented **numeric ranges** with explicit follow-ups; excluded edge-gateway enforcement from this baseline.
+- Why: Provide an implementation-ready policy for the first backend rollout without changing the frontend or adding proxy configuration in this stage.
+- Impact: Backend implementers can wire bucketed limits and consistent error responses; product can gate production auth/billing on documented criteria.
+- Follow-ups: Replace limit ranges with environment-specific values; add optional edge limiting later; align Milestone C plan-aware tuning with the same tier/key model.

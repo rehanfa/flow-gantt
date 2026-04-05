@@ -126,6 +126,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Holiday import still duplicated import-specific parsing and a final holiday-region patch in the shell even after earlier service extraction.
 - Consequences: All holiday mutation rules now live in one service module, while browser file-input concerns remain outside the domain layer.
 
+### DEC-020
+- Date: 2026-04-05
+- Decision: For the initial backend rollout, own **rate limiting** in **Kotlin Spring Boot** application middleware (servlet **`Filter`** and/or **`HandlerInterceptor`**) with tiered policies (auth, mutation, read, billing/admin-sensitive) and composite keys (`userId`, `role`, `apiKey`, endpoint pattern, IP fallback). Defer edge/gateway limiting to a later stage; document numeric limits as **ranges** until production traffic informs fixed values.
+- Rationale: Centralizes policy in one codepath that sees auth context and route classification, keeps B0 docs-only scope, and avoids coupling the first backend milestone to proxy-specific configuration.
+- Consequences: Production-ready auth and billing routes require this middleware to be enabled and observable before public cutover; follow-up work may add edge limiting for defense in depth without replacing the app contract documented in `docs/api-contracts.md`.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -198,3 +204,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Record the sequencing and scope constraints that shaped A8 so later slices keep extending the same boundary style without quietly broadening UX scope.
 - Impact: A8 now has explicit decision coverage for task/member/holiday/project-list operations, project settings mutations, CSV import merge behavior, member/leave orchestration, and project form shaping, while keeping `App` as the source of truth for state during the transition.
 - Follow-ups: Parity smoke has now been completed for the planned A8 paths; defer any backend/persistence switch until a later stage that intentionally changes the storage model.
+
+### Stage Update - B0
+- Changes: Added **DEC-020** for Spring Boot middleware ownership of rate limits, tier/key dimensions, deferred edge enforcement, and range-based limits pending measurement; aligned with the throttling contract and release gates captured in `docs/api-contracts.md`.
+- Why: Record the B0 policy decision separately from interface lists so backend work can cite a single decision ID.
+- Impact: Conflicts with earlier vague “edge plus middleware” wording are resolved in favor of **app-first** enforcement for the initial rollout.
+- Follow-ups: Implement and test middleware in the Kotlin service; revisit DEC-020 if edge limiting is added or if key precedence rules change per deployment.

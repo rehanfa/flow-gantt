@@ -31,7 +31,7 @@ Track execution order, stage status, and next actions.
 - B4 RBAC policy layer (capability matrix for owner/editor/viewer in domain/service boundaries).
 - B5 UI capability enforcement (hide/disable restricted actions and enforce read-only UX consistently).
 - B6 collaboration permissions hardening (invite/role update flows, regression tests, docs closure).
-- B-rate-limit-design (docs/policy only): define backend rate-limiting baseline and acceptance gates before production auth/billing rollout.
+- B0 rate-limit baseline (docs/policy only): Spring Boot middleware ownership, tiers, keys, and throttling contract — completed in `docs/api-contracts.md` and related docs.
 
 ## Stage Status
 - A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
@@ -44,6 +44,7 @@ Track execution order, stage status, and next actions.
 - A7.5: Completed (remaining `Legacy*` modal/management implementations removed from `gantt-app.jsx`; lint/build gates passed).
 - A7.75: Completed (CSV shell orchestration extracted into `src/app/shell/createCsvHandlers.js`; lint/build gates passed; no API contract changes).
 - A8: Completed (seed data moved into `src/domain/seeds/demoSeeds.js`; repository/service seams now cover projects/tasks/members/holidays/gantt, project settings groups/types, project create/edit shaping, CSV task/member/holiday imports, and member/leave orchestration; lint/build gates stayed green and focused browser smoke passed for the targeted parity flows).
+- B0: Completed (rate-limit baseline documented: Kotlin Spring Boot `Filter`/`HandlerInterceptor` ownership, endpoint tiers, limiter key dimensions, `429`/`Retry-After`/`requestId` contract, auth/billing release-gate language; no runtime or edge-gateway changes in this stage).
 - Remaining milestones: B1 onward not started.
 
 ## Dependencies
@@ -112,3 +113,9 @@ Track execution order, stage status, and next actions.
 - Why: Keep A8 incremental and reviewable while still making real progress on the stage goal of stable service/repository boundaries, with each slice validated before the next one starts.
 - Impact: The stage now has both reduced monolith size and a broader domain-layer seam for duplicated data operations, and the targeted parity checks completed without uncovering additional boundary regressions.
 - Follow-ups: Begin the next planned stage when ready; only reopen A8 if later review identifies a concrete boundary gap rather than a new product requirement.
+
+### Stage Update - B0
+- Changes: Closed the docs-only **B0** slice by recording Spring Boot middleware rate-limit ownership, tier/key policy, throttling HTTP contract, numeric limit **ranges** with follow-ups, and production readiness gates for auth/billing; updated `docs/api-contracts.md`, this roadmap, `docs/decision-log.md`, and `docs/testing-strategy.md`.
+- Why: Lock a backend-implementation-ready baseline before Milestone B runtime work, without expanding scope to edge gateways or frontend changes.
+- Impact: B1+ can target a single enforcement layer and consistent `429` behavior; release criteria for sensitive routes are explicit.
+- Follow-ups: Implement filters/interceptors in the Kotlin service; replace documented ranges with measured limits; optionally add edge limiting in a later ops-focused stage.

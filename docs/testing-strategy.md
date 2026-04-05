@@ -47,9 +47,12 @@ Current intentional limits:
   - editor can edit
   - editor cannot delete project
   - viewer read-only behavior
-- Validate backend rate limiting baseline:
-  - auth burst returns `429` with `Retry-After`
-  - repeated failed login attempts are throttled
+- Validate backend rate limiting baseline (Spring Boot `Filter` / `HandlerInterceptor` — see `docs/api-contracts.md`):
+  - **Throttling contract:** over-limit requests receive **`429`**, response JSON includes **`requestId`**, response headers include **`Retry-After`** (aligned with optional body `details.retryAfterSeconds` when present).
+  - **Tiers:** auth routes and billing/admin-sensitive routes use **stricter** buckets than read traffic; mutations sit between read and auth.
+  - **Keys:** authenticated traffic is limited primarily by **`userId`** (and **`role`** where policy differs); unauthenticated or unknown identity falls back to **IP** with conservative caps; **apiKey** identity applies when those endpoints exist.
+  - **Abuse:** repeated failed login or credential checks hit **429** (not only HTTP 401/403) once limits are exceeded.
+- **Release gate (production auth / billing):** do not expose public auth or billing APIs until tiered middleware limits are **on**, **`429`** responses meet the contract above, and **429/auth/billing visibility** exists (metrics or log queries — tooling TBD).
 
 ### Milestone C (Plans/Billing)
 - Validate gating:
@@ -123,3 +126,9 @@ Current intentional limits:
 - Why: Confirm each A8 batch preserved imports/exports and compilation while direct data-manipulation logic moved behind stable domain interfaces, and use runtime smoke to catch view-level regressions not covered by static checks.
 - Impact: Static validation remained green throughout A8, the `Tasks` tab regression found during smoke was fixed in-stage, and the targeted parity checks completed without surfacing additional A8 regressions.
 - Follow-ups: Treat A8 validation as complete; expand automated regression coverage later only if these flows become frequent change hotspots.
+
+### Stage Update - B0
+- Changes: Expanded Milestone B test gates with **implementation-ready** rate-limit checks (tiered Spring middleware, key dimensions, **`429`/`Retry-After`/`requestId`**), and added explicit **production release-gate** language for auth/billing alongside observability expectations.
+- Why: B0 is documentation-only; testing strategy must spell out what “done” means when the backend arrives, without implying frontend changes in this stage.
+- Impact: B1+ acceptance criteria for throttling and production readiness are traceable to `docs/api-contracts.md` and **DEC-020**.
+- Follow-ups: When Kotlin endpoints exist, add automated or scripted load tests per tier; keep smoke suite focused until auth E2E is in scope.
