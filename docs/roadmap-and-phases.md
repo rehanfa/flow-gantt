@@ -24,6 +24,15 @@ Track execution order, stage status, and next actions.
 - C1-C5 plans and billing
 - D1-D4 admin and hardening
 
+### Milestone B Detailed PR Sequence
+- B1 auth domain contracts and adapters (AuthService interface, session model, local/remote seam).
+- B2 signup/login/Google UI and session bootstrap (happy-path auth flows end-to-end against current adapters).
+- B3 route and shell protection (protected routes, session restore, redirect handling, logout guardrails).
+- B4 RBAC policy layer (capability matrix for owner/editor/viewer in domain/service boundaries).
+- B5 UI capability enforcement (hide/disable restricted actions and enforce read-only UX consistently).
+- B6 collaboration permissions hardening (invite/role update flows, regression tests, docs closure).
+- B-rate-limit-design (docs/policy only): define backend rate-limiting baseline and acceptance gates before production auth/billing rollout.
+
 ## Stage Status
 - A1: Completed (documentation baseline created and `src/` skeleton added without runtime changes).
 - A2: Completed (constants, templates, and pure utility helpers extracted into `src/`).
