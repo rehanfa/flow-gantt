@@ -132,6 +132,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Centralizes policy in one codepath that sees auth context and route classification, keeps B0 docs-only scope, and avoids coupling the first backend milestone to proxy-specific configuration.
 - Consequences: Production-ready auth and billing routes require this middleware to be enabled and observable before public cutover; follow-up work may add edge limiting for defense in depth without replacing the app contract documented in `docs/api-contracts.md`.
 
+### DEC-021
+- Date: 2026-04-05
+- Decision: In B1, introduce auth through a normalized `AuthService` contract plus `local` and `remote` adapters, and keep refresh/expiry semantics centralized in the frontend service layer rather than spreading them across UI components.
+- Rationale: The app needs a backend-ready auth seam now, but full auth UI and route guarding are intentionally deferred to later Milestone B slices.
+- Consequences: `gantt-app.jsx` can bootstrap and sign out through one interface while remaining behavior-stable; future auth UI, protected routing, and RBAC work should consume the normalized session DTO instead of raw HTTP payloads.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -210,3 +216,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Record the B0 policy decision separately from interface lists so backend work can cite a single decision ID.
 - Impact: Conflicts with earlier vague “edge plus middleware” wording are resolved in favor of **app-first** enforcement for the initial rollout.
 - Follow-ups: Implement and test middleware in the Kotlin service; revisit DEC-020 if edge limiting is added or if key precedence rules change per deployment.
+
+### Stage Update - B1
+- Changes: Added **DEC-021** to lock the B1 auth boundary decision: normalized session DTOs, centralized refresh/expiry handling, and local/remote adapters hidden behind `AuthService`.
+- Why: This stage changes architecture and API expectations even though visible auth UX is still deferred.
+- Impact: Later B-stage work can extend the same seam instead of inventing new login/session contracts inside React components.
+- Follow-ups: Revisit DEC-021 only if backend payload constraints force a different session DTO or if cookie-only auth changes refresh handling expectations.

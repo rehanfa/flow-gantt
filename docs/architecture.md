@@ -7,8 +7,8 @@ Describe the current and target technical architecture, boundaries, and module o
 - UI, state, domain helpers, and utility logic still center on `gantt-app.jsx`, but primary page views and the gantt stack now live under `src/features/views`.
 - Root entrypoint is `main.jsx`, which currently imports `gantt-app.jsx` directly.
 - Context providers (theme, toast, modal/filter helpers) are colocated in the monolith file.
-- Task operations (add/edit/delete/normalize) are implemented inline across views.
-- No formal API client/repository boundary yet; app runs from local in-memory state.
+- Task operations now flow through extracted domain services, while auth uses a dedicated local/remote adapter seam.
+- General project/task data still runs from local in-memory state; only auth now has a frontend transport-ready client boundary.
 
 ## Target State (Milestone A)
 - `app/` shell with providers and routing/navigation composition.
@@ -143,6 +143,22 @@ src/
 
 The current A8 slices move demo members/projects/task seed definitions out of `gantt-app.jsx` and introduce pure in-memory repository/service modules for project list updates, project create/edit shaping, task save/delete/reorder flows, CSV member/task/holiday imports, holiday patching, project settings mutations (groups/types), member/team and leave updates, and gantt working-day calculations. App state ownership, props, and runtime behavior remain unchanged; UI code now calls explicit domain-layer interfaces instead of duplicating these manipulations inline.
 
+## Modules Added In B1
+```text
+src/
+  domain/
+    services/
+      authService.js
+  services/
+    auth/
+      createAuthClient.js
+      createConfiguredAuthService.js
+      createLocalAuthAdapter.js
+      createRemoteAuthAdapter.js
+```
+
+`authService.js` defines the session normalization and lifecycle contract, including expiry/refresh evaluation. `src/services/auth` isolates transport details behind a local adapter (default, behavior-safe for current app state) and a remote Spring-ready adapter built on a small fetch client. `gantt-app.jsx` only bootstraps and signs out through this seam; no auth UI or route protection is introduced in B1.
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
@@ -208,3 +224,9 @@ The current A8 slices move demo members/projects/task seed definitions out of `g
 - Why: Introduce A8 service/repository boundaries incrementally while preserving the existing React state flow, and use each smoke batch to catch behavior drift before the next slice lands.
 - Impact: The monolith and feature views no longer own several duplicated mutation paths directly; project create/edit shaping, task save/delete/reorder, CSV task/member/holiday imports, holiday saves/import merges, group/type settings updates, member/team/leave updates, gantt working-day counting, and project list updates now have explicit domain ownership.
 - Follow-ups: A8 boundary work is functionally complete; move to the next planned stage unless later review finds a specific seam still worth extracting.
+
+### Stage Update - B1
+- Changes: Added `authService.js` for session DTO normalization plus expiry/refresh semantics, added local and remote auth adapters with a small fetch-based auth client under `src/services/auth`, and wired app bootstrap/sign-out to that seam without changing the existing project/task UX.
+- Why: Milestone B needs a stable auth integration boundary before signup/login UI, protected routing, or backend session enforcement can be layered on top.
+- Impact: Frontend auth calls can now target either stubbed local behavior or Spring endpoints behind the same contract, while the rest of the app remains behavior-stable on local seed data.
+- Follow-ups: B2 should build the actual signup/login/Google UX on top of this seam and validate happy-path session bootstrap against the remote adapter.

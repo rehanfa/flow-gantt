@@ -19,6 +19,7 @@ Define API-facing contracts and integration boundaries for backend adoption.
   - `signInWithGoogle(payload|code)`
   - `signOut()`
   - `getSession()`
+  - `refreshSession()`
 - **ProjectService**
   - `listProjects()`
   - `getProject(projectId)`
@@ -38,6 +39,57 @@ Define API-facing contracts and integration boundaries for backend adoption.
   - `getEntitlements()`
   - `startCheckout(payload)`
   - `getSubscriptionStatus()`
+
+## Auth Contract (B1)
+
+### Frontend service boundary
+- `AuthService` remains the UI-facing contract.
+- The frontend now supports two adapters behind that contract:
+  - `local`: in-memory stub behavior used by default while auth UI/backend rollout is incomplete.
+  - `remote`: Spring-ready fetch adapter targeting `/v1/auth/*` endpoints.
+- Transport details stay inside `src/services/auth`; UI should consume normalized session DTOs only.
+
+### Session DTO
+```json
+{
+  "status": "anonymous | authenticated | expired",
+  "authenticated": true,
+  "user": {
+    "id": "u_123",
+    "email": "user@example.com",
+    "name": "User Name",
+    "avatarUrl": "https://...",
+    "provider": "password | google",
+    "roles": ["owner"]
+  },
+  "accessToken": "optional-access-token",
+  "refreshToken": "optional-refresh-token",
+  "issuedAt": "2026-04-05T10:00:00.000Z",
+  "expiresAt": "2026-04-05T11:00:00.000Z",
+  "refreshExpiresAt": "2026-04-12T10:00:00.000Z",
+  "canRefresh": true,
+  "refreshPending": false
+}
+```
+
+### Session lifecycle semantics
+- `getSession()` always returns the normalized session DTO, not raw transport payloads.
+- If the current session is close to expiry and `canRefresh` is true, the frontend service may call `refreshSession()` before returning the final session.
+- If the session is expired and refresh is unavailable or fails, the normalized result becomes `status: anonymous` or `status: expired` depending on the adapter response path; UI code should treat both as unauthenticated.
+- `signOut()` returns the normalized anonymous session after backend/logout completion.
+
+### Planned Spring endpoint mapping
+- `POST /v1/auth/signup`
+- `POST /v1/auth/login`
+- `POST /v1/auth/google`
+- `POST /v1/auth/logout`
+- `GET /v1/auth/session`
+- `POST /v1/auth/refresh`
+
+### Payload notes
+- Email auth requests should accept a body containing at least `email` and `password`; signup may additionally include `name`.
+- Google auth may accept either an OAuth `code` or provider token payload; the frontend seam intentionally hides that transport choice from the rest of the app.
+- Backend responses may wrap the session as `{ "session": ... }` or return the session DTO directly; the remote adapter normalizes both forms.
 
 ## Error Contract (Planned)
 - Standard envelope:
@@ -112,3 +164,9 @@ Before public production cutover for **authentication** or **billing** routes:
 - Why: Provide an implementation-ready policy for the first backend rollout without changing the frontend or adding proxy configuration in this stage.
 - Impact: Backend implementers can wire bucketed limits and consistent error responses; product can gate production auth/billing on documented criteria.
 - Follow-ups: Replace limit ranges with environment-specific values; add optional edge limiting later; align Milestone C plan-aware tuning with the same tier/key model.
+
+### Stage Update - B1
+- Changes: Promoted `AuthService` from planned surface to an implemented frontend seam, added `refreshSession()`, defined the normalized session DTO, documented expiry/refresh behavior, and mapped the remote adapter to planned Spring `/v1/auth/*` endpoints.
+- Why: The frontend needs a stable auth contract before route guards or auth UI can safely consume backend behavior.
+- Impact: B2 can build flows against a single normalized session model instead of mixing UI code with transport payload shapes or adapter-specific edge cases.
+- Follow-ups: Confirm final Spring request/response payload fields once the backend controller contract is ready, then add concrete examples here.

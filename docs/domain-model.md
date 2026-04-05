@@ -5,6 +5,7 @@ Define core entities, relationships, and key invariants used by the application.
 
 ## Core Entities
 - **User**: Authenticated identity (planned), can have roles per project.
+- **Session**: Auth lifecycle snapshot containing auth status, user identity, token metadata, and refresh eligibility.
 - **Member**: Project-assigned person profile used for task assignment.
 - **Project**: Container for tasks, groups, types, members, holidays, and settings.
 - **Task**: Work item with hierarchy, schedule, assignee, status, priority, and metadata.
@@ -15,6 +16,7 @@ Define core entities, relationships, and key invariants used by the application.
 - **Plan/Subscription** (planned): Entitlement source for feature gating.
 
 ## Key Relationships
+- Session belongs to one authenticated User when present; anonymous sessions have no user.
 - Project has many Tasks (tree), Members, Groups, TaskTypes, Holidays.
 - Task may have zero or many child Tasks.
 - Task belongs to one Group and can have one Assignee.
@@ -22,6 +24,8 @@ Define core entities, relationships, and key invariants used by the application.
 - Subscription/Plan scopes feature access for user/org/project (planned).
 
 ## Key Invariants
+- Session status is derived from token/session metadata: `anonymous`, `authenticated`, or `expired`.
+- `getSession()` may trigger refresh when the session is close to expiry and the adapter reports refresh capability.
 - Task tree order is normalized by start date (`normalizeTaskTree` behavior).
 - Parent task dates can be derived from direct children.
 - Task type icon/color should resolve from project-specific type metadata.
@@ -38,3 +42,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: Establish domain vocabulary before API and auth milestones.
 - Impact: Reduces ambiguity in future prompts and implementation.
 - Follow-ups: Expand with role and subscription entities in Milestones B/C.
+
+### Stage Update - B1
+- Changes: Added `Session` as a first-class entity and documented the new auth lifecycle invariants around status derivation, identity presence, and refresh eligibility.
+- Why: B1 introduces the auth service seam and needs the session model documented before auth UI or guarded routes build on it.
+- Impact: Future B-stage work can depend on a shared session vocabulary instead of coupling directly to transport payload shapes.
+- Follow-ups: Extend the model with project-scoped role assignments and permission evaluation in B4-B6.

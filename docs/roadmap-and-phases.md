@@ -45,7 +45,8 @@ Track execution order, stage status, and next actions.
 - A7.75: Completed (CSV shell orchestration extracted into `src/app/shell/createCsvHandlers.js`; lint/build gates passed; no API contract changes).
 - A8: Completed (seed data moved into `src/domain/seeds/demoSeeds.js`; repository/service seams now cover projects/tasks/members/holidays/gantt, project settings groups/types, project create/edit shaping, CSV task/member/holiday imports, and member/leave orchestration; lint/build gates stayed green and focused browser smoke passed for the targeted parity flows).
 - B0: Completed (rate-limit baseline documented: Kotlin Spring Boot `Filter`/`HandlerInterceptor` ownership, endpoint tiers, limiter key dimensions, `429`/`Retry-After`/`requestId` contract, auth/billing release-gate language; no runtime or edge-gateway changes in this stage).
-- Remaining milestones: B1 onward not started.
+- B1: Completed (auth service/session contract added, local/remote adapters implemented, Spring-ready auth client scaffolded, app boot/sign-out wired to the seam without auth UI changes).
+- Remaining milestones: B2 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -119,3 +120,9 @@ Track execution order, stage status, and next actions.
 - Why: Lock a backend-implementation-ready baseline before Milestone B runtime work, without expanding scope to edge gateways or frontend changes.
 - Impact: B1+ can target a single enforcement layer and consistent `429` behavior; release criteria for sensitive routes are explicit.
 - Follow-ups: Implement filters/interceptors in the Kotlin service; replace documented ranges with measured limits; optionally add edge limiting in a later ops-focused stage.
+
+### Stage Update - B1
+- Changes: Completed the first runtime Milestone B slice by adding the `AuthService` seam, normalized session lifecycle rules, local and remote auth adapters, and a Spring-ready frontend auth client scaffold while keeping the existing demo project/task UX unchanged.
+- Why: B2-B3 need a stable backend-ready contract before login/signup UI and route protection can be added incrementally.
+- Impact: Auth integration now has a dedicated boundary similar to the A8 domain seams, reducing future churn when the backend becomes available.
+- Follow-ups: Start B2 with signup/login/Google screens or shell affordances backed by the new auth seam, then validate session bootstrap against the remote adapter.

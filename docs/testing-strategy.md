@@ -43,6 +43,10 @@ Current intentional limits:
 - Validate auth flows:
   - signup/login/logout
   - session persistence and expiry behavior
+- Validate the auth seam before UI rollout:
+  - local adapter returns normalized anonymous/authenticated sessions
+  - remote adapter unwraps backend session payloads and maps 401 session fetches to anonymous state
+  - `getSession()` refreshes expiring sessions when refresh capability exists
 - Validate permission enforcement:
   - editor can edit
   - editor cannot delete project
@@ -132,3 +136,9 @@ Current intentional limits:
 - Why: B0 is documentation-only; testing strategy must spell out what “done” means when the backend arrives, without implying frontend changes in this stage.
 - Impact: B1+ acceptance criteria for throttling and production readiness are traceable to `docs/api-contracts.md` and **DEC-020**.
 - Follow-ups: When Kotlin endpoints exist, add automated or scripted load tests per tier; keep smoke suite focused until auth E2E is in scope.
+
+### Stage Update - B1
+- Changes: Added focused unit coverage for the auth/session seam (`authService`, local adapter, remote adapter, and auth HTTP client) and kept the existing lint/build/unit gates as the B1 validation baseline.
+- Why: B1 introduces a new architectural boundary with lifecycle rules that are cheap to verify directly and not yet visible in the smoke UI.
+- Impact: Refresh behavior, payload normalization, and remote error mapping now have automated regression coverage before B2 starts layering UI flows on top.
+- Follow-ups: Add smoke/E2E coverage only once login/signup/session restore screens exist; keep the current tests seam-focused until then.
