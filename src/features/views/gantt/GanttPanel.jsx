@@ -31,6 +31,7 @@ import { AssigneeFilterButton } from "./AssigneeFilterButton.jsx";
 import { LABEL_W, MONTHS, dateAt, firstDayOfMonth, ZOOM_CONFIG } from "./ganttTimelineConstants.js";
 import { countTaskWorkingDays } from "../../../domain/services/ganttService.js";
 import { deleteTaskFromProject, saveTaskToProject, updateProjectTaskById } from "../../../domain/services/taskService.js";
+import { ganttLabelPaddingLeft, TV, listRowBorderAlpha } from "../shared/taskViewTokens.js";
 
 export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
@@ -304,12 +305,38 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
 
   const {isMobile}=useBreakpoint();
   const [toolbarOpen,setToolbarOpen]=useState(false); // mobile overflow menu
+  /** Desktop: narrow toolbar — one View menu instead of zoom + deps + today */
+  const ganttToolbarRef=useRef(null);
+  const [ganttUseViewMenu,setGanttUseViewMenu]=useState(false);
+  const [ganttViewMenuOpen,setGanttViewMenuOpen]=useState(false);
+  const ganttViewMenuRef=useRef(null);
+  useEffect(()=>{
+    const el=ganttToolbarRef.current;
+    if(!el)return;
+    const apply=(w)=>{
+      const useMenu=!isMobile&&w<1140;
+      setGanttUseViewMenu(useMenu);
+      if(!useMenu)setGanttViewMenuOpen(false);
+    };
+    const ro=new ResizeObserver(([e])=>apply(e.contentRect.width));
+    ro.observe(el);
+    apply(el.getBoundingClientRect().width);
+    return()=>ro.disconnect();
+  },[isMobile]);
+  useEffect(()=>{
+    if(!ganttViewMenuOpen)return;
+    const h=(e)=>{
+      if(ganttViewMenuRef.current&&!ganttViewMenuRef.current.contains(e.target))setGanttViewMenuOpen(false);
+    };
+    document.addEventListener("mousedown",h);
+    return()=>document.removeEventListener("mousedown",h);
+  },[ganttViewMenuOpen]);
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
 
       {/* ── Toolbar ── */}
-      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20}}>
+      <div ref={ganttToolbarRef} style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20}}>
 
         {/* Search — left-aligned. Hidden in Split view */}
         {searchProp===undefined&&(
@@ -332,12 +359,12 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
           <>
             {/* | before Assignee in Split view (no search bar) */}
             {searchProp!==undefined&&<div style={{width:1,height:18,background:th.border,flexShrink:0}}/>}
-            <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th}/>
+            <AssigneeFilterButton members={members} filterAssignee={filterAssignee} setFilterAssignee={setFilterAssignee} th={th} compactLabel={ganttUseViewMenu}/>
             <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
-            {!compact&&(
+            {!compact&&!ganttUseViewMenu&&(
               <div style={{display:"flex",gap:2,background:th.inputBg,borderRadius:20,padding:"3px",border:`1px solid ${th.border}`,flexShrink:0}}>
                 {["Day","Week","Month"].map(z=>(
-                  <button key={z} onClick={()=>setZoom(z)}
+                  <button key={z} type="button" onClick={()=>setZoom(z)}
                     style={{padding:"0 10px",height:24,borderRadius:16,border:"none",
                       background:zoom===z?(th.night?th.accent+"40":"#fff"):"transparent",
                       color:zoom===z?th.accent:th.textMuted,
@@ -350,8 +377,8 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                 ))}
               </div>
             )}
-            {!compact&&(
-              <button onClick={()=>setShowDeps(v=>!v)}
+            {!compact&&!ganttUseViewMenu&&(
+              <button type="button" onClick={()=>setShowDeps(v=>!v)}
                 title={showDeps?"Hide dependency arrows":"Show dependency arrows"}
                 style={{
                   display:"flex",alignItems:"center",gap:5,
@@ -369,8 +396,9 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                 Deps
               </button>
             )}
-            {!compact&&(
+            {!compact&&!ganttUseViewMenu&&(
               <button
+                type="button"
                 title="Scroll to today"
                 onClick={()=>{
                   const el=scrollRef.current;
@@ -393,6 +421,64 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                 </svg>
                 Today
               </button>
+            )}
+            {!compact&&ganttUseViewMenu&&(
+              <div ref={ganttViewMenuRef} style={{position:"relative",flexShrink:0}}>
+                <button type="button" onClick={()=>setGanttViewMenuOpen(v=>!v)}
+                  style={{height:30,padding:"0 12px",borderRadius:20,display:"flex",alignItems:"center",gap:6,
+                    border:`1px solid ${ganttViewMenuOpen?th.accent:th.border}`,
+                    background:ganttViewMenuOpen?th.accent+"12":"none",
+                    color:ganttViewMenuOpen?th.accent:th.textMuted,
+                    cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/>
+                  </svg>
+                  View
+                </button>
+                {ganttViewMenuOpen&&(
+                  <div style={{position:"absolute",left:0,top:"calc(100% + 6px)",zIndex:600,width:220,
+                    background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,
+                    boxShadow:"0 8px 30px rgba(0,0,0,.15)",padding:"6px",animation:"fadeIn .12s ease"}}>
+                    <div style={{padding:"4px 8px 3px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>Zoom</div>
+                    {["Day","Week","Month"].map(z=>(
+                      <button key={z} type="button" onClick={()=>{setZoom(z);setGanttViewMenuOpen(false);}}
+                        style={{width:"100%",padding:"7px 10px",border:"none",
+                          background:zoom===z?th.accent+"15":"none",
+                          color:zoom===z?th.accent:th.textPrimary,
+                          cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,fontWeight:zoom===z?600:400}}>
+                        {z}
+                      </button>
+                    ))}
+                    <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
+                    <button type="button" onClick={()=>setShowDeps(v=>!v)}
+                      style={{width:"100%",padding:"7px 10px",border:"none",background:showDeps?th.accent+"12":"none",
+                        color:showDeps?th.accent:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,
+                        display:"flex",alignItems:"center",gap:8,fontWeight:showDeps?600:400}}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                      </svg>
+                      Dependency arrows{showDeps?" — on":" — off"}
+                    </button>
+                    <button type="button"
+                      onClick={()=>{
+                        const el=scrollRef.current;
+                        if(!el)return;
+                        const center=todayLineLeft-(el.clientWidth/2);
+                        el.scrollTo({left:Math.max(0,center),behavior:"smooth"});
+                        setGanttViewMenuOpen(false);
+                      }}
+                      className="row-hover"
+                      style={{width:"100%",padding:"7px 10px",border:"none",background:"none",
+                        color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,
+                        display:"flex",alignItems:"center",gap:8,marginTop:2}}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                      </svg>
+                      Scroll to today
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </>
         )}
@@ -499,12 +585,12 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                 const isCollapsed=collapsed.has(t.id);
                 const m=memberMap[t.assigneeId];
                 return(
-                  <div key={t.id+"_lbl"} className="row-hover"
+                  <div key={t.id+"_lbl"} className="row-hover task-list-row"
                     style={{height:rh,display:"flex",alignItems:"center",
-                      paddingLeft:10+depth*14,paddingRight:6,gap:5,
-                      borderBottom:`1px solid ${th.border}18`,
+                      paddingLeft:ganttLabelPaddingLeft(depth),paddingRight:6,gap:5,
+                      borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth)}`,
                       background:depth===0?th.rowBg0:depth===1?th.rowBg1:th.rowBg2}}>
-                    <span style={{width:12,flexShrink:0,cursor:hasKids?"pointer":"default",color:meta.color,fontSize:9,userSelect:"none"}}
+                    <span style={{width:TV.chevronMinWidth,flexShrink:0,cursor:hasKids?"pointer":"default",color:meta.color,fontSize:TV.denseChevronFontSize,userSelect:"none",display:"inline-flex",alignItems:"center",justifyContent:"center"}}
                       onClick={()=>hasKids&&toggleCollapse(t.id)}>
                       {hasKids?(isCollapsed?"▸":"▾"):""}
                     </span>
@@ -754,7 +840,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                       <div key={row.key} style={{position:"absolute",top:y,left:0,right:0,height:rh,
                         background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.03)",
                         borderBottom:`1px solid ${th.border}33`,zIndex:3,
-                        display:"flex",alignItems:"center",paddingLeft:10,gap:6}}>
+                        display:"flex",alignItems:"center",paddingLeft:TV.ganttLabelIndentBase,gap:6}}>
                         <div style={{flex:1,height:1,background:th.night?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)"}}/>
                       </div>
                     );
@@ -774,7 +860,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                     <div key={t.id+"_row"}
                       style={{position:"absolute",top:y,left:0,right:0,height:rh,zIndex:3,
                         background:rowBg,
-                        borderBottom:`1px solid ${th.border}18`}}>
+                        borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth)}`}}>
 
                       {isMilestone?(
                         // ── Milestone diamond ──

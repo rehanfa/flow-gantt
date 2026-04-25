@@ -138,6 +138,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: The app needs a backend-ready auth seam now, but full auth UI and route guarding are intentionally deferred to later Milestone B slices.
 - Consequences: `gantt-app.jsx` can bootstrap and sign out through one interface while remaining behavior-stable; future auth UI, protected routing, and RBAC work should consume the normalized session DTO instead of raw HTTP payloads.
 
+### DEC-022
+- Date: 2026-04-25
+- Decision: Run **Milestone UX** as a **parallel** documentation and implementation track (**UX-1** through **UX-5**) focused on **Tasks** list and **Split/Gantt** shells. The track does not block Milestones A–D; ordering is defined in `docs/roadmap-and-phases.md` and copy-paste prompts live in `docs/prompt-Milestone-UX.md`. Count/badge treatment should reuse shared view tokens (e.g. `taskViewTokens.js`) so **mini** vs **subtle** vs alert styling stays consistent.
+- Rationale: Ship incremental UI polish without waiting for auth/billing milestones; keep scope UI-only unless a step explicitly records a domain or API change.
+- Consequences: Each UX step should update roadmap status (and a short stage update when closing a step); backend and auth work proceed on their own sequence. If product-visible count or overdue rules change, record a brief DEC or amend this entry rather than silent drift.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.

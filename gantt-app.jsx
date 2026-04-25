@@ -61,6 +61,9 @@ const G = ({th}) => (
     .nav-item.active{background:${th.navItemActiveBg}!important;border-radius:8px!important;color:${th.navItemActiveText}!important;}
     .nav-item.active span{color:${th.navItemActiveText}!important;}
     .row-hover:hover{background:${th.rowHoverBg}!important;}
+    .task-list-row.row-hover:hover{background:${th.night?"rgba(255,255,255,0.045)":"rgba(0,0,0,0.032)"}!important;}
+    .task-list-add-link:hover span{color:${th.accent}!important;}
+    .task-list-add-link:hover{background:${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.028)"}!important;border-radius:8px;}
     .btn-ghost:hover{background:${th.btnGhostBg}!important;border-radius:6px!important;}
     .task-bar:hover{filter:brightness(1.12);}
     .proj-card:hover{box-shadow:${th.night?"0 4px 24px rgba(96,165,250,0.08),0 1px 0 rgba(255,255,255,0.04)":"0 4px 20px rgba(0,0,0,.10)"}!important;transform:translateY(-2px);transition:all .18s;}

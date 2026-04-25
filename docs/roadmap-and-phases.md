@@ -8,6 +8,24 @@ Track execution order, stage status, and next actions.
 - **Milestone B (Access control):** #4 Signup/Auth, #5 Collaboration roles *(rate limiting design baseline; implementation starts with backend work)*.
 - **Milestone C (Monetization):** #6 Plan restrictions, #7 Payment integration *(rate limiting tuning by plan tier and endpoint class)*.
 - **Milestone D (Operations):** #8 Admin portal *(monitoring/alerts and operational limit adjustments)*.
+- **Milestone UX (parallel — Tasks & Split polish):** **UX-1** … **UX-5** — does not block Milestones A–D; incremental UI-only slices. Step prompts: [`docs/prompt-Milestone-UX.md`](prompt-Milestone-UX.md). Rationale: **DEC-022** in `docs/decision-log.md`.
+
+## Parallel track — Milestone UX (Tasks & Split)
+
+| Step | Focus | Acceptance (short) |
+|------|--------|----------------------|
+| **UX-1** | Tasks toolbar + responsive columns | Stable toolbar rhythm; desktop filters in popover; mid breakpoint hides lower-priority columns; helpful empty/filtered states. |
+| **UX-2** | Split rail + divider + toolbar parity | Wider divider hit area; elastic split header/search; Gantt/Split toolbar patterns aligned (`View`, assignee `compactLabel` when narrow). |
+| **UX-3** | Counts & badges | Shared pill variants (`mini` / `subtle` / default); tab Tasks title + overdue dot; Gantt tab counts aligned; inline manage counts consistent. |
+| **UX-4** | Focus & keyboard | `:focus-visible` on controls; Enter/Space on task rows where appropriate; `aria-label` / names on icon-only and divider. |
+| **UX-5** | Closure | Smoke tests for critical paths; `product-overview` UX bullets; roadmap stage updates; DEC tidy if rules drifted. |
+
+### UX stage status
+- UX-1: Not started
+- UX-2: Not started
+- UX-3: Not started
+- UX-4: Not started
+- UX-5: Not started
 
 ## Suggested PR Sequence
 - A1 architecture/skeleton docs
@@ -23,6 +41,7 @@ Track execution order, stage status, and next actions.
 - B1-B6 auth and permissions
 - C1-C5 plans and billing
 - D1-D4 admin and hardening
+- **Parallel (anytime after A5/A6):** UX-1 → UX-2 → UX-3 → UX-4 → UX-5 *(see `docs/prompt-Milestone-UX.md`)*
 
 ### Milestone B Detailed PR Sequence
 - B1 auth domain contracts and adapters (AuthService interface, session model, local/remote seam).

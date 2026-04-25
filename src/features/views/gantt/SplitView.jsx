@@ -77,7 +77,7 @@ export default function SplitView({project,members,onUpdateProject}){
     return(
       <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
         <GanttPanel project={project} members={members} onUpdateProject={onUpdateProject} compact={false}
-          hideLabelColumn={false} collapsed={collapsed} setCollapsed={setCollapsed}
+          hideLabelColumn={true} collapsed={collapsed} setCollapsed={setCollapsed}
           grpCollapsed={grpCollapsed} setGrpCollapsed={setGrpCollapsed}
           taskPanelVisible={false} onToggleTaskPanel={null}
           setModal={setModal} draftTask={draftTask}

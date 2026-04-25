@@ -1,9 +1,17 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTheme } from "../../../hooks/contexts.js";
 import Avatar from "../../../components/primitives/Avatar.jsx";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import { TYPE_META, COLORS_S, ROW_H, HEADER_H } from "../../../domain/constants/taskConstants.js";
 import { mkIS } from "../viewStyles.js";
+import {
+  TV,
+  splitRowPaddingLeft,
+  statusShortLabel,
+  priorityShortLabel,
+  listRowBorderAlpha,
+  taskCountPillStyle,
+} from "../shared/taskViewTokens.js";
 
 export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollapsed,setGrpCollapsed,setModal,filterAssignee="All",search="",onSearchChange,taskPanelScrollRef,onScrollSync}){
   const th=useTheme();
@@ -65,9 +73,10 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
     return rows;
   },[orderedGroups,grouped,grpCollapsed,collapsed]);
 
-  const rowH=(row)=>row.type==="group"?32:row.depth>0?34:ROW_H;
+  const rowH=(row)=>(row.type==="group"?32:ROW_H);
   const totalH=flatRows.reduce((s,r)=>s+rowH(r),0);
   const toggleCollapse=(id)=>setCollapsed(prev=>{const n=new Set(prev);n.has(id)?n.delete(id):n.add(id);return n;});
+  const [hoverTaskId,setHoverTaskId]=useState(null);
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
@@ -82,15 +91,15 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
         </div>
       </div>
 
-      <div style={{display:"flex",alignItems:"center",padding:"0 6px 0 8px",height:HEADER_H,
+      <div style={{display:"flex",alignItems:"center",padding:`0 8px 0 ${TV.splitIndentBase}px`,height:HEADER_H,
         borderBottom:`1px solid ${th.border}`,
         background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
-        flexShrink:0,gap:4}}>
-        <span style={{flex:1,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
-        <span style={{width:6,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5}} title="Status">S</span>
-        <span style={{width:6,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5,marginLeft:2}} title="Priority">P</span>
-        <span style={{width:16,color:th.textFaint,fontSize:9,fontWeight:700,textTransform:"uppercase",letterSpacing:.5,textAlign:"center"}}>Who</span>
-        <span style={{width:16}}/>
+        flexShrink:0,gap:6}}>
+        <span style={{flex:1,minWidth:0,color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.75}}>Name</span>
+        <span style={{width:26,color:th.textFaint,fontSize:8,fontWeight:700,textTransform:"uppercase",letterSpacing:.45,textAlign:"center"}} title="Status">Sta</span>
+        <span style={{width:26,color:th.textFaint,fontSize:8,fontWeight:700,textTransform:"uppercase",letterSpacing:.45,textAlign:"center"}} title="Priority">Pri</span>
+        <span style={{width:22,color:th.textFaint,fontSize:8,fontWeight:700,textTransform:"uppercase",letterSpacing:.45,textAlign:"center"}} title="Assignee">Who</span>
+        <span style={{width:18,flexShrink:0}}/>
       </div>
 
       <div ref={taskPanelScrollRef} style={{flex:1,overflowY:"auto",background:th.cardBg,position:"relative"}}
@@ -102,16 +111,19 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
           {flatRows.map((row)=>{
             const rh=rowH(row);
             if(row.type==="group"){
+              const gCount=(grouped[row.key]||[]).length;
               return(
                 <div key={row.key}
-                  style={{height:rh,display:"flex",alignItems:"center",padding:"0 10px",gap:6,
+                  style={{height:rh,display:"flex",alignItems:"center",padding:`${TV.groupHeaderPaddingY - 2}px ${TV.groupHeaderPaddingX - 6}px`,gap:8,
                     background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
-                    borderBottom:`1px solid ${th.border}22`,cursor:"pointer",userSelect:"none"}}
+                    borderBottom:`1px solid ${th.border}${listRowBorderAlpha(0)}`,cursor:"pointer",userSelect:"none"}}
                   onClick={()=>setGrpCollapsed(c=>({...c,[row.key]:!c[row.key]}))}>
-                  <span style={{color:th.textFaint,fontSize:8,transition:"transform .15s",display:"inline-block",
+                  <span style={{color:th.textFaint,fontSize:9,transition:"transform .15s",display:"inline-block",
                     transform:grpCollapsed[row.key]?"rotate(-90deg)":"rotate(0deg)"}}>▼</span>
                   <span style={{color:th.textMuted,fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,
-                    overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1}}>{row.label}</span>
+                    overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1,minWidth:0}}>{row.label}</span>
+                  <span style={taskCountPillStyle(th,{subtle:true})}>{gCount}</span>
+                  <div style={{flex:1,height:1,background:th.night?"rgba(255,255,255,0.07)":th.border,marginLeft:2,minWidth:8}}/>
                 </div>
               );
             }
@@ -123,17 +135,19 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
             const isDone=t.status==="Done";
             const prioColor={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"}[t.priority]||"#9ca3af";
             return(
-              <div key={t.id} className="row-hover"
+              <div key={t.id} className="row-hover task-list-row"
                 style={{height:rh,display:"flex",alignItems:"center",
-                  paddingLeft:8+depth*14,paddingRight:6,gap:4,
-                  borderBottom:`1px solid ${th.border}22`,
-                  background:"transparent",
+                  paddingLeft:splitRowPaddingLeft(depth),paddingRight:8,gap:4,
+                  borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth)}`,
+                  background:depth>0?(th.night?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)"):"transparent",
                   cursor:"pointer"}}
-                onClick={()=>setModal({mode:"edit",task:t})}>
+                onClick={()=>setModal({mode:"edit",task:t})}
+                onMouseEnter={()=>setHoverTaskId(t.id)}
+                onMouseLeave={()=>setHoverTaskId(null)}>
                 {/* Expand toggle */}
-                <span style={{width:12,flexShrink:0,cursor:hasKids?"pointer":"default",
-                  color:th.textFaint,fontSize:8,userSelect:"none",
-                  transition:"transform .15s",display:"inline-block",
+                <span style={{width:TV.chevronMinWidth,flexShrink:0,cursor:hasKids?"pointer":"default",
+                  color:th.textFaint,fontSize:TV.denseChevronFontSize,userSelect:"none",
+                  transition:"transform .15s",display:"inline-flex",alignItems:"center",justifyContent:"center",
                   transform:hasKids&&!isCollapsed?"rotate(90deg)":"rotate(0deg)"}}
                   onClick={e=>{e.stopPropagation();hasKids&&toggleCollapse(t.id);}}>
                   {hasKids?"▶":""}
@@ -146,7 +160,8 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
                     color:isDone?th.textFaint:(depth===0?th.textPrimary:th.textSub),
                     fontWeight:depth===0?600:400,
                     overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-                    textDecoration:isDone?"line-through":"none"}}>
+                    textDecoration:isDone?"line-through":"none",
+                    opacity:isDone?0.9:1}}>
                     {t.name}
                   </span>
                   {t.startDate&&t.endDate&&(
@@ -157,10 +172,18 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
                     </span>
                   )}
                 </div>
-                {/* Status dot */}
-                <div style={{width:6,height:6,borderRadius:"50%",background:COLORS_S[t.status]||"#9ca3af",flexShrink:0}} title={t.status}/>
-                {/* Priority dot */}
-                <div style={{width:6,height:6,borderRadius:"50%",background:prioColor,flexShrink:0,marginLeft:2}} title={t.priority}/>
+                {/* Status — dot + short label (matches Tasks tab semantics) */}
+                <div style={{width:26,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}} title={t.status}>
+                  <div style={{width:6,height:6,borderRadius:"50%",background:COLORS_S[t.status]||"#9ca3af"}}/>
+                  <span style={{fontSize:7,fontWeight:600,color:th.textFaint,lineHeight:1,maxWidth:24,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                    {statusShortLabel(t.status)}
+                  </span>
+                </div>
+                {/* Priority — dot + letter */}
+                <div style={{width:26,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}} title={t.priority}>
+                  <div style={{width:6,height:6,borderRadius:"50%",background:prioColor}}/>
+                  <span style={{fontSize:7,fontWeight:700,color:prioColor,lineHeight:1}}>{priorityShortLabel(t.priority)}</span>
+                </div>
                 {/* Avatar */}
                 {m
                   ?<Avatar name={m.avatar} color={m.color} size={16}/>
@@ -169,7 +192,9 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
                 <button title="Add child" onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
                   className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
                     fontSize:12,padding:"1px 3px",borderRadius:3,lineHeight:1,flexShrink:0,
-                    display:"flex",alignItems:"center",justifyContent:"center",width:16}}>+</button>
+                    display:"flex",alignItems:"center",justifyContent:"center",width:16,
+                    opacity:hoverTaskId===t.id?1:0,pointerEvents:hoverTaskId===t.id?"auto":"none",
+                    transition:"opacity .14s ease"}}>+</button>
               </div>
             );
           })}

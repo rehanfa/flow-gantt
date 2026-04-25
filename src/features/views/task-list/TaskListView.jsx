@@ -24,6 +24,17 @@ import {
 } from "../../../domain/services/taskService.js";
 import { mkIS, mkSS } from "../viewStyles.js";
 import { FilterPill } from "./FilterPill.jsx";
+import {
+  TV,
+  listRowPaddingLeft,
+  listConnectorLineLeft,
+  listAddChildRowPaddingLeft,
+  statusShortLabel,
+  priorityShortLabel,
+  listRowBorderAlpha,
+  listTreeThreadStyle,
+  taskCountPillStyle,
+} from "../shared/taskViewTokens.js";
 
 export default function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const th=useTheme();
@@ -36,6 +47,11 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const [filterOverdue,setFilterOverdue]=useState(false);
   const [mobileFilterOpen,setMobileFilterOpen]=useState(false);
   const mobileFilterRef=useRef(null);
+  /** Desktop toolbar: narrow band uses one Filters menu instead of many pills */
+  const [listDesktopFilterMenu,setListDesktopFilterMenu]=useState(false);
+  const [desktopFilterOpen,setDesktopFilterOpen]=useState(false);
+  const desktopFilterRef=useRef(null);
+  const [hoverTaskId,setHoverTaskId]=useState(null);
   const [collapsed,setCollapsed]=useState({});  // group collapse state — empty = all open
   // Pre-expand all tasks that have children so the view is fully expanded by default
   const [expanded,setExpanded]=useState(()=>{
@@ -56,6 +72,11 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     const h=(e)=>{if(mobileFilterRef.current&&!mobileFilterRef.current.contains(e.target))setMobileFilterOpen(false);};
     document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
   },[mobileFilterOpen]);
+  useEffect(()=>{
+    if(!desktopFilterOpen)return;
+    const h=(e)=>{if(desktopFilterRef.current&&!desktopFilterRef.current.contains(e.target))setDesktopFilterOpen(false);};
+    document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
+  },[desktopFilterOpen]);
   const setModal=(m)=>{
     setModalRaw(m);
     if(m)pushModal&&pushModal({m,project,groups,taskTypes,typeMeta,members,
@@ -137,7 +158,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     const m=memberMap[t.assigneeId];
     const hasKids=(t.children||[]).length>0;
     const isExp=expanded[t.id];
-    const pl=20+depth*22;
+    const pl=listRowPaddingLeft(depth);
     const doneSubs=(t.children||[]).filter(c=>c.status==="Done").length;
     const isDone=t.status==="Done";
     const isOverdue=t.endDate&&new Date(t.endDate)<new Date()&&t.status!=="Done";
@@ -156,18 +177,18 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
 
     return(
       <div key={t.id}>
-        <div className="row-hover"
+        <div className="row-hover task-list-row"
           style={{display:"flex",alignItems:"center",
             padding:`0 16px 0 ${pl}px`,
             minHeight:depth===0?46:40,
-            borderBottom:`1px solid ${th.border}22`,
-            background:dragId===t.id?"rgba(96,165,250,0.06)":"transparent",
+            borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth)}`,
+            background:dragId===t.id?"rgba(96,165,250,0.06)":depth>0?(th.night?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)"):"transparent",
             borderTop:dragOverId===t.id&&dragId!==t.id?`2px solid ${th.accent}`:"2px solid transparent",
-            cursor:"pointer",gap:0,transition:"background .1s",
+            cursor:"pointer",gap:0,transition:"background .12s,opacity .12s",
             opacity:dragId===t.id?0.5:1,
           }}
-          onMouseEnter={()=>{if(dragId&&depth===0&&(t.group||"General")===dragGroup.current)setDragOverId(t.id);}}
-          onMouseLeave={()=>{if(dragId)setDragOverId(null);}}
+          onMouseEnter={()=>{setHoverTaskId(t.id);if(dragId&&depth===0&&(t.group||"General")===dragGroup.current)setDragOverId(t.id);}}
+          onMouseLeave={()=>{setHoverTaskId(null);if(dragId)setDragOverId(null);}}
           onClick={()=>setModal({mode:"edit",task:t})}>
 
           {/* Drag handle — depth 0, desktop only */}
@@ -175,9 +196,9 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
             <div
               onMouseDown={e=>startDrag(e,t)}
               onClick={e=>e.stopPropagation()}
-              style={{width:18,height:30,display:"flex",alignItems:"center",justifyContent:"center",
+              style={{width:TV.dragHandleWidth,height:30,display:"flex",alignItems:"center",justifyContent:"center",
                 cursor:"grab",flexShrink:0,marginLeft:-4,marginRight:4,
-                color:th.textFaint,opacity:.5,userSelect:"none"}}
+                color:th.textFaint,opacity:hoverTaskId===t.id?1:0.22,userSelect:"none",transition:"opacity .15s ease"}}
               title="Drag to reorder">
               <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
                 <circle cx="2.5" cy="2.5" r="1.5"/><circle cx="7.5" cy="2.5" r="1.5"/>
@@ -186,12 +207,12 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
               </svg>
             </div>
           ):(
-            <div style={{width:depth===0&&!isSmall&&!toolbarCompact?18:0,flexShrink:0}}/>
+            <div style={{width:depth===0&&!isSmall&&!toolbarCompact?TV.dragHandleWidth:0,flexShrink:0}}/>
           )}
-          <div style={{width:22,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}
+          <div style={{width:TV.chevronMinWidth,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}
             onClick={hasKids?e=>{e.stopPropagation();toggleExpand(t.id);}:undefined}>
             {hasKids
-              ?<span style={{color:th.textFaint,fontSize:9,cursor:"pointer",userSelect:"none",
+              ?<span style={{color:th.textFaint,fontSize:TV.listChevronFontSize,cursor:"pointer",userSelect:"none",
                   transition:"transform .15s",display:"inline-block",transform:isExp?"rotate(90deg)":"rotate(0deg)"}}>▶</span>
               :<span/>}
           </div>
@@ -211,16 +232,15 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                 fontWeight:depth===0?600:400,
                 overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
                 textDecoration:isDone?"line-through":"none",
+                opacity:isDone?0.9:1,
               }}>{t.name}</span>
               {hasKids&&(
-                <span style={{fontSize:9,fontWeight:700,color:th.textFaint,
-                  background:th.night?"rgba(255,255,255,0.08)":th.border,
-                  padding:"1px 6px",borderRadius:10,flexShrink:0,whiteSpace:"nowrap"}}>
+                <span style={taskCountPillStyle(th,{mini:true})}>
                   {doneSubs}/{(t.children||[]).length}
                 </span>
               )}
             </div>
-            {t.startDate&&t.endDate&&(
+            {t.startDate&&t.endDate&&(depth>0||isSmall||toolbarCompact)&&(
               <span style={{
                 fontSize:9,color:th.textFaint,whiteSpace:"nowrap",
                 fontWeight:400,lineHeight:1,
@@ -248,8 +268,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           )}
           {!(isSmall||toolbarCompact)&&depth>0&&<div style={{width:88,flexShrink:0}}/>}
 
-          {/* Progress mini-bar */}
-          {!(isSmall||toolbarCompact)&&depth===0&&(
+          {/* Progress mini-bar — hidden when toolbar is mid-width */}
+          {!(isSmall||toolbarCompact)&&!listHideProgress&&depth===0&&(
             <div style={{width:66,flexShrink:0,paddingRight:14,display:"flex",flexDirection:"column",gap:2,alignItems:"flex-end"}}>
               <span style={{fontSize:9,color:th.textFaint,fontWeight:600}}>{t.progress||0}%</span>
               <div style={{width:52,height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
@@ -258,60 +278,69 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
               </div>
             </div>
           )}
-          {!(isSmall||toolbarCompact)&&depth>0&&<div style={{width:66,flexShrink:0}}/>}
+          {!(isSmall||toolbarCompact)&&!listHideProgress&&depth>0&&<div style={{width:66,flexShrink:0}}/>}
 
-          {/* Assignee */}
+          {/* Assignee — optional avatar-only when toolbar is tight */}
           {!(isSmall||toolbarCompact)&&(
-            <div style={{width:140,flexShrink:0,display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end",paddingRight:14}}>
+            <div style={{
+              width:listAssigneeAvatarOnly?48:140,flexShrink:0,display:"flex",alignItems:"center",
+              gap:listAssigneeAvatarOnly?0:6,justifyContent:"flex-end",
+              paddingRight:listAssigneeAvatarOnly?8:14,
+            }}>
               {m?<>
-                <Avatar name={m.avatar} color={m.color} size={20}/>
-                <span style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:90}}>{m.name}</span>
+                <span title={listAssigneeAvatarOnly?m.name:undefined} style={{display:"inline-flex"}}>
+                  <Avatar name={m.avatar} color={m.color} size={20}/>
+                </span>
+                {!listAssigneeAvatarOnly&&(
+                  <span style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:90}}>{m.name}</span>
+                )}
               </>:<span style={{fontSize:11,color:th.textFaint}}>—</span>}
             </div>
           )}
 
-          {/* Priority */}
-          <div style={{width:76,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
-            <span style={{display:"inline-flex",alignItems:"center",gap:5,
-              padding:"2px 8px",borderRadius:20,
-              background:prioColor+"18",
-              fontSize:10,fontWeight:600,color:prioColor,
-              whiteSpace:"nowrap"}}>
-              <div style={{width:6,height:6,borderRadius:"50%",background:prioColor,flexShrink:0}}/>
-              {t.priority}
-            </span>
-          </div>
-
-          {/* Status pill */}
-          <div style={{width:86,flexShrink:0,display:"flex",justifyContent:"flex-end"}}>
+          {/* Priority — dot + letter; full label in title */}
+          <div style={{width:48,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}} title={t.priority}>
             <span style={{display:"inline-flex",alignItems:"center",gap:4,
-              padding:"3px 9px",borderRadius:20,
-              fontSize:10,fontWeight:600,
-              background:sp.bg,color:sp.color,
+              padding:"2px 7px",borderRadius:20,
+              background:prioColor+"14",
+              fontSize:9,fontWeight:700,color:prioColor,
               whiteSpace:"nowrap"}}>
-              {t.status==="In Progress"?"In Progress":t.status==="In Review"?"In Review":t.status}
+              <div style={{width:5,height:5,borderRadius:"50%",background:prioColor,flexShrink:0}}/>
+              {priorityShortLabel(t.priority)}
             </span>
           </div>
 
-          {/* Add child */}
+          {/* Status — compact text; full status in title */}
+          <div style={{width:74,flexShrink:0,display:"flex",justifyContent:"flex-end"}} title={t.status}>
+            <span style={{display:"inline-flex",alignItems:"center",gap:4,
+              padding:"3px 8px",borderRadius:20,
+              fontSize:9,fontWeight:600,
+              background:sp.bg,color:sp.color,
+              whiteSpace:"nowrap",maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis"}}>
+              {statusShortLabel(t.status)}
+            </span>
+          </div>
+
+          {/* Add child — always visible on touch/compact; desktop shows on row hover */}
           <button title="Add child task"
             onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
             className="btn-ghost"
             style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
               fontSize:15,padding:"2px 4px",borderRadius:4,lineHeight:1,marginLeft:4,flexShrink:0,width:22,
-              display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+              display:"flex",alignItems:"center",justifyContent:"center",
+              opacity:isSmall||toolbarCompact||hoverTaskId===t.id?1:0,pointerEvents:isSmall||toolbarCompact||hoverTaskId===t.id?"auto":"none",
+              transition:"opacity .14s ease"}}>+</button>
         </div>
 
         {/* Children */}
         {isExp&&hasKids&&(
           <div style={{position:"relative"}}>
-            <div style={{position:"absolute",left:pl+28,top:0,bottom:8,width:1,
-              background:th.night?"rgba(255,255,255,0.08)":th.border,pointerEvents:"none"}}/>
+            <div style={{position:"absolute",left:listConnectorLineLeft(depth),top:0,bottom:8,...listTreeThreadStyle(th)}}/>
             {renderRows(t.children||[],depth+1)}
             <div className="btn-ghost"
-              style={{padding:`5px 16px 5px ${pl+36}px`,cursor:"pointer",
+              style={{padding:`5px 16px 5px ${listAddChildRowPaddingLeft(depth)}px`,cursor:"pointer",
                 display:"flex",alignItems:"center",gap:5,
-                borderBottom:`1px solid ${th.night?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)"}`}}
+                borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth + 1)}`}}
               onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})}>
               <span style={{color:th.textFaint,fontSize:11}}>+ Add child to <em style={{fontStyle:"normal",color:meta.color}}>{t.name}</em></span>
             </div>
@@ -325,12 +354,30 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const isSmall=isMobile||isTablet;
   const toolbarRef=useRef(null);
   const [toolbarCompact,setToolbarCompact]=useState(false);
+  /** Desktop-only: between full and <900px toolbar — drop Progress, then assignee name */
+  const [listHideProgress,setListHideProgress]=useState(false);
+  const [listAssigneeAvatarOnly,setListAssigneeAvatarOnly]=useState(false);
   const [csvOpen,setCsvOpen]=useState(false);
   const csvRef=useRef(null);
   useEffect(()=>{
     const el=toolbarRef.current; if(!el)return;
-    const ro=new ResizeObserver(([e])=>setToolbarCompact(e.contentRect.width<900));
-    ro.observe(el); return()=>ro.disconnect();
+    const apply=(w)=>{
+      setToolbarCompact(w<900);
+      const desktopWide=w>=900;
+      setListDesktopFilterMenu(desktopWide&&w<1200);
+      if(!desktopWide||w>=1200)setDesktopFilterOpen(false);
+      if(w>=900){
+        setListHideProgress(w<1060);
+        setListAssigneeAvatarOnly(w<1000);
+      }else{
+        setListHideProgress(false);
+        setListAssigneeAvatarOnly(false);
+      }
+    };
+    const ro=new ResizeObserver(([e])=>apply(e.contentRect.width));
+    ro.observe(el);
+    apply(el.getBoundingClientRect().width);
+    return()=>ro.disconnect();
   },[]);
   useEffect(()=>{
     if(!csvOpen)return;
@@ -339,6 +386,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   },[csvOpen]);
 
   const anyFilter=filterType!=="All"||filterS!=="All"||filterP!=="All"||filterAssignee!=="All"||search||filterOverdue;
+  const filterDimCount=[filterType,filterS,filterP,filterAssignee].filter(v=>v!=="All").length+(filterOverdue?1:0);
   const clearFilters=()=>{setFilterType("All");setFilterS("All");setFilterP("All");setFilterAssignee("All");setSearch("");setFilterOverdue(false);};
 
   return(
@@ -367,7 +415,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                 color:(mobileFilterOpen||anyFilter)?th.accent:th.textMuted,
                 cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-              Filter{anyFilter&&<span style={{background:th.accent,color:"#fff",borderRadius:20,fontSize:9,fontWeight:700,padding:"1px 5px",marginLeft:2}}>{[filterType,filterS,filterP,filterAssignee].filter(v=>v!=="All").length+(filterOverdue?1:0)}</span>}
+              Filter{filterDimCount>0&&<span style={{background:th.accent,color:"#fff",borderRadius:20,fontSize:9,fontWeight:700,padding:"1px 5px",marginLeft:2}}>{filterDimCount}</span>}
             </button>
             {mobileFilterOpen&&(
               <div style={{position:"fixed",top:"auto",right:16,zIndex:9000,width:220,
@@ -427,37 +475,95 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           </div>
         )}
 
-        {/* Desktop: filter pills */}
+        {/* Desktop: filter pills — or one Filters menu when toolbar is mid-width */}
         {!(isSmall||toolbarCompact)&&(<>
           <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
-          <div style={{display:"flex",gap:5,alignItems:"center",flex:1,minWidth:0,flexWrap:"nowrap"}}>
-            <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
-            <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
-            <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
-            <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
-            <button onClick={()=>setFilterOverdue(v=>!v)}
-              style={{height:28,padding:"0 10px",borderRadius:20,
-                border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
-                background:filterOverdue?"#ef444418":th.inputBg,
-                color:filterOverdue?"#ef4444":th.textMuted,
-                cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
-                display:"flex",alignItems:"center",gap:5,flexShrink:0,transition:"all .15s"}}>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
-              Overdue
-              {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
-            </button>
-            {anyFilter&&(
-              <button onClick={clearFilters}
-                style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
-                  background:th.accent+"15",color:th.accent,cursor:"pointer",
-                  fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                Clear
+          {listDesktopFilterMenu?(
+            <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center"}}>
+            <div ref={desktopFilterRef} style={{position:"relative",flexShrink:0}}>
+              <button type="button" onClick={()=>setDesktopFilterOpen(v=>!v)}
+                style={{height:30,padding:"0 12px",borderRadius:20,display:"flex",alignItems:"center",gap:6,
+                  border:`1px solid ${(desktopFilterOpen||filterDimCount>0)?th.accent:th.border}`,
+                  background:(desktopFilterOpen||filterDimCount>0)?th.accent+"12":"none",
+                  color:(desktopFilterOpen||filterDimCount>0)?th.accent:th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:500,transition:"all .15s"}}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+                Filters
+                {filterDimCount>0&&<span style={{background:th.accent,color:"#fff",borderRadius:20,fontSize:9,fontWeight:700,padding:"1px 6px",marginLeft:1}}>{filterDimCount}</span>}
               </button>
-            )}
-          </div>
+              {desktopFilterOpen&&(
+                <div style={{position:"absolute",left:0,top:"calc(100% + 6px)",zIndex:9000,width:240,
+                  background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,
+                  boxShadow:"0 8px 30px rgba(0,0,0,.15)",padding:"6px",animation:"fadeIn .12s ease"}}>
+                  <div style={{padding:"4px 8px 3px",fontSize:9,fontWeight:700,color:th.textFaint,textTransform:"uppercase",letterSpacing:.6}}>Filters</div>
+                  {[
+                    {label:"Type",value:filterType,set:setFilterType,opts:taskTypes},
+                    {label:"Status",value:filterS,set:setFilterS,opts:STATUSES},
+                    {label:"Priority",value:filterP,set:setFilterP,opts:PRIORITIES},
+                    {label:"Assignee",value:filterAssignee,set:setFilterAssignee,opts:members.map(m=>({v:m.id,l:m.name}))},
+                  ].map(({label,value,set,opts})=>(
+                    <div key={label} style={{padding:"4px 8px"}}>
+                      <div style={{fontSize:10,color:th.textMuted,marginBottom:3}}>{label}</div>
+                      <select value={value} onChange={e=>set(e.target.value)}
+                        style={{...tSS,width:"100%",fontSize:12,height:30}}>
+                        <option value="All">All {label}s</option>
+                        {opts.map(o=>{const v=o.v||o;const l=o.l||o;return <option key={v} value={v}>{l}</option>;})}
+                      </select>
+                    </div>
+                  ))}
+                  <div style={{padding:"4px 8px"}}>
+                    <button type="button" onClick={()=>setFilterOverdue(v=>!v)}
+                      style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+                        background:filterOverdue?"#ef444418":"none",color:filterOverdue?"#ef4444":th.textMuted,
+                        cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
+                        display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                      Overdue {filterOverdue?"✓":""}
+                    </button>
+                  </div>
+                  {anyFilter&&(
+                    <div style={{padding:"4px 8px 2px"}}>
+                      <button type="button" onClick={()=>{clearFilters();setDesktopFilterOpen(false);}}
+                        style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${th.accent}`,
+                          background:th.accent+"15",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
+                        Clear All Filters
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            </div>
+          ):(
+            <div style={{display:"flex",gap:5,alignItems:"center",flex:1,minWidth:0,flexWrap:"nowrap"}}>
+              <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
+              <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
+              <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
+              <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
+              <button type="button" onClick={()=>setFilterOverdue(v=>!v)}
+                style={{height:28,padding:"0 10px",borderRadius:20,
+                  border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+                  background:filterOverdue?"#ef444418":th.inputBg,
+                  color:filterOverdue?"#ef4444":th.textMuted,
+                  cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
+                  display:"flex",alignItems:"center",gap:5,flexShrink:0,transition:"all .15s"}}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Overdue
+                {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
+              </button>
+              {anyFilter&&(
+                <button type="button" onClick={clearFilters}
+                  style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
+                    background:th.accent+"15",color:th.accent,cursor:"pointer",
+                    fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
           <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
           {(()=>{
             const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
@@ -529,8 +635,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
         borderBottom:`1px solid ${th.border}`,
         background:th.night?"rgba(255,255,255,0.02)":th.panelBg||"rgba(0,0,0,0.02)",
         flexShrink:0,gap:0}}>
-        {/* drag handle(18) + expand(22) + colorbar+icon(19) */}
-        <div style={{width:!(isSmall||toolbarCompact)?18+22+19:22+19,flexShrink:0}}/>
+        {/* drag handle + expand + colorbar+icon */}
+        <div style={{width:!(isSmall||toolbarCompact)?TV.dragHandleWidth+TV.chevronMinWidth+TV.typeBarIconCluster:TV.chevronMinWidth+TV.typeBarIconCluster,flexShrink:0}}/>
         {/* Name */}
         <div style={{flex:1}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Name</span>
@@ -540,19 +646,21 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Due</span>
         </div>}
         {/* Progress: width:66 */}
-        {!(isSmall||toolbarCompact)&&<div style={{width:66,flexShrink:0,textAlign:"center"}}>
+        {!(isSmall||toolbarCompact)&&!listHideProgress&&<div style={{width:66,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Progress</span>
         </div>}
-        {/* Assignee: width:140 */}
-        {!(isSmall||toolbarCompact)&&<div style={{width:140,flexShrink:0,textAlign:"center"}}>
-          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
+        {/* Assignee */}
+        {!(isSmall||toolbarCompact)&&<div style={{width:listAssigneeAvatarOnly?48:140,flexShrink:0,textAlign:"center"}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}} title={listAssigneeAvatarOnly?"Hover avatar for name":undefined}>
+            {listAssigneeAvatarOnly?"Who":"Assignee"}
+          </span>
         </div>}
         {/* Priority */}
-        <div style={{width:76,flexShrink:0,textAlign:"center"}}>
+        <div style={{width:48,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Priority</span>
         </div>
-        {/* Status: width:86 */}
-        <div style={{width:86,flexShrink:0,textAlign:"center"}}>
+        {/* Status */}
+        <div style={{width:74,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Status</span>
         </div>
         {/* Add child button placeholder */}
@@ -564,23 +672,21 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           const tasks=grouped[grp]||[];
           return(
           <div key={grp}>
-            <div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 16px",
+            <div style={{display:"flex",alignItems:"center",gap:8,padding:`${TV.groupHeaderPaddingY}px ${TV.groupHeaderPaddingX}px`,
               background:th.night?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
-              cursor:"pointer",borderBottom:`1px solid ${th.border}22`,userSelect:"none"}}
+              cursor:"pointer",borderBottom:`1px solid ${th.border}${listRowBorderAlpha(0)}`,userSelect:"none"}}
               onClick={()=>setCollapsed(c=>({...c,[grp]:!c[grp]}))}>
               <span style={{color:th.textFaint,fontSize:9,transition:"transform .15s",display:"inline-block",
                 transform:collapsed[grp]?"rotate(-90deg)":"rotate(0deg)"}}>▼</span>
               <span style={{fontWeight:700,fontSize:11,color:th.textMuted,textTransform:"uppercase",letterSpacing:1}}>{grp}</span>
-              <span style={{fontSize:10,color:th.textFaint,fontWeight:500,
-                background:th.night?"rgba(255,255,255,0.07)":th.border,
-                padding:"0px 7px",borderRadius:10,lineHeight:"18px"}}>{tasks.length}</span>
+              <span style={taskCountPillStyle(th,{subtle:true})}>{tasks.length}</span>
               <div style={{flex:1,height:1,background:th.night?"rgba(255,255,255,0.07)":th.border,marginLeft:4}}/>
             </div>
             {!collapsed[grp]&&renderRows(tasks)}
             {!collapsed[grp]&&(
-              <div className="btn-ghost" style={{padding:"5px 14px 5px 28px",cursor:"pointer",display:"flex",alignItems:"center",gap:5}}
+              <div className="task-list-add-link" style={{padding:"7px 14px 9px 28px",cursor:"pointer",display:"flex",alignItems:"center",gap:6}}
                 onClick={()=>setModal({mode:"new",defaultGroup:grp})}>
-                <span style={{color:th.textFaint,fontSize:10}}>+ Add task</span>
+                <span style={{color:th.textMuted,fontSize:11,fontWeight:500,letterSpacing:.02}}>+ Add task to this group</span>
               </div>
             )}
           </div>
