@@ -39,6 +39,27 @@ export function removeProjectGroupAndMoveTasks({ project, groups, groupName, mov
   return { ...project, groups: finalGroups, tasks: finalTasks };
 }
 
+/** Move tasks off every group name that exists on `project` but not in `newGroupList`, then drop those names from the project. Order-safe for multiple removals. */
+export function migrateTasksForRemovedGroups(project, newGroupList) {
+  const target = newGroupList?.length ? [...newGroupList] : ["General"];
+  const oldGroups = project.groups?.length ? [...project.groups] : ["General"];
+  const removed = oldGroups.filter((g) => !target.includes(g));
+  let next = project;
+  let currentGroups = [...oldGroups];
+  for (const groupName of removed) {
+    const moveTo = target.find((g) => g !== groupName) || target[0] || "General";
+    next = removeProjectGroupAndMoveTasks({
+      project: next,
+      groups: currentGroups,
+      groupName,
+      moveTo,
+      renames: {},
+    });
+    currentGroups = next.groups || [];
+  }
+  return next;
+}
+
 export function saveProjectTaskTypes(project, types, meta) {
   return { ...project, taskTypes: types, typeMeta: meta };
 }

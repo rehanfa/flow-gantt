@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { migrateTasksForRemovedGroups, removeProjectGroupAndMoveTasks } from "../../src/domain/services/projectSettingsService.js";
+
+describe("migrateTasksForRemovedGroups", () => {
+  it("moves tasks when one group is dropped from the list", () => {
+    const project = {
+      id: "p1",
+      groups: ["Planning", "Design", "QA"],
+      tasks: [{ id: "t1", name: "Wireframe", group: "Design", children: [] }],
+    };
+    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"]);
+    expect(next.groups).toEqual(["Planning", "QA"]);
+    expect(next.tasks[0].group).toBe("Planning");
+  });
+
+  it("handles two removed groups in one save", () => {
+    const project = {
+      id: "p1",
+      groups: ["A", "B", "C"],
+      tasks: [
+        { id: "t1", name: "a", group: "A", children: [] },
+        { id: "t2", name: "b", group: "B", children: [] },
+      ],
+    };
+    const next = migrateTasksForRemovedGroups(project, ["C"]);
+    expect(next.groups).toEqual(["C"]);
+    expect(next.tasks.map((t) => t.group)).toEqual(["C", "C"]);
+  });
+
+  it("returns the same project when no groups were removed", () => {
+    const project = {
+      id: "p1",
+      groups: ["Planning", "QA"],
+      tasks: [],
+    };
+    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"]);
+    expect(next).toBe(project);
+  });
+});
+
+describe("removeProjectGroupAndMoveTasks", () => {
+  it("keeps nested children when merging down to one group", () => {
+    const project = {
+      id: "p1",
+      groups: ["A", "B"],
+      tasks: [
+        { id: "a1", name: "A1", group: "A", children: [{ id: "a1c", name: "Child", group: "A", children: [] }] },
+        { id: "b1", name: "B1", group: "B", children: [] },
+      ],
+    };
+    const next = removeProjectGroupAndMoveTasks({
+      project,
+      groups: ["A", "B"],
+      groupName: "B",
+      moveTo: "A",
+      renames: {},
+    });
+    expect(next.groups).toEqual(["A"]);
+    expect(next.tasks).toHaveLength(2);
+    const withKids = next.tasks.find((t) => t.id === "a1");
+    expect(withKids?.children?.length).toBe(1);
+    expect(withKids?.children[0].id).toBe("a1c");
+    expect(next.tasks.find((t) => t.id === "b1")?.group).toBe("A");
+  });
+});

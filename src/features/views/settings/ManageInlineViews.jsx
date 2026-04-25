@@ -14,6 +14,51 @@ import {
 } from "../../../domain/services/projectSettingsService.js";
 import { mkIS } from "../viewStyles.js";
 
+function countDescendantsInTree(children) {
+  let n = 0;
+  for (const c of children || []) {
+    n += 1 + countDescendantsInTree(c.children);
+  }
+  return n;
+}
+
+/** Top-level roots per group (matches Task / Gantt / Split group row counts). */
+function topLevelTasksByGroup(topLevelTasks) {
+  const counts = {};
+  for (const t of topLevelTasks || []) {
+    const g = t.group || "General";
+    counts[g] = (counts[g] || 0) + 1;
+  }
+  return counts;
+}
+
+/** All nodes under each top-level root’s section (for remove confirmation). */
+function sectionNodeCountsByGroup(topLevelTasks) {
+  const counts = {};
+  for (const t of topLevelTasks || []) {
+    const g = t.group || "General";
+    counts[g] = (counts[g] || 0) + 1 + countDescendantsInTree(t.children);
+  }
+  return counts;
+}
+
+function applyConfirmGroupRemoval(project, groupsList, confirmRemove, renamesObj) {
+  const { idx, moveTo } = confirmRemove;
+  const name = groupsList[idx];
+  const newGroups = groupsList.filter((_, i) => i !== idx);
+  renamesObj[name] = moveTo;
+  return {
+    nextProject: removeProjectGroupAndMoveTasks({
+      project,
+      groups: groupsList,
+      groupName: name,
+      moveTo,
+      renames: renamesObj,
+    }),
+    newGroups,
+  };
+}
+
 const TYPE_ICONS = ["✅", "⚡", "📖", "◎", "🐛", "⚑", "◆", "🔧", "📌", "🎯", "🚀", "💡", "🔥", "⭐", "🏷️", "📋"];
 const TYPE_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#64748b", "#ef4444", "#f59e0b", "#ec4899", "#1d4ed8", "#6d28d9", "#047857", "#334155", "#b91c1c", "#b45309", "#9d174d", "#0369a1", "#065f46", "#4f46e5", "#0f766e"];
 
@@ -248,10 +293,24 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
   const [dirty, setDirty] = useState(false);
   const renamesRef = useRef({});
   useEffect(() => { renamesRef.current = {}; }, []);
-  const taskCounts = useMemo(() => { const counts = {}; collectAll(project.tasks || []).forEach((t) => { const g = t.group || "General"; counts[g] = (counts[g] || 0) + 1; }); return counts; }, [project.tasks]);
+  const { topLevelTaskCounts, sectionTaskCounts } = useMemo(() => {
+    const tasks = project.tasks || [];
+    return { topLevelTaskCounts: topLevelTasksByGroup(tasks), sectionTaskCounts: sectionNodeCountsByGroup(tasks) };
+  }, [project.tasks]);
   const save = (grpsOverride) => {
-    const grps = grpsOverride || groups;
-    onUpdateProject(saveProjectGroups({ project, groups: grps, editing, renames: renamesRef.current }));
+    let proj = project;
+    let grps = grpsOverride ?? groups;
+    let ed = editing;
+    if (confirmRemove) {
+      const { nextProject, newGroups } = applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current);
+      proj = nextProject;
+      grps = grpsOverride ?? newGroups;
+      setGroups(newGroups);
+      setConfirmRemove(null);
+      setEditing(null);
+      ed = null;
+    }
+    onUpdateProject(saveProjectGroups({ project: proj, groups: grps, editing: ed, renames: renamesRef.current }));
     showToast("Groups saved", "success");
     setDirty(false);
   };
@@ -268,8 +327,9 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
   const removeGroup = (idx) => {
     if (groups.length <= 1) return;
     const name = groups[idx];
-    const hasTasks = collectAll(project.tasks || []).some((t) => (t.group || "General") === name);
+    const hasTasks = (topLevelTaskCounts[name] || 0) > 0;
     if (hasTasks) {
+      setEditing(null);
       const defaultTarget = groups.find((_, i) => i !== idx) || groups[0];
       setConfirmRemove({ idx, moveTo: defaultTarget });
     } else {
@@ -279,14 +339,12 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
   };
   const confirmRemoveGroup = () => {
     if (!confirmRemove) return;
-    const { idx, moveTo } = confirmRemove;
-    const name = groups[idx];
-    const newGroups = groups.filter((_, i) => i !== idx);
-    renamesRef.current[name] = moveTo;
+    const { moveTo } = confirmRemove;
+    const { nextProject, newGroups } = applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current);
     setGroups(newGroups);
-    setDirty(true);
     setConfirmRemove(null);
-    onUpdateProject(removeProjectGroupAndMoveTasks({ project, groups, groupName: name, moveTo, renames: renamesRef.current }));
+    setEditing(null);
+    onUpdateProject(nextProject);
     showToast(`Group removed, tasks moved to "${moveTo}"`, "success");
     setDirty(false);
   };
@@ -304,7 +362,7 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 20, marginTop: dirty ? 0 : 16 }}>
           {groups.map((g, i) => {
-            const count = taskCounts[g] || 0;
+            const count = topLevelTaskCounts[g] || 0;
             const isEditing = editing?.idx === i;
             return (
               <React.Fragment key={i}>
@@ -321,7 +379,7 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
                   <button onClick={() => removeGroup(i)} className="btn-ghost" disabled={groups.length <= 1} style={{ background: "none", border: `1px solid ${groups.length <= 1 ? "transparent" : "#fecaca"}`, color: groups.length <= 1 ? th.textFaint : "#ef4444", cursor: groups.length <= 1 ? "not-allowed" : "pointer", fontSize: 11, padding: "4px 9px", borderRadius: 7, flexShrink: 0, opacity: groups.length <= 1 ? 0.4 : 1 }}>Remove</button>
                 </div>
 
-                {confirmRemove?.idx === i && <div style={{ padding: "12px 16px", borderTop: "1px solid #fecaca", background: "#fef2f2", borderRadius: "0 0 12px 12px" }}><div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Move {taskCounts[g] || 0} task{(taskCounts[g] || 0) !== 1 ? "s" : ""} from "{g}" to:</div><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><select value={confirmRemove.moveTo} onChange={(e) => setConfirmRemove((v) => ({ ...v, moveTo: e.target.value }))} style={{ ...tIS, flex: 1, minWidth: 120, height: 32, fontSize: 12, background: "#fff" }}>{groups.filter((_, gi) => gi !== i).map((grp) => <option key={grp} value={grp}>{grp}</option>)}</select><button onClick={confirmRemoveGroup} style={{ padding: "4px 14px", height: 32, borderRadius: 7, border: "none", background: "#ef4444", color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Confirm Remove</button><button onClick={() => setConfirmRemove(null)} style={{ padding: "4px 10px", height: 32, borderRadius: 7, border: "1px solid #fecaca", background: "none", color: "#dc2626", cursor: "pointer", fontSize: 12, flexShrink: 0 }}>Cancel</button></div></div>}
+                {confirmRemove?.idx === i && <div style={{ padding: "12px 16px", borderTop: "1px solid #fecaca", background: "#fef2f2", borderRadius: "0 0 12px 12px" }}><div style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Move {sectionTaskCounts[g] || 0} task{(sectionTaskCounts[g] || 0) !== 1 ? "s" : ""} from "{g}" to:</div><div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><select value={confirmRemove.moveTo} onChange={(e) => setConfirmRemove((v) => ({ ...v, moveTo: e.target.value }))} style={{ ...tIS, flex: 1, minWidth: 120, height: 32, fontSize: 12, background: "#fff" }}>{groups.filter((_, gi) => gi !== i).map((grp) => <option key={grp} value={grp}>{grp}</option>)}</select><button onClick={confirmRemoveGroup} style={{ padding: "4px 14px", height: 32, borderRadius: 7, border: "none", background: "#ef4444", color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>Confirm Remove</button><button onClick={() => setConfirmRemove(null)} style={{ padding: "4px 10px", height: 32, borderRadius: 7, border: "1px solid #fecaca", background: "none", color: "#dc2626", cursor: "pointer", fontSize: 12, flexShrink: 0 }}>Cancel</button></div></div>}
               </React.Fragment>
             );
           })}

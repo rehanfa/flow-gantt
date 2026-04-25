@@ -26,7 +26,7 @@ import {
 } from "../../domain/utils/dateUtils.js";
 import { uid } from "../../domain/utils/taskTree.js";
 import { mkIS, mkSS } from "../views/viewStyles.js";
-import { saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
+import { migrateTasksForRemovedGroups, saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
 import { buildProjectFromForm, createDefaultProjectForm } from "../../domain/services/projectService.js";
 
 function ChildRow({ child, members, onSave, onDelete, typeMeta }) {
@@ -316,7 +316,8 @@ export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const renamesRef = useRef({});
   useEffect(() => { renamesRef.current = {}; }, []);
   const save = () => {
-    onUpdateProject(saveProjectGroups({ project, groups, editing, renames: renamesRef.current }));
+    const migrated = migrateTasksForRemovedGroups(project, groups);
+    onUpdateProject(saveProjectGroups({ project: migrated, groups, editing, renames: renamesRef.current }));
     onClose();
   };
   const commitEdit = (idx) => {

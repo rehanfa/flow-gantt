@@ -55,6 +55,28 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByText("New Year's Day").first()).toBeVisible();
   });
 
+  test("adds and removes an empty task group on Groups tab", async ({ page }) => {
+    const groupName = "SmokeEmptyGroup";
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Groups");
+    await expect(page.getByRole("heading", { name: "Task Groups" })).toBeVisible();
+
+    await page.getByPlaceholder("e.g. Design, Backend, Release…").fill(groupName);
+    await page.getByRole("button", { name: "+ Add" }).click();
+    await expect(page.getByText(groupName, { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("Groups saved").first()).toBeVisible();
+
+    // New group is appended after seed groups (Planning, Design, Development, QA) — target its Remove button.
+    await page.getByRole("button", { name: "Remove" }).last().click();
+    await expect(page.getByText(groupName, { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("Groups saved").first()).toBeVisible();
+    await expect(page.getByText(groupName, { exact: true })).toHaveCount(0);
+  });
+
   test("creates edits and deletes a task", async ({ page }) => {
     await openProjectAtlas(page);
     await openProjectTab(page, "Tasks");
