@@ -33,6 +33,19 @@ function holidaysToCSV(holidays) {
   return [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
 }
 
+function mergePresetIntoHolidays(prev, preset) {
+  const merged = [...prev];
+  let added = 0;
+  for (const p of preset) {
+    if (!merged.some((h) => h.date === p.date && h.region === p.region)) {
+      merged.push(p);
+      added++;
+    }
+  }
+  merged.sort((a, b) => a.date.localeCompare(b.date));
+  return { merged, added };
+}
+
 export function ManageHolidaysInline({ project, onUpdateProject }) {
   const th = useTheme();
   const tIS = mkIS(th);
@@ -85,15 +98,18 @@ export function ManageHolidaysInline({ project, onUpdateProject }) {
     if (!r || r === "None") return;
     const currentYear = new Date().getFullYear();
     const preset = (REGION_HOLIDAYS[r] || []).filter((h) => parseInt(h.date.slice(0, 4)) >= currentYear).map((h) => ({ date: h.date, name: h.name, region: r }));
-    let added = 0;
+    let addedForToast = 0;
     setHolidays((prev) => {
-      const merged = [...prev];
-      preset.forEach((p) => { if (!merged.some((h) => h.date === p.date && h.region === p.region)) { merged.push(p); added++; } });
-      return merged.sort((a, b) => a.date.localeCompare(b.date));
+      const { merged, added } = mergePresetIntoHolidays(prev, preset);
+      addedForToast = added;
+      return merged;
     });
-    if (!regions.includes(r)) setRegions((prev) => [...prev, r]);
+    setRegions((prev) => (prev.includes(r) ? prev : [...prev, r]));
     setDirty(true);
-    setTimeout(() => { showToast(`Loaded ${added} new holidays from ${r}`, "success"); setActiveTab(r); }, 0);
+    setTimeout(() => {
+      showToast(`Loaded ${addedForToast} new holidays from ${r}`, "success");
+      setActiveTab(r);
+    }, 0);
   };
   const addRegion = () => {
     const n = newRegionName.trim();
