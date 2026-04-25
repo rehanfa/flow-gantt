@@ -39,6 +39,22 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByText("Holidays & Leaves")).toBeVisible();
   });
 
+  test("loads preset region holidays on first Load click", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Holidays");
+    await expect(page.getByText("Holidays & Leaves")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add Region" }).click();
+    await page.getByPlaceholder("Region name…").fill("UAE");
+    await page.getByPlaceholder("Region name…").press("Enter");
+
+    await expect(page.getByRole("button", { name: /Load \d+ UAE Holidays/ })).toBeVisible();
+    await page.getByRole("button", { name: /Load \d+ UAE Holidays/ }).click();
+
+    await expect(page.getByText(/Loaded [1-9]\d* new holidays from UAE/)).toBeVisible();
+    await expect(page.getByText("New Year's Day").first()).toBeVisible();
+  });
+
   test("creates edits and deletes a task", async ({ page }) => {
     await openProjectAtlas(page);
     await openProjectTab(page, "Tasks");
