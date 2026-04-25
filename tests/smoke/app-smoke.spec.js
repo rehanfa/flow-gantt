@@ -11,6 +11,13 @@ async function openProjectTab(page, label) {
   await page.locator("button").filter({ hasText: label }).first().click();
 }
 
+/** Gantt toolbar: wide layout exposes "Today"; narrow layout folds zoom/deps/today into "View". */
+async function expectGanttScrollToTodayAffordance(page) {
+  await expect(
+    page.getByRole("button", { name: "Today" }).or(page.getByRole("button", { name: "View" }))
+  ).toBeVisible();
+}
+
 async function expectDownload(page, trigger, filename) {
   const downloadPromise = page.waitForEvent("download");
   await trigger();
@@ -27,10 +34,10 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
 
     await openProjectTab(page, "Gantt");
-    await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+    await expectGanttScrollToTodayAffordance(page);
 
     await openProjectTab(page, "Split");
-    await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+    await expectGanttScrollToTodayAffordance(page);
 
     await openProjectTab(page, "Members");
     await expect(page.getByText("Team", { exact: true })).toBeVisible();
