@@ -4,6 +4,7 @@ import {
   createAuthService,
   isSessionAuthenticated,
   normalizeSession,
+  shouldRefreshSession,
 } from "../../src/domain/services/authService.js";
 import { createAuthClient, AuthHttpError } from "../../src/services/auth/createAuthClient.js";
 import { createLocalAuthAdapter } from "../../src/services/auth/createLocalAuthAdapter.js";
@@ -72,6 +73,64 @@ describe("authService", () => {
     expect(signedIn.user.email).toBe("demo@example.com");
     expect(isSessionAuthenticated(signedIn)).toBe(true);
     expect(signedOut.status).toBe("anonymous");
+  });
+
+  it("marks normalized sessions as expired when access window has passed", () => {
+    const past = new Date(Date.now() - 60_000).toISOString();
+    const session = normalizeSession(
+      {
+        authenticated: true,
+        user: { id: "u1", email: "a@b.com" },
+        accessToken: "t",
+        expiresAt: past,
+        refreshToken: "r",
+        refreshExpiresAt: new Date(Date.now() + 3600_000).toISOString(),
+      },
+      { now: Date.now() }
+    );
+    expect(session.status).toBe("expired");
+    expect(session.authenticated).toBe(false);
+  });
+
+  it("does not flag refresh when expiry is outside the refresh window", () => {
+    const future = new Date(Date.now() + 3600_000).toISOString();
+    const session = {
+      canRefresh: true,
+      expiresAt: future,
+    };
+    expect(shouldRefreshSession(session, { now: Date.now(), refreshWindowMs: 60_000 })).toBe(false);
+  });
+
+  it("refreshes via adapter when session is already expired but refresh is allowed", async () => {
+    const past = new Date(Date.now() - 120_000).toISOString();
+    const future = new Date(Date.now() + 3600_000).toISOString();
+    const adapter = {
+      signUpWithEmail: vi.fn(),
+      signInWithEmail: vi.fn(),
+      signInWithGoogle: vi.fn(),
+      signOut: vi.fn(),
+      getSession: vi.fn().mockResolvedValue({
+        authenticated: true,
+        user: { id: "u1", email: "user@example.com" },
+        accessToken: "expired",
+        refreshToken: "r1",
+        expiresAt: past,
+        refreshExpiresAt: new Date(Date.now() + 7200_000).toISOString(),
+      }),
+      refreshSession: vi.fn().mockResolvedValue({
+        authenticated: true,
+        user: { id: "u1", email: "user@example.com" },
+        accessToken: "renewed",
+        refreshToken: "r1",
+        expiresAt: future,
+        refreshExpiresAt: new Date(Date.now() + 7200_000).toISOString(),
+      }),
+    };
+    const service = createAuthService(adapter);
+    const session = await service.getSession();
+    expect(adapter.refreshSession).toHaveBeenCalledTimes(1);
+    expect(session.accessToken).toBe("renewed");
+    expect(isSessionAuthenticated(session)).toBe(true);
   });
 });
 

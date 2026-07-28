@@ -84,4 +84,15 @@ describe("csvImportService", () => {
     expect(result.project.taskTypes).toContain("Feature");
     expect(result.project.tasks[0].assigneeId).toBe("m1");
   });
+
+  it("throws when rows are missing a Task Name column", () => {
+    expect(() =>
+      importTasksToProject({
+        project: { tasks: [] },
+        members: [],
+        createTaskId: () => "t1",
+        rows: [{ foo: "bar" }],
+      })
+    ).toThrow(/Task Name/i);
+  });
 });

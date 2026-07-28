@@ -11,8 +11,10 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "test:smoke": "playwright test",
-    "test:smoke:headed": "playwright test --headed",
+    "test:smoke": "playwright test --project=smoke",
+    "test:regression": "playwright test --project=regression",
+    "test:playwright:all": "playwright test --project=smoke --project=regression",
+    "test:smoke:headed": "playwright test --project=smoke --headed",
     "test:smoke:install": "node -e \"console.log('Smoke tests use the locally installed Google Chrome browser via Playwright.')\"",
     "test:all": "npm run test:unit && npm run test:smoke"
   },

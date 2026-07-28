@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const chromeDesktop = {
+  ...devices["Desktop Chrome"],
+  channel: "chrome",
+  viewport: { width: 1680, height: 900 },
+};
+
 export default defineConfig({
-  testDir: "./tests/smoke",
+  testDir: "./tests",
   timeout: 30_000,
   expect: {
     timeout: 5_000,
@@ -12,6 +18,7 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    viewport: { width: 1680, height: 900 },
   },
   webServer: {
     command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
@@ -21,8 +28,14 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"], channel: "chrome" },
+      name: "smoke",
+      testMatch: "**/smoke/**/*.spec.js",
+      use: chromeDesktop,
+    },
+    {
+      name: "regression",
+      testMatch: "**/e2e/**/*.spec.js",
+      use: chromeDesktop,
     },
   ],
 });

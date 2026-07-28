@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { migrateTasksForRemovedGroups, removeProjectGroupAndMoveTasks } from "../../src/domain/services/projectSettingsService.js";
+import {
+  migrateTasksForRemovedGroups,
+  removeProjectGroupAndMoveTasks,
+  removeProjectTaskTypeAndMoveTasks,
+} from "../../src/domain/services/projectSettingsService.js";
 
 describe("migrateTasksForRemovedGroups", () => {
   it("moves tasks when one group is dropped from the list", () => {
@@ -61,5 +65,35 @@ describe("removeProjectGroupAndMoveTasks", () => {
     expect(withKids?.children?.length).toBe(1);
     expect(withKids?.children[0].id).toBe("a1c");
     expect(next.tasks.find((t) => t.id === "b1")?.group).toBe("A");
+  });
+});
+
+describe("removeProjectTaskTypeAndMoveTasks", () => {
+  it("removes a type from the list and rewrites matching tasks (including nested)", () => {
+    const project = {
+      id: "p1",
+      taskTypes: ["Task", "Spike", "Bug"],
+      typeMeta: {
+        Task: { icon: "✅", color: "#111" },
+        Spike: { icon: "⚑", color: "#222" },
+        Bug: { icon: "🐛", color: "#333" },
+      },
+      tasks: [
+        { id: "t1", name: "Root", type: "Spike", children: [{ id: "t1c", name: "Child", type: "Spike", children: [] }] },
+        { id: "t2", name: "Other", type: "Bug", children: [] },
+      ],
+    };
+    const next = removeProjectTaskTypeAndMoveTasks({
+      project,
+      types: project.taskTypes,
+      meta: project.typeMeta,
+      typeName: "Spike",
+      moveTo: "Task",
+    });
+    expect(next.taskTypes).toEqual(["Task", "Bug"]);
+    expect(next.typeMeta.Spike).toBeUndefined();
+    expect(next.tasks[0].type).toBe("Task");
+    expect(next.tasks[0].children[0].type).toBe("Task");
+    expect(next.tasks[1].type).toBe("Bug");
   });
 });
