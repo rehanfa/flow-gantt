@@ -23,10 +23,12 @@ The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
 - CSV import smoke for holidays, members, and tasks
 - CSV export smoke for holidays, members, and tasks
 - Group add/save flow plus task-view rendering after group changes
+- Auth sign-in / sign-out through sidebar chrome (local adapter)
+- Auth empty-submit validation error in the auth modal
 
 Current intentional limits:
 - The suite is a narrow regression net, not full end-to-end coverage
-- It does not yet cover auth, permissions, billing, admin, or exhaustive error states
+- It does not yet cover permissions, billing, admin, route guards, or exhaustive auth error states
 - It prefers one happy-path scenario per core workflow to stay fast and maintainable
 
 ## Stage Gates
@@ -142,3 +144,9 @@ Current intentional limits:
 - Why: B1 introduces a new architectural boundary with lifecycle rules that are cheap to verify directly and not yet visible in the smoke UI.
 - Impact: Refresh behavior, payload normalization, and remote error mapping now have automated regression coverage before B2 starts layering UI flows on top.
 - Follow-ups: Add smoke/E2E coverage only once login/signup/session restore screens exist; keep the current tests seam-focused until then.
+
+### Stage Update - B2
+- Changes: Added unit coverage for `mapAuthError` (`401`/`403`/`429`/fallback) and Playwright smoke for sidebar sign-in, sign-out, and empty-submit validation against the local auth adapter.
+- Why: Auth UI is now user-visible; regression coverage must guard the happy path and basic client validation without depending on a live backend.
+- Impact: Auth chrome and error-mapping regressions are caught by `npm run test:unit` and `npm run test:smoke`.
+- Follow-ups: Extend smoke in B3 for protected-route redirects and session-restore edge cases.

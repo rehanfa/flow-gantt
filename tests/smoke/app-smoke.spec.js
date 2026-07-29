@@ -207,4 +207,35 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
     await expect(page.locator(".proj-card").filter({ hasText: "Smoke Project Updated" })).toHaveCount(0);
   });
+
+  test("signs in and signs out through sidebar auth chrome", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("auth-sign-in")).toBeVisible();
+    await page.getByTestId("auth-sign-in").click();
+
+    await expect(page.getByTestId("auth-modal")).toBeVisible();
+    await page.getByTestId("auth-email").fill("smoke.user@example.com");
+    await page.getByTestId("auth-password").fill("smoke-password");
+    await page.getByTestId("auth-submit").click();
+
+    await expect(page.getByTestId("auth-modal")).toHaveCount(0);
+    await expect(page.getByTestId("auth-account")).toBeVisible();
+    await expect(page.getByTestId("auth-sign-out")).toBeVisible();
+    await expect(page.getByText("Signed in").first()).toBeVisible();
+
+    await page.getByTestId("auth-sign-out").click();
+    await expect(page.getByTestId("auth-sign-in")).toBeVisible();
+    await expect(page.getByTestId("auth-account")).toHaveCount(0);
+  });
+
+  test("shows validation error when auth submit is empty", async ({ page }) => {
+    await page.goto("/");
+    await page.getByTestId("auth-sign-in").click();
+    await expect(page.getByTestId("auth-modal")).toBeVisible();
+
+    await page.getByTestId("auth-submit").click();
+    await expect(page.getByTestId("auth-error")).toBeVisible();
+    await expect(page.getByTestId("auth-error")).toContainText("Email and password are required");
+    await expect(page.getByTestId("auth-modal")).toBeVisible();
+  });
 });

@@ -48,3 +48,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: B1 introduces the auth service seam and needs the session model documented before auth UI or guarded routes build on it.
 - Impact: Future B-stage work can depend on a shared session vocabulary instead of coupling directly to transport payload shapes.
 - Follow-ups: Extend the model with project-scoped role assignments and permission evaluation in B4-B6.
+
+### Stage Update - B2
+- Changes: No new domain entities; confirmed that shell UI consumes the existing Session DTO via AuthCtx for signup/login/Google/logout flows while anonymous access remains allowed until B3.
+- Why: Keep domain vocabulary stable while auth chrome lands.
+- Impact: B3 can introduce access rules without renaming Session fields.
+- Follow-ups: Document authenticated-only invariants when route guards land in B3.

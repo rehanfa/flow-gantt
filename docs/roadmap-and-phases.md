@@ -65,7 +65,8 @@ Track execution order, stage status, and next actions.
 - A8: Completed (seed data moved into `src/domain/seeds/demoSeeds.js`; repository/service seams now cover projects/tasks/members/holidays/gantt, project settings groups/types, project create/edit shaping, CSV task/member/holiday imports, and member/leave orchestration; lint/build gates stayed green and focused browser smoke passed for the targeted parity flows).
 - B0: Completed (rate-limit baseline documented: Kotlin Spring Boot `Filter`/`HandlerInterceptor` ownership, endpoint tiers, limiter key dimensions, `429`/`Retry-After`/`requestId` contract, auth/billing release-gate language; no runtime or edge-gateway changes in this stage).
 - B1: Completed (auth service/session contract added, local/remote adapters implemented, Spring-ready auth client scaffolded, app boot/sign-out wired to the seam without auth UI changes).
-- Remaining milestones: B2 onward not started.
+- B2: Completed (optional signup/login/Google auth modal, sidebar account chrome, AuthCtx session bootstrap, 401/403/429 error mapping, and auth smoke coverage; demo UX remains usable while anonymous).
+- Remaining milestones: B3 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -145,3 +146,9 @@ Track execution order, stage status, and next actions.
 - Why: B2-B3 need a stable backend-ready contract before login/signup UI and route protection can be added incrementally.
 - Impact: Auth integration now has a dedicated boundary similar to the A8 domain seams, reducing future churn when the backend becomes available.
 - Follow-ups: Start B2 with signup/login/Google screens or shell affordances backed by the new auth seam, then validate session bootstrap against the remote adapter.
+
+### Stage Update - B2
+- Changes: Wired `createConfiguredAuthService` into `App` with `AuthCtx`, added optional Sign in / Sign up / Google modal and sidebar account chrome, mapped auth failures for `401`/`403`/`429`, and extended Playwright smoke for login, logout, and empty-submit validation.
+- Why: B1 left the seam unused in the shell; B2 makes happy-path auth flows visible without locking the demo behind hard route guards.
+- Impact: Session state is available to the shell for B3 guards; anonymous demo project/task UX remains usable until protection lands.
+- Follow-ups: Start B3 with route/shell protection, session restore redirects, and logout guardrails on top of the same AuthCtx session model.

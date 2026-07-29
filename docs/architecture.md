@@ -157,7 +157,20 @@ src/
       createRemoteAuthAdapter.js
 ```
 
-`authService.js` defines the session normalization and lifecycle contract, including expiry/refresh evaluation. `src/services/auth` isolates transport details behind a local adapter (default, behavior-safe for current app state) and a remote Spring-ready adapter built on a small fetch client. `gantt-app.jsx` only bootstraps and signs out through this seam; no auth UI or route protection is introduced in B1.
+`authService.js` defines the session normalization and lifecycle contract, including expiry/refresh evaluation. `src/services/auth` isolates transport details behind a local adapter (default, behavior-safe for current app state) and a remote Spring-ready adapter built on a small fetch client. In B1 the seam existed without shell UI; B2 wires bootstrap into `App`.
+
+## Modules Added In B2
+```text
+src/
+  features/
+    auth/
+      AuthModal.jsx
+      mapAuthError.js
+  hooks/
+    contexts.js   # AuthCtx / useAuth
+```
+
+`App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. Sidebar shows Sign In when anonymous and account + Sign Out when authenticated. `AuthModal` handles email signup/login and Google entry through the adapter only (no Google SDK). Hard route guards remain deferred to B3.
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -230,3 +243,9 @@ src/
 - Why: Milestone B needs a stable auth integration boundary before signup/login UI, protected routing, or backend session enforcement can be layered on top.
 - Impact: Frontend auth calls can now target either stubbed local behavior or Spring endpoints behind the same contract, while the rest of the app remains behavior-stable on local seed data.
 - Follow-ups: B2 should build the actual signup/login/Google UX on top of this seam and validate happy-path session bootstrap against the remote adapter.
+
+### Stage Update - B2
+- Changes: Connected `createConfiguredAuthService` to `App` via `AuthCtx`, added `AuthModal` plus sidebar Sign In / account / Sign Out chrome, and centralized auth UI error mapping in `mapAuthError` (including `Retry-After` / `requestId` for `429`).
+- Why: Make B1’s seam usable for happy-path signup/login/Google/logout without introducing hard route protection yet.
+- Impact: Shell session state is available for B3 guards; anonymous demo flows remain open by design (**DEC-023**).
+- Follow-ups: B3 should add protected-route behavior and return-to redirects on the same AuthCtx contract.

@@ -170,3 +170,9 @@ Before public production cutover for **authentication** or **billing** routes:
 - Why: The frontend needs a stable auth contract before route guards or auth UI can safely consume backend behavior.
 - Impact: B2 can build flows against a single normalized session model instead of mixing UI code with transport payload shapes or adapter-specific edge cases.
 - Follow-ups: Confirm final Spring request/response payload fields once the backend controller contract is ready, then add concrete examples here.
+
+### Stage Update - B2
+- Changes: Documented that the auth client surfaces `Retry-After` / `retryAfterSeconds` and `requestId` on failed auth responses for UI mapping; no endpoint path changes.
+- Why: Auth modal error handling needs a stable place to read rate-limit metadata without parsing raw `Response` objects in views.
+- Impact: `mapAuthError` can show backoff guidance for `429` while keeping transport details inside `createAuthClient`.
+- Follow-ups: Add concrete signup/login/google request/response examples once Spring controllers land.

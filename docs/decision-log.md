@@ -144,6 +144,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Ship incremental UI polish without waiting for auth/billing milestones; keep scope UI-only unless a step explicitly records a domain or API change.
 - Consequences: Each UX step should update roadmap status (and a short stage update when closing a step); backend and auth work proceed on their own sequence. If product-visible count or overdue rules change, record a brief DEC or amend this entry rather than silent drift.
 
+### DEC-023
+- Date: 2026-07-28
+- Decision: In B2, ship **optional** auth chrome (Sign in modal + sidebar account/Sign out) on top of the B1 `AuthService` seam, and keep the demo app usable while anonymous. Defer hard route guards, return-to redirects, and forced login walls to **B3**.
+- Rationale: Separates visible auth happy paths from access-control enforcement so B2 stays reviewable and does not block local demo workflows.
+- Consequences: `AuthCtx` holds session state for the shell; UI maps `401`/`403`/`429` via `mapAuthError`; Google remains an adapter entry button (no Google Identity SDK in this stage).
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -228,3 +234,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: This stage changes architecture and API expectations even though visible auth UX is still deferred.
 - Impact: Later B-stage work can extend the same seam instead of inventing new login/session contracts inside React components.
 - Follow-ups: Revisit DEC-021 only if backend payload constraints force a different session DTO or if cookie-only auth changes refresh handling expectations.
+
+### Stage Update - B2
+- Changes: Added **DEC-023** locking optional auth chrome in B2 and deferring hard route guards to B3.
+- Why: Record the product/UX boundary so later stages do not reinterpret B2 as incomplete gating.
+- Impact: B3 can cite DEC-023 when introducing protected routes without reopening B2 scope.
+- Follow-ups: Amend DEC-023 only if product decides anonymous demo access should end earlier than B3.

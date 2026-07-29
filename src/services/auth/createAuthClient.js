@@ -24,6 +24,8 @@ export class AuthHttpError extends Error {
     this.code = details.code ?? null;
     this.details = details.details ?? null;
     this.requestId = details.requestId ?? null;
+    this.retryAfter = details.retryAfter ?? null;
+    this.retryAfterSeconds = details.retryAfterSeconds ?? null;
   }
 }
 
@@ -53,6 +55,15 @@ export function createAuthClient(options = {}) {
 
       const responseBody = await readResponseBody(response);
       if (!response.ok) {
+        const retryAfterHeader = response.headers.get("Retry-After");
+        const retryAfterSecondsFromBody = responseBody?.details?.retryAfterSeconds;
+        const retryAfterSeconds =
+          typeof retryAfterSecondsFromBody === "number"
+            ? retryAfterSecondsFromBody
+            : typeof retryAfterHeader === "string" && /^\d+$/.test(retryAfterHeader.trim())
+              ? Number(retryAfterHeader.trim())
+              : null;
+
         throw new AuthHttpError(
           responseBody?.message || `Auth request failed with status ${response.status}`,
           {
@@ -60,6 +71,8 @@ export function createAuthClient(options = {}) {
             code: responseBody?.code,
             details: responseBody?.details,
             requestId: responseBody?.requestId,
+            retryAfter: retryAfterHeader,
+            retryAfterSeconds,
           }
         );
       }
