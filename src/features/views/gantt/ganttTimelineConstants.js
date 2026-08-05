@@ -15,8 +15,9 @@ export const firstDayOfMonth = (dayOffset) =>
 /** Module-level scroll position memory — persists scroll across tab switches per project (reserved). */
 export const ganttScrollMemory = {};
 
+/** Every zoom spans a full year: 365 days, 53 weeks (>= 365 days from any Monday), 12 months. */
 export const ZOOM_CONFIG = {
-  Day: { blockW: 40, totalBlocks: 183, unit: "day" },
-  Week: { blockW: 60, totalBlocks: 26, unit: "week" },
+  Day: { blockW: 40, totalBlocks: 365, unit: "day" },
+  Week: { blockW: 60, totalBlocks: 53, unit: "week" },
   Month: { blockW: 80, totalBlocks: 12, unit: "month" },
 };

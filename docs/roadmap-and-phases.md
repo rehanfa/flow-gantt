@@ -27,6 +27,9 @@ Track execution order, stage status, and next actions.
 - UX-4: Not started
 - UX-5: Not started
 
+### Parked follow-ups (not scheduled)
+- **Gantt Day/Week rolling window:** Timeline still anchors to the first task’s month/week rather than a window around today. Full-year Day/Week spans + guarded Today scroll are in place; decide later whether to adopt a rolling window (or project-bound range). Tracked under Open Decisions in `docs/decision-log.md`.
+
 ## Suggested PR Sequence
 - A1 architecture/skeleton docs
 - A2 constants/utils extraction
@@ -166,3 +169,9 @@ Track execution order, stage status, and next actions.
 - Why: Service-side authorization must exist before B5 can safely hide/disable UI against a trusted policy.
 - Impact: Owner/editor/viewer writes are enforced at the domain boundary; next stage is B5 UI capability enforcement.
 - Follow-ups: Start B5 with hide/disable/read-only UX on the same capability names; keep invite/role-update for B6.
+
+### Stage Update - Gantt timeline parked item
+- Changes: Added Parked follow-ups entry for Gantt Day/Week rolling-window vs first-task anchor (not scheduled).
+- Why: Keep the deferred timeline product choice visible on the roadmap without assigning a stage yet.
+- Impact: Can be scheduled into Milestone UX or a dedicated gantt fix stage after analysis.
+- Follow-ups: Analyze and lock a decision in `docs/decision-log.md` before implementation.

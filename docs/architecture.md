@@ -210,6 +210,9 @@ src/
 - Hidden coupling between component state and helper functions.
 - Duplicate logic if extraction is done without clear ownership.
 
+## Known limitations / parked
+- **Gantt Day/Week anchor:** `GanttPanel` starts Day at the first of the month containing the earliest task (`dayViewStartDay`) and Week at that task’s Monday (`weekViewStartDay`). `ZOOM_CONFIG` uses 365 day blocks / 53 week blocks so a typical year-long project shows a full year. **Today** scrolls only when the today offset is within `timelineW`; otherwise the control is disabled. Projects with first tasks older than ~a year can still leave today off-grid. Product decision deferred: keep first-task anchoring vs a **rolling window** around today — see Open Decisions in `docs/decision-log.md` and Parked follow-ups in `docs/roadmap-and-phases.md`.
+
 ## Stage Updates
 ### Stage Update - A1
 - Changes: Captured current monolith architecture, documented the root entrypoint, and created a tracked `src/` skeleton for future extraction.
@@ -288,3 +291,9 @@ src/
 - Why: Enforce collaboration roles inside the protected shell without trusting UI (**DEC-025**).
 - Impact: Unauthorized writes fail at the service boundary; B5 can hide/disable against the same capability names.
 - Follow-ups: B5 UI capability chrome; B6 invite/role-update membership mutations.
+
+### Stage Update - Gantt timeline parked item
+- Changes: Documented Day/Week first-task timeline anchoring vs deferred rolling-window option under Known limitations / parked.
+- Why: Preserve the product decision for a later planning pass after the full-year + guarded Today fix.
+- Impact: Implementers can find current behavior and the open choice without re-deriving from `GanttPanel`.
+- Follow-ups: Implement only after Open Decisions entry is resolved.

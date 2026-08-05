@@ -166,6 +166,7 @@ Record major technical/product decisions with rationale and consequences.
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
 - Audit log retention policy for admin operations.
+- **Gantt Day/Week timeline anchor (rolling window):** Day and Week views currently start at the month/week of the **first task** (`dayViewStartDay` / `weekViewStartDay` in `GanttPanel.jsx`), with a fixed full-year span (`ZOOM_CONFIG`: 365 days / 53 weeks). After a 2026-08 fix, Day/Week cover a full year and **Today** only scrolls when today is in range (otherwise the control is disabled). A project whose tasks began more than ~a year ago can still leave “today” outside the grid. **Deferred product choice:** keep first-task anchoring vs switch to a **rolling window** around today (and/or project date bounds). Analyze and plan before changing behavior; see also `docs/architecture.md` and `docs/roadmap-and-phases.md` parked follow-ups.
 
 ## Stage Updates
 ### Stage Update - A1
@@ -264,3 +265,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Prevent conflating display roles with authorization roles and keep Spring capability names stable.
 - Impact: B5/B6 and backend work can cite DEC-025 for matrix ownership and resolution order.
 - Follow-ups: Amend only if ProjectRole set or capability names change.
+
+### Stage Update - Gantt timeline parked item
+- Changes: Recorded an open decision for **Gantt Day/Week timeline anchoring** (first-task month/week vs rolling window around today), after Day/Week full-year spans and guarded Today scroll were fixed.
+- Why: Capture the deferred product choice so it is not lost between UX and gantt bugfix work.
+- Impact: Planners can find the item in Open Decisions, architecture Known limitations, and roadmap Parked follow-ups.
+- Follow-ups: Analyze and schedule when ready; no implementation until a decision is locked.

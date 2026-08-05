@@ -316,13 +316,20 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
     if(unit==="month")return Math.max(monthViewBarWidth(taskStartDay(t),taskEndDay(t),blockW),4);
     return Math.max(Math.ceil((taskCalendarSpan(t)/daysPerBlock)*blockW),4);
   };
-  const todayLineLeft=unit==="day"
-    ?(today>=dayViewStartDay&&today<dayViewStartDay+totalBlocks?(today-dayViewStartDay)*blockW:-999)
+  const todayOffset=unit==="day"
+    ?(today-dayViewStartDay)*blockW
     :unit==="week"
       ?((today-weekViewStartDay)/daysPerBlock)*blockW
     :unit==="month"
-      ?(()=>{const d=dateAt(today);const mi=(d.getFullYear()-BASE_DATE.getFullYear())*12+(d.getMonth()-BASE_DATE.getMonth());if(mi<0||mi>=totalBlocks)return-999;const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return(mi+(d.getDate()-1)/daysInMonth)*blockW;})()
+      ?(()=>{const d=dateAt(today);const mi=(d.getFullYear()-BASE_DATE.getFullYear())*12+(d.getMonth()-BASE_DATE.getMonth());const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return(mi+(d.getDate()-1)/daysInMonth)*blockW;})()
     :(today/daysPerBlock)*blockW;
+  const todayInRange=todayOffset>=0&&todayOffset<=timelineW;
+  const todayLineLeft=todayInRange?todayOffset:-999;
+  const scrollToToday=()=>{
+    const el=scrollRef.current;
+    if(!el||!todayInRange)return;
+    el.scrollTo({left:Math.max(0,todayLineLeft-(el.clientWidth/2)),behavior:"smooth"});
+  };
 
   const {isMobile}=useBreakpoint();
   const [toolbarOpen,setToolbarOpen]=useState(false); // mobile overflow menu
@@ -420,20 +427,16 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
             {!compact&&!ganttUseViewMenu&&(
               <button
                 type="button"
-                title="Scroll to today"
-                onClick={()=>{
-                  const el=scrollRef.current;
-                  if(!el)return;
-                  const center=todayLineLeft-(el.clientWidth/2);
-                  el.scrollTo({left:Math.max(0,center),behavior:"smooth"});
-                }}
+                title={todayInRange?"Scroll to today":"Today is outside this timeline"}
+                disabled={!todayInRange}
+                onClick={scrollToToday}
                 style={{
                   display:"flex",alignItems:"center",gap:5,
                   padding:"0 10px",height:30,borderRadius:8,flexShrink:0,
                   border:`1px solid ${th.border}`,
                   background:"none",
-                  color:th.textMuted,
-                  cursor:"pointer",fontSize:11,fontWeight:500,
+                  color:todayInRange?th.textMuted:th.textFaint,
+                  cursor:todayInRange?"pointer":"not-allowed",fontSize:11,fontWeight:500,
                   transition:"all .12s",
                 }}
                 className="btn-ghost">
@@ -481,16 +484,15 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                       Dependency arrows{showDeps?" — on":" — off"}
                     </button>
                     <button type="button"
+                      disabled={!todayInRange}
                       onClick={()=>{
-                        const el=scrollRef.current;
-                        if(!el)return;
-                        const center=todayLineLeft-(el.clientWidth/2);
-                        el.scrollTo({left:Math.max(0,center),behavior:"smooth"});
+                        scrollToToday();
                         setGanttViewMenuOpen(false);
                       }}
                       className="row-hover"
                       style={{width:"100%",padding:"7px 10px",border:"none",background:"none",
-                        color:th.textPrimary,cursor:"pointer",fontSize:12,textAlign:"left",borderRadius:7,
+                        color:todayInRange?th.textPrimary:th.textFaint,
+                        cursor:todayInRange?"pointer":"not-allowed",fontSize:12,textAlign:"left",borderRadius:7,
                         display:"flex",alignItems:"center",gap:8,marginTop:2}}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
