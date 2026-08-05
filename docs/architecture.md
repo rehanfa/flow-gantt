@@ -170,7 +170,18 @@ src/
     contexts.js   # AuthCtx / useAuth
 ```
 
-`App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. Sidebar shows Sign In when anonymous and account + Sign Out when authenticated. `AuthModal` handles email signup/login and Google entry through the adapter only (no Google SDK). Hard route guards remain deferred to B3.
+`App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. After B3, anonymous users only see `AuthGate`; authenticated users get the existing shell with account + Sign Out chrome. Shell navigation (`navPage` / `activePage` / `projectId`) is guarded without `react-router`. Return-to snapshots live in `sessionStorage`; the local auth adapter also persists sessions there for reload restore.
+
+## Modules Added In B3
+```text
+src/
+  features/
+    auth/
+      AuthGate.jsx
+      AuthForm.jsx
+      authGuard.js
+      shellLocation.js
+```
 
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
@@ -249,3 +260,9 @@ src/
 - Why: Make B1’s seam usable for happy-path signup/login/Google/logout without introducing hard route protection yet.
 - Impact: Shell session state is available for B3 guards; anonymous demo flows remain open by design (**DEC-023**).
 - Follow-ups: B3 should add protected-route behavior and return-to redirects on the same AuthCtx contract.
+
+### Stage Update - B3
+- Changes: Added shell auth gate (`AuthGate` / `AuthForm`), `authGuard` + `shellLocation` helpers, local-adapter session persistence, return-to restore on authenticated boot, and logout clearance of protected shell state.
+- Why: Enforce authenticated-only access while keeping navigation model aligned with existing in-memory shell state (**DEC-024**).
+- Impact: Product chrome is unreachable until sign-in; reload restore works in local mode without a backend.
+- Follow-ups: B4 should introduce RBAC capability checks inside the already-protected shell.

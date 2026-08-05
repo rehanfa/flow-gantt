@@ -13,11 +13,18 @@ import {
 } from "./src/hooks/contexts.js";
 import {
   buildAnonymousSession,
-  isSessionAuthenticated,
 } from "./src/domain/services/authService.js";
 import { createConfiguredAuthService } from "./src/services/auth/createConfiguredAuthService.js";
-import AuthModal from "./src/features/auth/AuthModal.jsx";
+import AuthGate from "./src/features/auth/AuthGate.jsx";
 import { mapAuthError } from "./src/features/auth/mapAuthError.js";
+import { canAccessProtectedShell } from "./src/features/auth/authGuard.js";
+import {
+  DEFAULT_SHELL_LOCATION,
+  clearReturnTo,
+  readReturnTo,
+  resolveShellLocation,
+  writeReturnTo,
+} from "./src/features/auth/shellLocation.js";
 import {
   TASK_TYPES,
   COLORS_S,
@@ -113,11 +120,10 @@ const G = ({th}) => (
   `}</style>
 );
 
-function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,night,setNight,zoom,setZoom,iconMode,onSignIn,onSignOut}){
+function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,night,setNight,zoom,setZoom,iconMode,onSignOut}){
   const th=useTheme();
   const auth=useAuth();
   const session=auth?.session;
-  const authenticated=isSessionAuthenticated(session);
   const userLabel=session?.user?.name||session?.user?.email||"Account";
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
@@ -265,53 +271,37 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
               New Project
             </button>
 
-            {/* Auth account chrome */}
-            {authenticated?(
-              <div style={{marginTop:2,display:"flex",flexDirection:"column",gap:2}}>
-                <div
-                  data-testid="auth-account"
-                  title={session?.user?.email||userLabel}
-                  style={{padding:"6px 10px",borderRadius:8,display:"flex",alignItems:"center",gap:8,minWidth:0}}
-                >
-                  <div style={{width:22,height:22,borderRadius:"50%",background:th.accentSoftBg,color:th.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,flexShrink:0}}>
-                    {(userLabel||"U").charAt(0).toUpperCase()}
-                  </div>
-                  <div style={{minWidth:0,flex:1}}>
-                    <div style={{fontSize:12,fontWeight:600,color:th.sidebarText,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{userLabel}</div>
-                    {session?.user?.email&&session?.user?.name?(
-                      <div style={{fontSize:10,color:th.sidebarTextMuted,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{session.user.email}</div>
-                    ):null}
-                  </div>
+            {/* Auth account chrome — shell is auth-gated; always show account + sign out */}
+            <div style={{marginTop:2,display:"flex",flexDirection:"column",gap:2}}>
+              <div
+                data-testid="auth-account"
+                title={session?.user?.email||userLabel}
+                style={{padding:"6px 10px",borderRadius:8,display:"flex",alignItems:"center",gap:8,minWidth:0}}
+              >
+                <div style={{width:22,height:22,borderRadius:"50%",background:th.accentSoftBg,color:th.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,flexShrink:0}}>
+                  {(userLabel||"U").charAt(0).toUpperCase()}
                 </div>
-                <button
-                  type="button"
-                  data-testid="auth-sign-out"
-                  onClick={()=>{onSignOut?.();closeMobile();}}
-                  style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"none",background:"none",
-                    color:th.sidebarTextMuted,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",gap:7,
-                    transition:"color .12s"}}
-                  className="btn-ghost">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-                  </svg>
-                  Sign Out
-                </button>
+                <div style={{minWidth:0,flex:1}}>
+                  <div style={{fontSize:12,fontWeight:600,color:th.sidebarText,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{userLabel}</div>
+                  {session?.user?.email&&session?.user?.name?(
+                    <div style={{fontSize:10,color:th.sidebarTextMuted,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{session.user.email}</div>
+                  ):null}
+                </div>
               </div>
-            ):(
               <button
                 type="button"
-                data-testid="auth-sign-in"
-                onClick={()=>{onSignIn?.();closeMobile();}}
+                data-testid="auth-sign-out"
+                onClick={()=>{onSignOut?.();closeMobile();}}
                 style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"none",background:"none",
                   color:th.sidebarTextMuted,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",gap:7,
-                  marginTop:2,transition:"color .12s"}}
+                  transition:"color .12s"}}
                 className="btn-ghost">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
                 </svg>
-                Sign In
+                Sign Out
               </button>
-            )}
+            </div>
           </>
         ):(
           /* Icon-mode bottom buttons — same order as expanded: theme, zoom, new project, auth */
@@ -339,33 +329,18 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
                   boxShadow:"0 2px 6px rgba(79,110,232,.3)"}}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            {authenticated?(
-              <button
-                type="button"
-                title={iconMode?`Sign out (${userLabel})`:undefined}
-                data-testid="auth-sign-out"
-                onClick={()=>{onSignOut?.();closeMobile();}}
-                style={{width:"100%",height:34,borderRadius:8,border:"none",background:"none",
-                  color:th.sidebarTextMuted,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}
-                className="btn-ghost">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-                </svg>
-              </button>
-            ):(
-              <button
-                type="button"
-                title={iconMode?"Sign In":undefined}
-                data-testid="auth-sign-in"
-                onClick={()=>{onSignIn?.();closeMobile();}}
-                style={{width:"100%",height:34,borderRadius:8,border:"none",background:"none",
-                  color:th.sidebarTextMuted,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}
-                className="btn-ghost">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
-                </svg>
-              </button>
-            )}
+            <button
+              type="button"
+              title={iconMode?`Sign out (${userLabel})`:undefined}
+              data-testid="auth-sign-out"
+              onClick={()=>{onSignOut?.();closeMobile();}}
+              style={{width:"100%",height:34,borderRadius:8,border:"none",background:"none",
+                color:th.sidebarTextMuted,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}
+              className="btn-ghost">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
           </>
         )}
 
@@ -903,7 +878,7 @@ export default function App(){
   const authService=useMemo(()=>createConfiguredAuthService(),[]);
   const [session,setSession]=useState(()=>buildAnonymousSession({reason:"bootstrapping"}));
   const [authStatus,setAuthStatus]=useState("loading");
-  const [showAuthModal,setShowAuthModal]=useState(false);
+  const [locationRestored,setLocationRestored]=useState(false);
   const [projects,setProjects]=useState(SEED_PROJECTS);
   const [members,setMembers]=useState(SEED_MEMBERS);
   // Navigation state
@@ -927,8 +902,51 @@ export default function App(){
   const th=night?DARK:LIGHT;
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
+  const shellProtected=canAccessProtectedShell(session,authStatus);
 
   useEffect(()=>{if(isSmall)setNavCollapsed(true);},[isSmall]);
+
+  const resetProtectedShellState=useCallback(()=>{
+    setNavPage(DEFAULT_SHELL_LOCATION.navPage);
+    setActivePage(DEFAULT_SHELL_LOCATION.activePage);
+    setActiveProject(null);
+    setTaskFilter(null);
+    setShowAddProject(false);
+    setEditProjectData(null);
+    setShowManageGroups(false);
+    setShowManageTypes(false);
+    setShowAddTask(false);
+    setShowCmdPalette(false);
+    setShowShortcuts(false);
+    setProjectModal(null);
+  },[]);
+
+  const applyReturnTo=useCallback((projectsList)=>{
+    const snapshot=readReturnTo();
+    const resolved=resolveShellLocation(snapshot||DEFAULT_SHELL_LOCATION,projectsList);
+    if(resolved.navPage==="project"&&resolved.project){
+      setActiveProject(resolved.project);
+      setNavPage("project");
+      setActivePage(resolved.activePage||"project-dashboard");
+    }else{
+      setActiveProject(null);
+      setNavPage(resolved.navPage||"dashboard");
+      setActivePage(DEFAULT_SHELL_LOCATION.activePage);
+    }
+    clearReturnTo();
+    setLocationRestored(true);
+  },[]);
+
+  const captureReturnTo=useCallback(()=>{
+    writeReturnTo({
+      navPage,
+      activePage,
+      projectId:activeProject?.id||null,
+    });
+  },[navPage,activePage,activeProject]);
+
+  const wasProtectedRef=useRef(false);
+  const signingOutRef=useRef(false);
 
   const refreshSessionState=useCallback(async()=>{
     try{
@@ -946,6 +964,10 @@ export default function App(){
   },[authService,showToast]);
 
   const handleSignOut=useCallback(async()=>{
+    signingOutRef.current=true;
+    clearReturnTo();
+    resetProtectedShellState();
+    setLocationRestored(false);
     try{
       const next=await authService.signOut();
       setSession(next);
@@ -956,8 +978,11 @@ export default function App(){
       setSession(anonymous);
       setAuthStatus("anonymous");
       showToast(mapAuthError(err).message,"error");
+    }finally{
+      wasProtectedRef.current=false;
+      signingOutRef.current=false;
     }
-  },[authService,showToast]);
+  },[authService,showToast,resetProtectedShellState]);
 
   useEffect(()=>{
     let cancelled=false;
@@ -976,6 +1001,34 @@ export default function App(){
     })();
     return()=>{cancelled=true;};
   },[authService,showToast]);
+
+  // Restore shell location once after authenticated bootstrap / sign-in.
+  useEffect(()=>{
+    if(!shellProtected||locationRestored)return;
+    applyReturnTo(projects);
+  },[shellProtected,locationRestored,projects,applyReturnTo]);
+
+  // If session drops while using the shell, stash return-to then gate.
+  useEffect(()=>{
+    if(shellProtected){
+      wasProtectedRef.current=true;
+      return;
+    }
+    if(signingOutRef.current){
+      wasProtectedRef.current=false;
+      return;
+    }
+    if(wasProtectedRef.current&&authStatus!=="loading"){
+      captureReturnTo();
+      resetProtectedShellState();
+      setLocationRestored(false);
+      wasProtectedRef.current=false;
+    }
+  },[shellProtected,authStatus,captureReturnTo,resetProtectedShellState]);
+
+  const handleAuthSuccess=useCallback(()=>{
+    setLocationRestored(false);
+  },[]);
 
   const authValue=useMemo(()=>({
     session,
@@ -1029,7 +1082,6 @@ export default function App(){
 
       // Escape — close modals / palette
       if(e.key==="Escape"){
-        if(showAuthModal){setShowAuthModal(false);return;}
         if(showCmdPalette){setShowCmdPalette(false);return;}
         if(showShortcuts){setShowShortcuts(false);return;}
         return;
@@ -1039,7 +1091,7 @@ export default function App(){
       if(!inInput&&e.key==="?"){setShowShortcuts(v=>!v);return;}
 
       // Skip remaining shortcuts when typing in inputs or modal is open
-      if(inInput||projectModal||showAuthModal)return;
+      if(inInput||projectModal||!shellProtected)return;
 
       // N — new task (when in project view)
       if(e.key==="n"&&navPage==="project"&&activeProject){
@@ -1068,7 +1120,7 @@ export default function App(){
     };
     window.addEventListener("keydown",onKey);
     return()=>window.removeEventListener("keydown",onKey);
-  },[navPage,activePage,activeProject,projectModal,showCmdPalette,showShortcuts,showAuthModal]);
+  },[navPage,activePage,activeProject,projectModal,showCmdPalette,showShortcuts,shellProtected]);
 
   const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
   const deleteProject=(id)=>{
@@ -1107,6 +1159,14 @@ export default function App(){
     <div style={{fontFamily:"'Inter',sans-serif",background:th.rootBg,width:"100%",height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",transition:"background .25s"}}>
       <G th={th}/>
 
+      {authStatus==="loading"?(
+        <div data-testid="auth-loading" style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",color:th.textMuted,fontSize:14}}>
+          Loading session…
+        </div>
+      ):!shellProtected?(
+        <AuthGate onSuccess={handleAuthSuccess}/>
+      ):(
+      <>
       <div data-zoom-wrapper="1" style={{display:"flex",flex:1,overflow:"hidden",height:"100%",zoom:isSmall?1:(zoom/100)*1.2}}>
 
         {/* Sidebar */}
@@ -1118,7 +1178,6 @@ export default function App(){
           night={night} setNight={setNight}
           zoom={zoom} setZoom={setZoom}
           iconMode={iconMode}
-          onSignIn={()=>setShowAuthModal(true)}
           onSignOut={handleSignOut}/>
 
         {/* Sidebar collapse/expand toggle — desktop only, fixed so unaffected by zoom */}
@@ -1303,8 +1362,6 @@ export default function App(){
           onClose={()=>setShowAddTask(false)}
         />
       )}
-    </div>
-    <ToastContainer toasts={toasts}/>
     {showCmdPalette&&(
       <CommandPalette
         projects={projects}
@@ -1320,8 +1377,6 @@ export default function App(){
       />
     )}
     {showShortcuts&&<ShortcutsHelp onClose={()=>setShowShortcuts(false)}/>}
-    {showAuthModal&&<AuthModal onClose={()=>setShowAuthModal(false)}/>}
-    {/* ? help button — hidden when task panel is open */}
     {!isSmall&&!projectModal&&(
       <button onClick={()=>setShowShortcuts(v=>!v)}
         title="Keyboard shortcuts (?)"
@@ -1334,6 +1389,10 @@ export default function App(){
           boxShadow:"0 2px 8px rgba(0,0,0,.12)",
           transition:"all .15s"}}>?</button>
     )}
+      </>
+      )}
+      <ToastContainer toasts={toasts}/>
+    </div>
     </ThemeCtx.Provider>
     </ProjectModalCtx.Provider>
     </AuthCtx.Provider>

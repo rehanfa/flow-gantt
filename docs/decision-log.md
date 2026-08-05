@@ -150,6 +150,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Separates visible auth happy paths from access-control enforcement so B2 stays reviewable and does not block local demo workflows.
 - Consequences: `AuthCtx` holds session state for the shell; UI maps `401`/`403`/`429` via `mapAuthError`; Google remains an adapter entry button (no Google Identity SDK in this stage).
 
+### DEC-024
+- Date: 2026-07-29
+- Decision: In B3, require authentication for the entire product shell via a full-screen `AuthGate` (no `react-router`). Persist return-to as `{ navPage, activePage, projectId }` in `sessionStorage`, and persist local-adapter sessions in `sessionStorage` so reload restore works without a backend. Logout clears return-to and resets protected shell navigation state.
+- Rationale: Matches the app’s existing in-memory navigation model, avoids a new routing dependency, and ends anonymous demo access deferred by DEC-023.
+- Consequences: Smoke/helpers must sign in before protected flows; remote mode continues to restore via `GET /v1/auth/session`.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -240,3 +246,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Record the product/UX boundary so later stages do not reinterpret B2 as incomplete gating.
 - Impact: B3 can cite DEC-023 when introducing protected routes without reopening B2 scope.
 - Follow-ups: Amend DEC-023 only if product decides anonymous demo access should end earlier than B3.
+
+### Stage Update - B3
+- Changes: Added **DEC-024** for shell-level auth gating without `react-router`, return-to snapshots, local session persistence, and logout clearance rules.
+- Why: Document the B3 access model so B4+ RBAC builds on a known protected-shell baseline.
+- Impact: Anonymous access is no longer a supported product path after bootstrap.
+- Follow-ups: Revisit DEC-024 only if URL routing is introduced later or remote cookie-only auth changes restore behavior.

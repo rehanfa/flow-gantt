@@ -176,3 +176,9 @@ Before public production cutover for **authentication** or **billing** routes:
 - Why: Auth modal error handling needs a stable place to read rate-limit metadata without parsing raw `Response` objects in views.
 - Impact: `mapAuthError` can show backoff guidance for `429` while keeping transport details inside `createAuthClient`.
 - Follow-ups: Add concrete signup/login/google request/response examples once Spring controllers land.
+
+### Stage Update - B3
+- Changes: No auth endpoint contract changes; noted that frontend shell protection is independent of transport and that local-adapter session persistence is a client-only restore aid until remote session cookies/endpoints are live.
+- Why: Keep API contracts stable while B3 enforces shell access in the SPA.
+- Impact: Backend session endpoint remains the restore source for remote mode (`GET /v1/auth/session`).
+- Follow-ups: Add concrete session restore examples when Spring auth controllers land.

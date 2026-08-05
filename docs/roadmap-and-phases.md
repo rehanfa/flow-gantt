@@ -66,7 +66,8 @@ Track execution order, stage status, and next actions.
 - B0: Completed (rate-limit baseline documented: Kotlin Spring Boot `Filter`/`HandlerInterceptor` ownership, endpoint tiers, limiter key dimensions, `429`/`Retry-After`/`requestId` contract, auth/billing release-gate language; no runtime or edge-gateway changes in this stage).
 - B1: Completed (auth service/session contract added, local/remote adapters implemented, Spring-ready auth client scaffolded, app boot/sign-out wired to the seam without auth UI changes).
 - B2: Completed (optional signup/login/Google auth modal, sidebar account chrome, AuthCtx session bootstrap, 401/403/429 error mapping, and auth smoke coverage; demo UX remains usable while anonymous).
-- Remaining milestones: B3 onward not started.
+- B3: Completed (shell-level auth gate, return-to location restore, local session persistence, logout clearance of protected state, and auth-guard smoke coverage).
+- Remaining milestones: B4 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -152,3 +153,9 @@ Track execution order, stage status, and next actions.
 - Why: B1 left the seam unused in the shell; B2 makes happy-path auth flows visible without locking the demo behind hard route guards.
 - Impact: Session state is available to the shell for B3 guards; anonymous demo project/task UX remains usable until protection lands.
 - Follow-ups: Start B3 with route/shell protection, session restore redirects, and logout guardrails on top of the same AuthCtx session model.
+
+### Stage Update - B3
+- Changes: Gated the entire product shell behind `AuthGate` after bootstrap, added centralized `authGuard` / `shellLocation` helpers, persisted local adapter sessions in `sessionStorage`, restored return-to shell locations after sign-in/reload, and cleared protected nav state on logout.
+- Why: B2 left the app anonymously usable; B3 enforces authenticated-only access without introducing `react-router`.
+- Impact: Unauthenticated users only see the auth gate; smoke helpers sign in before protected flows; next stage can layer RBAC on a protected shell.
+- Follow-ups: Begin B4 RBAC policy/capability matrix on top of the authenticated session model.

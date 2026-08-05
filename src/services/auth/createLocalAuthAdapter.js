@@ -1,4 +1,6 @@
-import { buildAnonymousSession, normalizeSession } from "../../domain/services/authService.js";
+import { buildAnonymousSession, isSessionAuthenticated, normalizeSession } from "../../domain/services/authService.js";
+
+export const LOCAL_SESSION_STORAGE_KEY = "ganttflow.auth.localSession";
 
 function futureIsoDate(minutesFromNow) {
   return new Date(Date.now() + minutesFromNow * 60 * 1000).toISOString();
@@ -28,60 +30,115 @@ function buildLocalUser(payload, defaults) {
   };
 }
 
+function getStorage(storage) {
+  if (storage) return storage;
+  if (typeof sessionStorage === "undefined") return null;
+  return sessionStorage;
+}
+
+function readStoredSession(storage) {
+  const store = getStorage(storage);
+  if (!store) return null;
+  try {
+    const raw = store.getItem(LOCAL_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const normalized = normalizeSession(JSON.parse(raw));
+    if (!isSessionAuthenticated(normalized)) return null;
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+function persistSession(session, storage) {
+  const store = getStorage(storage);
+  if (!store) return;
+  if (!isSessionAuthenticated(session)) {
+    store.removeItem(LOCAL_SESSION_STORAGE_KEY);
+    return;
+  }
+  store.setItem(LOCAL_SESSION_STORAGE_KEY, JSON.stringify(session));
+}
+
+function clearStoredSession(storage) {
+  const store = getStorage(storage);
+  if (!store) return;
+  store.removeItem(LOCAL_SESSION_STORAGE_KEY);
+}
+
 export function createLocalAuthAdapter(options = {}) {
+  const storage = options.storage;
   let currentSession = options.initialSession
     ? normalizeSession(options.initialSession)
-    : buildAnonymousSession({ reason: "local_adapter_default" });
+    : readStoredSession(storage) || buildAnonymousSession({ reason: "local_adapter_default" });
+
+  const commit = (session) => {
+    currentSession = session;
+    persistSession(currentSession, storage);
+    return currentSession;
+  };
 
   return {
     async signUpWithEmail(payload = {}) {
-      currentSession = buildLocalSession(
-        buildLocalUser(payload, {
-          id: "local-user-signup",
-          email: "local.user@example.com",
-          name: "Local User",
-          provider: "password",
-        })
+      return commit(
+        buildLocalSession(
+          buildLocalUser(payload, {
+            id: "local-user-signup",
+            email: payload?.email || "local.user@example.com",
+            name: payload?.name || "Local User",
+            provider: "password",
+          })
+        )
       );
-      return currentSession;
     },
     async signInWithEmail(payload = {}) {
-      currentSession = buildLocalSession(
-        buildLocalUser(payload, {
-          id: "local-user-password",
-          email: "local.user@example.com",
-          name: "Local User",
-          provider: "password",
-        })
+      return commit(
+        buildLocalSession(
+          buildLocalUser(payload, {
+            id: "local-user-password",
+            email: payload?.email || "local.user@example.com",
+            name: payload?.name || "Local User",
+            provider: "password",
+          })
+        )
       );
-      return currentSession;
     },
     async signInWithGoogle(payload = {}) {
-      currentSession = buildLocalSession(
-        buildLocalUser(payload?.profile ?? payload, {
-          id: "local-user-google",
-          email: "local.google@example.com",
-          name: "Local Google User",
-          provider: "google",
-        })
+      return commit(
+        buildLocalSession(
+          buildLocalUser(payload?.profile ?? payload, {
+            id: "local-user-google",
+            email: "local.google@example.com",
+            name: "Local Google User",
+            provider: "google",
+          })
+        )
       );
-      return currentSession;
     },
     async signOut() {
+      clearStoredSession(storage);
       currentSession = buildAnonymousSession({ reason: "local_sign_out" });
       return currentSession;
     },
     async getSession() {
+      if (currentSession?.status === "expired" || !isSessionAuthenticated(currentSession)) {
+        const hydrated = readStoredSession(storage);
+        if (hydrated) {
+          currentSession = hydrated;
+          return currentSession;
+        }
+      }
       return currentSession;
     },
     async refreshSession() {
       if (!currentSession?.canRefresh || !currentSession?.user) return currentSession;
-      currentSession = normalizeSession({
-        ...currentSession,
-        issuedAt: new Date().toISOString(),
-        expiresAt: futureIsoDate(60),
-      });
-      return currentSession;
+      return commit(
+        normalizeSession({
+          ...currentSession,
+          issuedAt: new Date().toISOString(),
+          expiresAt: futureIsoDate(60),
+        })
+      );
     },
   };
 }

@@ -23,12 +23,15 @@ The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
 - CSV import smoke for holidays, members, and tasks
 - CSV export smoke for holidays, members, and tasks
 - Group add/save flow plus task-view rendering after group changes
-- Auth sign-in / sign-out through sidebar chrome (local adapter)
-- Auth empty-submit validation error in the auth modal
+- Auth gate landing for anonymous boot
+- Auth sign-in / sign-out through AuthGate + sidebar Sign Out (local adapter)
+- Auth empty-submit validation error on the auth gate
+- Local session restore after reload
+- Return-to project location restore after reload
 
 Current intentional limits:
 - The suite is a narrow regression net, not full end-to-end coverage
-- It does not yet cover permissions, billing, admin, route guards, or exhaustive auth error states
+- It does not yet cover permissions, billing, admin, or exhaustive auth error states
 - It prefers one happy-path scenario per core workflow to stay fast and maintainable
 
 ## Stage Gates
@@ -150,3 +153,9 @@ Current intentional limits:
 - Why: Auth UI is now user-visible; regression coverage must guard the happy path and basic client validation without depending on a live backend.
 - Impact: Auth chrome and error-mapping regressions are caught by `npm run test:unit` and `npm run test:smoke`.
 - Follow-ups: Extend smoke in B3 for protected-route redirects and session-restore edge cases.
+
+### Stage Update - B3
+- Changes: Added unit coverage for `authGuard` / `shellLocation` and local session persistence; updated Playwright helpers to sign in via AuthGate before protected flows; added smoke for anonymous gate landing, sign-out return to gate, reload session restore, and return-to project restore.
+- Why: Shell gating changes the default landing surface and would otherwise break the existing smoke suite.
+- Impact: Auth-guard regressions are covered in CI; protected flows share `signInAsLocalUser`.
+- Follow-ups: Add RBAC/capability smoke in B4–B5 once policy enforcement is visible.

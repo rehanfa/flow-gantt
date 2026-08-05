@@ -54,3 +54,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: Keep domain vocabulary stable while auth chrome lands.
 - Impact: B3 can introduce access rules without renaming Session fields.
 - Follow-ups: Document authenticated-only invariants when route guards land in B3.
+
+### Stage Update - B3
+- Changes: Documented that product shell access requires an authenticated Session after bootstrap; anonymous/expired sessions are limited to the auth gate until sign-in succeeds.
+- Why: Capture the B3 access invariant without adding new entities.
+- Impact: Downstream RBAC stages can assume callers are already past shell authentication.
+- Follow-ups: Add project-scoped role assignment entities in B4–B6.

@@ -1,7 +1,20 @@
 import { expect } from "@playwright/test";
 
+export async function signInAsLocalUser(page, options = {}) {
+  const email = options.email || "smoke.user@example.com";
+  const password = options.password || "smoke-password";
+
+  await expect(page.getByTestId("auth-gate")).toBeVisible();
+  await page.getByTestId("auth-email").fill(email);
+  await page.getByTestId("auth-password").fill(password);
+  await page.getByTestId("auth-submit").click();
+  await expect(page.getByTestId("auth-gate")).toHaveCount(0);
+  await expect(page.getByTestId("auth-account")).toBeVisible();
+}
+
 export async function openProjectAtlas(page) {
   await page.goto("/");
+  await signInAsLocalUser(page);
   await expect(page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first()).toBeVisible();
   await page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first().click();
   await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();

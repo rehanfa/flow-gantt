@@ -4,6 +4,7 @@ import {
   expectGanttScrollToTodayAffordance,
   openProjectAtlas,
   openProjectTab,
+  signInAsLocalUser,
 } from "../helpers/project-nav.js";
 
 test.describe("minimal smoke suite", () => {
@@ -187,6 +188,7 @@ test.describe("minimal smoke suite", () => {
 
   test("adds edits and deletes a project", async ({ page }) => {
     await page.goto("/");
+    await signInAsLocalUser(page);
     await page.getByRole("button", { name: "New Project" }).first().click();
     await expect(page.getByRole("heading", { name: "New Project" })).toBeVisible();
 
@@ -208,34 +210,53 @@ test.describe("minimal smoke suite", () => {
     await expect(page.locator(".proj-card").filter({ hasText: "Smoke Project Updated" })).toHaveCount(0);
   });
 
-  test("signs in and signs out through sidebar auth chrome", async ({ page }) => {
+  test("anonymous boot lands on AuthGate", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByTestId("auth-sign-in")).toBeVisible();
-    await page.getByTestId("auth-sign-in").click();
+    await expect(page.getByTestId("auth-gate")).toBeVisible();
+    await expect(page.locator(".proj-card").filter({ hasText: "Project Atlas" })).toHaveCount(0);
+  });
 
-    await expect(page.getByTestId("auth-modal")).toBeVisible();
-    await page.getByTestId("auth-email").fill("smoke.user@example.com");
-    await page.getByTestId("auth-password").fill("smoke-password");
-    await page.getByTestId("auth-submit").click();
-
-    await expect(page.getByTestId("auth-modal")).toHaveCount(0);
-    await expect(page.getByTestId("auth-account")).toBeVisible();
+  test("signs in through AuthGate and signs out back to gate", async ({ page }) => {
+    await page.goto("/");
+    await signInAsLocalUser(page);
     await expect(page.getByTestId("auth-sign-out")).toBeVisible();
     await expect(page.getByText("Signed in").first()).toBeVisible();
 
     await page.getByTestId("auth-sign-out").click();
-    await expect(page.getByTestId("auth-sign-in")).toBeVisible();
+    await expect(page.getByTestId("auth-gate")).toBeVisible();
     await expect(page.getByTestId("auth-account")).toHaveCount(0);
   });
 
-  test("shows validation error when auth submit is empty", async ({ page }) => {
+  test("shows validation error when auth gate submit is empty", async ({ page }) => {
     await page.goto("/");
-    await page.getByTestId("auth-sign-in").click();
-    await expect(page.getByTestId("auth-modal")).toBeVisible();
-
+    await expect(page.getByTestId("auth-gate")).toBeVisible();
     await page.getByTestId("auth-submit").click();
     await expect(page.getByTestId("auth-error")).toBeVisible();
     await expect(page.getByTestId("auth-error")).toContainText("Email and password are required");
-    await expect(page.getByTestId("auth-modal")).toBeVisible();
+    await expect(page.getByTestId("auth-gate")).toBeVisible();
+  });
+
+  test("restores local session after reload", async ({ page }) => {
+    await page.goto("/");
+    await signInAsLocalUser(page);
+    await page.reload();
+    await expect(page.getByTestId("auth-gate")).toHaveCount(0);
+    await expect(page.getByTestId("auth-account")).toBeVisible();
+  });
+
+  test("restores return-to project location after reload", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Tasks");
+    await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        "ganttflow.auth.returnTo",
+        JSON.stringify({ navPage: "project", activePage: "tasks", projectId: "p1" })
+      );
+    });
+    await page.reload();
+    await expect(page.getByTestId("auth-account")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
   });
 });
