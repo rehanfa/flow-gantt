@@ -1,4 +1,7 @@
-export function saveProjectHolidays(project, dates, regions) {
+import { CAPABILITIES, assertCapability } from "../policy/rbacPolicy.js";
+
+export function saveProjectHolidays(project, dates, regions, role) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   return { ...project, holidays: { dates, regions } };
 }
 
@@ -27,7 +30,8 @@ export function parseImportedHolidayCsv(text) {
   return importedHolidays;
 }
 
-export function mergeImportedHolidays(project, importedHolidays) {
+export function mergeImportedHolidays(project, importedHolidays, role) {
+  assertCapability(role, CAPABILITIES.CSV_IMPORT);
   const existingDates = project.holidays?.dates || [];
   const existingRegions = new Set(project.holidays?.regions || []);
   const mergedDates = [...existingDates];
@@ -48,10 +52,11 @@ export function mergeImportedHolidays(project, importedHolidays) {
   };
 }
 
-export function importHolidayCsv(project, text) {
+export function importHolidayCsv(project, text, role) {
+  assertCapability(role, CAPABILITIES.CSV_IMPORT);
   const importedHolidays = parseImportedHolidayCsv(text);
   return {
-    ...mergeImportedHolidays(project, importedHolidays),
+    ...mergeImportedHolidays(project, importedHolidays, role),
     total: importedHolidays.length,
   };
 }

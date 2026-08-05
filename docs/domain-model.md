@@ -12,20 +12,24 @@ Define core entities, relationships, and key invariants used by the application.
 - **TaskType**: Type label with icon/color metadata (e.g., Task, Bug, Story).
 - **Group/Section**: Logical grouping for tasks in list/split/gantt.
 - **Holiday**: Non-working date metadata used in scheduling logic.
-- **Role** (planned): Owner, Editor, Viewer with capability restrictions.
-- **Plan/Subscription** (planned): Entitlement source for feature gating.
+- **ProjectRole**: Collaboration role on a project — `owner` | `editor` | `viewer` — evaluated via the domain capability matrix (`rbacPolicy`). Distinct from **Member.role** display labels (`Admin` / `Member` / `Viewer`).
+- **Membership**: `{ userId?, email?, role: ProjectRole }` entry on `project.memberships` binding a user to a ProjectRole.
+- **Plan/Subscription** (planned): Entitlement source for feature gating (Milestone C; not RBAC).
 
 ## Key Relationships
 - Session belongs to one authenticated User when present; anonymous sessions have no user.
-- Project has many Tasks (tree), Members, Groups, TaskTypes, Holidays.
+- Project has many Tasks (tree), Members, Groups, TaskTypes, Holidays, and optional Memberships.
 - Task may have zero or many child Tasks.
 - Task belongs to one Group and can have one Assignee.
-- Role assignment is per user per project (planned).
+- ProjectRole is resolved per user per project (membership first, then session roles, else viewer).
 - Subscription/Plan scopes feature access for user/org/project (planned).
 
 ## Key Invariants
 - Session status is derived from token/session metadata: `anonymous`, `authenticated`, or `expired`.
 - `getSession()` may trigger refresh when the session is close to expiry and the adapter reports refresh capability.
+- Mutating domain services require a ProjectRole and must `assertCapability` before applying changes; UI checks are not authoritative.
+- Missing or unmatched `project.memberships` entries resolve to `viewer` (deny-by-default for writes).
+- Member.role display labels must not be treated as ProjectRole values.
 - Task tree order is normalized by start date (`normalizeTaskTree` behavior).
 - Parent task dates can be derived from direct children.
 - Task type icon/color should resolve from project-specific type metadata.
@@ -60,3 +64,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: Capture the B3 access invariant without adding new entities.
 - Impact: Downstream RBAC stages can assume callers are already past shell authentication.
 - Follow-ups: Add project-scoped role assignment entities in B4–B6.
+
+### Stage Update - B4
+- Changes: Promoted ProjectRole and Membership; documented capability-assert invariants and the split from Member.role labels (**DEC-025**).
+- Why: B4 enforces collaboration roles in domain services and needs stable vocabulary.
+- Impact: B5/B6 can build UI and invite flows on the same role/membership model.
+- Follow-ups: B6 owns invite/`updateRole` mutation of memberships; Milestone C owns plan entitlements.

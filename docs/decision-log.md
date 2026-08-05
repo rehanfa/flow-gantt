@@ -156,6 +156,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Matches the app’s existing in-memory navigation model, avoids a new routing dependency, and ends anonymous demo access deferred by DEC-023.
 - Consequences: Smoke/helpers must sign in before protected flows; remote mode continues to restore via `GET /v1/auth/session`.
 
+### DEC-025
+- Date: 2026-08-05
+- Decision: Collaboration **ProjectRole** values are `owner` | `editor` | `viewer` only, enforced via domain `assertCapability` in mutating services. These are **not** the same as Member display labels (`Admin` / `Member` / `Viewer` on seed members). Role resolution prefers `project.memberships[{ userId|email, role }]`, else the first valid role on `session.user.roles`, else `viewer`. UI hide/disable is deferred to **B5**; invite/`updateRole` flows to **B6**. Capability names in `src/domain/policy/rbacPolicy.js` are the contract seed for later Spring enforcement.
+- Rationale: Keeps authorization deny-by-default at the service boundary without renaming existing Member.role labels or shipping collaboration UX in the same stage.
+- Consequences: Call sites must pass resolved `role`; missing membership is read-only for writes; local adapter continues defaulting signed-in users to `roles: ["owner"]` so existing owner smoke stays green.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -252,3 +258,9 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Document the B3 access model so B4+ RBAC builds on a known protected-shell baseline.
 - Impact: Anonymous access is no longer a supported product path after bootstrap.
 - Follow-ups: Revisit DEC-024 only if URL routing is introduced later or remote cookie-only auth changes restore behavior.
+
+### Stage Update - B4
+- Changes: Added **DEC-025** separating collaboration ProjectRole (`owner`/`editor`/`viewer`) from Member.role labels, locking domain `assertCapability` as the B4 source of truth, and deferring UI capability chrome to B5 and invite/role-update to B6.
+- Why: Prevent conflating display roles with authorization roles and keep Spring capability names stable.
+- Impact: B5/B6 and backend work can cite DEC-025 for matrix ownership and resolution order.
+- Follow-ups: Amend only if ProjectRole set or capability names change.

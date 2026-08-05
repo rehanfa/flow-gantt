@@ -32,12 +32,16 @@ import {
 } from "./src/domain/constants/taskConstants.js";
 import { SEED_MEMBERS, SEED_PROJECTS } from "./src/domain/seeds/demoSeeds.js";
 import {
-  appendProject,
   findProjectById,
-  removeProjectById,
   replaceProjectInList,
 } from "./src/domain/repositories/projectRepository.js";
 import { saveTaskToProject, deleteTaskFromProject } from "./src/domain/services/taskService.js";
+import {
+  appendAuthorizedProject,
+  removeAuthorizedProject,
+} from "./src/domain/services/projectService.js";
+import { resolveProjectRole } from "./src/domain/policy/resolveProjectRole.js";
+import { runAuthorized as runAuthorizedAction } from "./src/features/auth/runAuthorized.js";
 import {
   uid,
   collectAll,
@@ -1042,12 +1046,30 @@ export default function App(){
     signOut:handleSignOut,
   }),[session,authStatus,authService,refreshSessionState,handleSignOut]);
 
+  const resolveRoleForProject=useCallback((project)=>resolveProjectRole({session,project}),[session]);
+
+  const runAuthorized=useCallback((fn)=>runAuthorizedAction(
+    fn,
+    (err)=>showToast(err.message||"You do not have permission for this action.","error")
+  ),[showToast]);
+
   const updateProject=useCallback((updated)=>{
+    if(!updated)return;
     setProjects(p=>replaceProjectInList(p,updated));
     if(activeProject?.id===updated.id)setActiveProject(updated);
   },[activeProject]);
 
-  const addProject=(p)=>{setProjects(prev=>appendProject(prev,p));setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");setTaskFilter(null);showToast(`Project "${p.name}" created`,"success");};
+  const addProject=(p)=>{
+    const role=resolveRoleForProject(null);
+    const next=runAuthorized(()=>appendAuthorizedProject(projects,p,role));
+    if(!next)return;
+    setProjects(next);
+    setActiveProject(p);
+    setNavPage("project");
+    setActivePage("project-dashboard");
+    setTaskFilter(null);
+    showToast(`Project "${p.name}" created`,"success");
+  };
 
   useEffect(()=>{
     if(activeProject){const fresh=projects.find(p=>p.id===activeProject.id);if(fresh&&fresh!==activeProject)setActiveProject(fresh);}
@@ -1125,7 +1147,10 @@ export default function App(){
   const selectProject=(p)=>{setActiveProject(p);setNavPage("project");setActivePage("project-dashboard");};
   const deleteProject=(id)=>{
     const p=findProjectById(projects,id);
-    setProjects(prev=>removeProjectById(prev,id));
+    const role=resolveRoleForProject(p);
+    const next=runAuthorized(()=>removeAuthorizedProject(projects,id,role));
+    if(!next)return;
+    setProjects(next);
     setNavPage("projects");setActiveProject(null);
     showToast(`Project "${p?.name||"Project"}" deleted`,"delete");
   };
@@ -1138,6 +1163,7 @@ export default function App(){
     updateProject,
     showToast,
     uid,
+    getRole:resolveRoleForProject,
   });
 
 
@@ -1304,14 +1330,20 @@ export default function App(){
           onSave={(form)=>{
             const {m,project:proj,groups:grps,onSave}=projectModal;
             const freshProj=findProjectById(projects,proj.id)||proj;
-            updateProject(saveTaskToProject({project:freshProj,form,modal:m,parentId:m?.parentId,groups:grps}));
+            const role=resolveRoleForProject(freshProj);
+            const next=runAuthorized(()=>saveTaskToProject({project:freshProj,form,modal:m,parentId:m?.parentId,groups:grps,role}));
+            if(!next)return;
+            updateProject(next);
             showToast(m?.mode==="edit"?`Task "${form.name}" updated`:`Task "${form.name}" created`,"success");
             onSave&&onSave(form);
           }}
           onDelete={(id)=>{
             const {project:proj,onDelete}=projectModal;
             const freshProj=findProjectById(projects,proj.id)||proj;
-            updateProject(deleteTaskFromProject(freshProj,id));
+            const role=resolveRoleForProject(freshProj);
+            const next=runAuthorized(()=>deleteTaskFromProject(freshProj,id,role));
+            if(!next)return;
+            updateProject(next);
             showToast("Task deleted","delete");
             onDelete&&onDelete(id);
           }}
@@ -1354,7 +1386,10 @@ export default function App(){
           allTasks={collectAll(activeProject.tasks||[])}
           onSave={(form)=>{
             const freshProj=findProjectById(projects,activeProject.id)||activeProject;
-            updateProject(saveTaskToProject({project:freshProj,form,modal:null,groups:freshProj.groups||["General"]}));
+            const role=resolveRoleForProject(freshProj);
+            const next=runAuthorized(()=>saveTaskToProject({project:freshProj,form,modal:null,groups:freshProj.groups||["General"],role}));
+            if(!next)return;
+            updateProject(next);
             showToast(`Task "${form.name}" created`,"success");
             setShowAddTask(false);
           }}

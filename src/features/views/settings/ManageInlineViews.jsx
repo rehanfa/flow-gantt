@@ -12,6 +12,8 @@ import {
   saveProjectGroups,
   saveProjectTaskTypes,
 } from "../../../domain/services/projectSettingsService.js";
+import { useProjectRole } from "../../auth/useProjectRole.js";
+import { runAuthorized } from "../../auth/runAuthorized.js";
 import { mkIS } from "../viewStyles.js";
 
 function countDescendantsInTree(children) {
@@ -42,7 +44,7 @@ function sectionNodeCountsByGroup(topLevelTasks) {
   return counts;
 }
 
-function applyConfirmGroupRemoval(project, groupsList, confirmRemove, renamesObj) {
+function applyConfirmGroupRemoval(project, groupsList, confirmRemove, renamesObj, role) {
   const { idx, moveTo } = confirmRemove;
   const name = groupsList[idx];
   const newGroups = groupsList.filter((_, i) => i !== idx);
@@ -54,6 +56,7 @@ function applyConfirmGroupRemoval(project, groupsList, confirmRemove, renamesObj
       groupName: name,
       moveTo,
       renames: renamesObj,
+      role,
     }),
     newGroups,
   };
@@ -95,6 +98,7 @@ export function ManageHolidaysInline({ project, onUpdateProject }) {
   const th = useTheme();
   const tIS = mkIS(th);
   const showToast = useToast();
+  const role = useProjectRole(project);
   const [holidays, setHolidays] = useState(project.holidays?.dates || []);
   const [dirty, setDirty] = useState(false);
   const [regions, setRegions] = useState(() => {
@@ -118,7 +122,12 @@ export function ManageHolidaysInline({ project, onUpdateProject }) {
   };
   const allTabs = ["Custom", ...regions];
   const save = () => {
-    onUpdateProject(saveProjectHolidays(project, holidays, regions));
+    const next = runAuthorized(
+      () => saveProjectHolidays(project, holidays, regions, role),
+      (err) => showToast(err.message || "You do not have permission for this action.", "error")
+    );
+    if (!next) return;
+    onUpdateProject(next);
     showToast("Holidays saved", "success");
     setDirty(false);
   };
@@ -286,6 +295,7 @@ export function ManageHolidaysInline({ project, onUpdateProject }) {
 export function ManageGroupsInline({ project, onUpdateProject }) {
   const th = useTheme();
   const showToast = useToast();
+  const role = useProjectRole(project);
   const tIS = mkIS(th);
   const [groups, setGroups] = useState(project.groups || ["General"]);
   const [newName, setNewName] = useState("");
@@ -301,16 +311,20 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
     let proj = project;
     let grps = grpsOverride ?? groups;
     let ed = editing;
-    if (confirmRemove) {
-      const { nextProject, newGroups } = applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current);
-      proj = nextProject;
-      grps = grpsOverride ?? newGroups;
-      setGroups(newGroups);
-      setConfirmRemove(null);
-      setEditing(null);
-      ed = null;
-    }
-    onUpdateProject(saveProjectGroups({ project: proj, groups: grps, editing: ed, renames: renamesRef.current }));
+    const next = runAuthorized(() => {
+      if (confirmRemove) {
+        const { nextProject, newGroups } = applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current, role);
+        proj = nextProject;
+        grps = grpsOverride ?? newGroups;
+        setGroups(newGroups);
+        setConfirmRemove(null);
+        setEditing(null);
+        ed = null;
+      }
+      return saveProjectGroups({ project: proj, groups: grps, editing: ed, renames: renamesRef.current, role });
+    }, (err) => showToast(err.message || "You do not have permission for this action.", "error"));
+    if (!next) return;
+    onUpdateProject(next);
     showToast("Groups saved", "success");
     setDirty(false);
   };
@@ -340,11 +354,15 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
   const confirmRemoveGroup = () => {
     if (!confirmRemove) return;
     const { moveTo } = confirmRemove;
-    const { nextProject, newGroups } = applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current);
-    setGroups(newGroups);
+    const result = runAuthorized(
+      () => applyConfirmGroupRemoval(project, groups, confirmRemove, renamesRef.current, role),
+      (err) => showToast(err.message || "You do not have permission for this action.", "error")
+    );
+    if (!result) return;
+    setGroups(result.newGroups);
     setConfirmRemove(null);
     setEditing(null);
-    onUpdateProject(nextProject);
+    onUpdateProject(result.nextProject);
     showToast(`Group removed, tasks moved to "${moveTo}"`, "success");
     setDirty(false);
   };
@@ -401,6 +419,7 @@ export function ManageTypesInline({ project, onUpdateProject }) {
   const th = useTheme();
   const tIS = mkIS(th);
   const showToast = useToast();
+  const role = useProjectRole(project);
   const [types, setTypes] = useState(project.taskTypes || ["Epic", "Story", "Task", "Subtask", "Bug", "Spike", "Milestone"]);
   const [meta, setMeta] = useState(project.typeMeta || TYPE_META);
   const [newType, setNewType] = useState({ name: "", icon: "🔧", color: "#3b82f6" });
@@ -434,7 +453,11 @@ export function ManageTypesInline({ project, onUpdateProject }) {
     const { idx, moveTo } = confirmRemoveType;
     const name = types[idx];
     const newTypes = types.filter((_, i) => i !== idx);
-    const updatedProject = removeProjectTaskTypeAndMoveTasks({ project, types, meta, typeName: name, moveTo });
+    const updatedProject = runAuthorized(
+      () => removeProjectTaskTypeAndMoveTasks({ project, types, meta, typeName: name, moveTo, role }),
+      (err) => showToast(err.message || "You do not have permission for this action.", "error")
+    );
+    if (!updatedProject) return;
     setTypes(newTypes);
     setMeta(updatedProject.typeMeta);
     setConfirmRemoveType(null);
@@ -443,7 +466,12 @@ export function ManageTypesInline({ project, onUpdateProject }) {
     setDirty(false);
   };
   const save = () => {
-    onUpdateProject(saveProjectTaskTypes(project, types, meta));
+    const next = runAuthorized(
+      () => saveProjectTaskTypes(project, types, meta, role),
+      (err) => showToast(err.message || "You do not have permission for this action.", "error")
+    );
+    if (!next) return;
+    onUpdateProject(next);
     showToast("Task types saved", "success");
     setDirty(false);
   };

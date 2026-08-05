@@ -1,5 +1,6 @@
 import { TASK_TYPES, TYPE_META } from "../constants/taskConstants.js";
 import { BASE_DATE, toISO, fromDisplay, addWorkingDays } from "../utils/dateUtils.js";
+import { CAPABILITIES, assertCapability } from "../policy/rbacPolicy.js";
 
 function buildAvatar(name) {
   return name
@@ -31,7 +32,8 @@ function sanitizeImportedDate(value) {
   return `${year}-${month}-${day}`;
 }
 
-export function buildImportedMembers(rows, { createMemberId, pickColor }) {
+export function buildImportedMembers(rows, { createMemberId, pickColor, role }) {
+  assertCapability(role, CAPABILITIES.CSV_IMPORT);
   return rows
     .filter((row) => row.name)
     .map((row) => ({
@@ -56,7 +58,8 @@ export function mergeImportedMembers(existingMembers, importedMembers) {
   return Object.values(membersByEmailOrId);
 }
 
-export function addImportedMembersToProject({ project, existingMembers, importedMembers }) {
+export function addImportedMembersToProject({ project, existingMembers, importedMembers, role }) {
+  assertCapability(role, CAPABILITIES.CSV_IMPORT);
   const existingIds = new Set(project.members || []);
   const allMembers = [
     ...(existingMembers || []),
@@ -75,7 +78,8 @@ export function addImportedMembersToProject({ project, existingMembers, imported
   return { ...project, members: [...(project.members || []), ...importedIds] };
 }
 
-export function importTasksToProject({ project, rows, members, createTaskId }) {
+export function importTasksToProject({ project, rows, members, createTaskId, role }) {
+  assertCapability(role, CAPABILITIES.CSV_IMPORT);
   const firstRow = rows[0];
   if (!("task name" in firstRow)) throw new Error("CSV must have a 'Task Name' column");
 

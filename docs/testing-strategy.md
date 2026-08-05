@@ -159,3 +159,9 @@ Current intentional limits:
 - Why: Shell gating changes the default landing surface and would otherwise break the existing smoke suite.
 - Impact: Auth-guard regressions are covered in CI; protected flows share `signInAsLocalUser`.
 - Follow-ups: Add RBAC/capability smoke in B4–B5 once policy enforcement is visible.
+
+### Stage Update - B4
+- Changes: Added unit coverage for `rbacPolicy` / `resolveProjectRole` and service-level authorization denials (viewer/editor forbidden cases); kept existing Playwright smoke green under default local `owner` sessions. No broad UI hide/disable smoke (deferred to B5).
+- Why: Policy and service asserts are the B4 source of truth and are cheapest to verify in unit tests.
+- Impact: Capability matrix and role-resolution edge cases are guarded by `npm run test:unit`; smoke still validates owner happy paths.
+- Follow-ups: Add UI capability smoke in B5 once restricted actions are hidden/disabled.

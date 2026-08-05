@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AuthorizationError } from "../../src/domain/policy/rbacPolicy.js";
 import {
   deleteTaskFromProject,
   deriveProjectGroups,
@@ -32,6 +33,7 @@ describe("taskService", () => {
       },
       modal: null,
       groups: ["Planning"],
+      role: "owner",
     });
 
     expect(result.tasks).toHaveLength(1);
@@ -46,10 +48,22 @@ describe("taskService", () => {
       ],
     };
 
-    const reordered = reorderTopLevelTasks(project, "t1", "t2");
+    const reordered = reorderTopLevelTasks(project, "t1", "t2", "editor");
     expect(reordered.tasks.map((task) => task.id)).toEqual(["t2", "t1"]);
 
-    const deleted = deleteTaskFromProject(reordered, "t2");
+    const deleted = deleteTaskFromProject(reordered, "t2", "editor");
     expect(deleted.tasks.map((task) => task.id)).toEqual(["t1"]);
+  });
+
+  it("rejects viewer task mutations", () => {
+    expect(() =>
+      saveTaskToProject({
+        project: { tasks: [], groups: ["Planning"] },
+        form: { name: "X", group: "Planning", children: [] },
+        modal: null,
+        groups: ["Planning"],
+        role: "viewer",
+      })
+    ).toThrow(AuthorizationError);
   });
 });

@@ -3,6 +3,8 @@ import { useAuth, useTheme, useToast } from "../../hooks/contexts.js";
 import Field from "../../components/form/Field.jsx";
 import { mkIS } from "../views/viewStyles.js";
 import { mapAuthError } from "./mapAuthError.js";
+import { LOCAL_DEMO_ROLE_HINTS } from "../../domain/seeds/localDemoUsers.js";
+import { resolveAuthMode } from "../../services/auth/createConfiguredAuthService.js";
 
 export default function AuthForm({
   initialMode = "signin",
@@ -15,6 +17,7 @@ export default function AuthForm({
   const toast = useToast();
   const { authService, setSession } = useAuth();
   const tIS = mkIS(th);
+  const isLocalAuth = resolveAuthMode(import.meta.env?.VITE_AUTH_MODE) === "local";
 
   const [mode, setMode] = useState(initialMode === "signup" ? "signup" : "signin");
   const [email, setEmail] = useState("");
@@ -160,6 +163,49 @@ export default function AuthForm({
             }}
           />
         </Field>
+
+        {isLocalAuth && !isSignup && (
+          <div
+            data-testid="auth-local-role-hints"
+            style={{
+              padding: "10px 12px",
+              borderRadius: 8,
+              background: th.night ? "rgba(79,110,232,0.12)" : th.accentSoftBg || "#eef2ff",
+              border: `1px solid ${th.night ? "rgba(79,110,232,0.35)" : th.border}`,
+              color: th.textSub,
+              fontSize: 11,
+              lineHeight: 1.45,
+            }}
+          >
+            <div style={{ fontWeight: 700, color: th.textPrimary, marginBottom: 4 }}>Local demo roles</div>
+            {LOCAL_DEMO_ROLE_HINTS.map((hint) => (
+              <div key={hint.email}>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setEmail(hint.email);
+                    if (!password) setPassword("demo");
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: th.accent,
+                    cursor: submitting ? "not-allowed" : "pointer",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    textDecoration: "underline",
+                  }}
+                >
+                  {hint.email}
+                </button>
+                <span> → {hint.role}</span>
+                <span style={{ color: th.textFaint }}> (any password)</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {error && (
           <div

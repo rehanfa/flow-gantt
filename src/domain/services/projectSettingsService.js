@@ -1,3 +1,5 @@
+import { CAPABILITIES, assertCapability } from "../policy/rbacPolicy.js";
+
 export function applyGroupRenames(tasks, renames) {
   return (tasks || []).map((task) => ({
     ...task,
@@ -6,7 +8,8 @@ export function applyGroupRenames(tasks, renames) {
   }));
 }
 
-export function saveProjectGroups({ project, groups, editing, renames }) {
+export function saveProjectGroups({ project, groups, editing, renames, role }) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   const nextGroups = [...groups];
   let finalGroups = nextGroups;
   const nextRenames = { ...renames };
@@ -23,7 +26,8 @@ export function saveProjectGroups({ project, groups, editing, renames }) {
   return { ...project, groups: finalGroups, tasks };
 }
 
-export function removeProjectGroupAndMoveTasks({ project, groups, groupName, moveTo, renames }) {
+export function removeProjectGroupAndMoveTasks({ project, groups, groupName, moveTo, renames, role }) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   const moveTasks = (tasks) =>
     (tasks || []).map((task) => ({
       ...task,
@@ -40,7 +44,8 @@ export function removeProjectGroupAndMoveTasks({ project, groups, groupName, mov
 }
 
 /** Move tasks off every group name that exists on `project` but not in `newGroupList`, then drop those names from the project. Order-safe for multiple removals. */
-export function migrateTasksForRemovedGroups(project, newGroupList) {
+export function migrateTasksForRemovedGroups(project, newGroupList, role) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   const target = newGroupList?.length ? [...newGroupList] : ["General"];
   const oldGroups = project.groups?.length ? [...project.groups] : ["General"];
   const removed = oldGroups.filter((g) => !target.includes(g));
@@ -54,17 +59,20 @@ export function migrateTasksForRemovedGroups(project, newGroupList) {
       groupName,
       moveTo,
       renames: {},
+      role,
     });
     currentGroups = next.groups || [];
   }
   return next;
 }
 
-export function saveProjectTaskTypes(project, types, meta) {
+export function saveProjectTaskTypes(project, types, meta, role) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   return { ...project, taskTypes: types, typeMeta: meta };
 }
 
-export function removeProjectTaskTypeAndMoveTasks({ project, types, meta, typeName, moveTo }) {
+export function removeProjectTaskTypeAndMoveTasks({ project, types, meta, typeName, moveTo, role }) {
+  assertCapability(role, CAPABILITIES.SETTINGS_MANAGE);
   const moveTasks = (tasks) =>
     (tasks || []).map((task) => ({
       ...task,

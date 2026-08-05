@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AuthorizationError } from "../../src/domain/policy/rbacPolicy.js";
 import {
   addLeaveForMember,
   removeLeaveForMember,
@@ -11,6 +12,7 @@ describe("memberService", () => {
       project: { members: ["m1"] },
       members: [{ id: "m1", name: "Alice" }],
       member: { id: "m2", name: "Bob" },
+      role: "owner",
     });
 
     expect(result.exists).toBe(false);
@@ -23,6 +25,7 @@ describe("memberService", () => {
       project: { members: ["m1"] },
       members: [{ id: "m1", name: "Alice" }],
       member: { id: "m1", name: "Alice Updated" },
+      role: "owner",
     });
 
     expect(result.exists).toBe(true);
@@ -35,10 +38,26 @@ describe("memberService", () => {
     const member = members[0];
     const leave = { id: "lv1", type: "Annual", startDate: "2026-04-01", endDate: "2026-04-02" };
 
-    const added = addLeaveForMember({ members, member, leave });
+    const added = addLeaveForMember({ members, member, leave, role: "owner" });
     expect(added.member.leaves).toEqual([leave]);
 
-    const removed = removeLeaveForMember({ members: added.members, member: added.member, leaveIndex: 0 });
+    const removed = removeLeaveForMember({
+      members: added.members,
+      member: added.member,
+      leaveIndex: 0,
+      role: "owner",
+    });
     expect(removed.member.leaves).toEqual([]);
+  });
+
+  it("rejects editor member management", () => {
+    expect(() =>
+      saveMemberForProject({
+        project: { members: [] },
+        members: [],
+        member: { id: "m2", name: "Bob" },
+        role: "editor",
+      })
+    ).toThrow(AuthorizationError);
   });
 });

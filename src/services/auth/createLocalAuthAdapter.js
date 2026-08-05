@@ -1,4 +1,5 @@
 import { buildAnonymousSession, isSessionAuthenticated, normalizeSession } from "../../domain/services/authService.js";
+import { findLocalDemoUser } from "../../domain/seeds/localDemoUsers.js";
 
 export const LOCAL_SESSION_STORAGE_KEY = "ganttflow.auth.localSession";
 
@@ -20,13 +21,28 @@ function buildLocalSession(user) {
 }
 
 function buildLocalUser(payload, defaults) {
+  const demo = findLocalDemoUser(payload?.email, { mode: defaults.authMode || "signin" });
+  const base = demo
+    ? {
+        id: demo.id,
+        email: demo.email,
+        name: payload?.name || payload?.fullName || demo.name,
+        roles: demo.roles,
+      }
+    : {
+        id: defaults.id,
+        email: payload?.email ?? defaults.email,
+        name: payload?.name ?? payload?.fullName ?? defaults.name,
+        roles: payload?.roles ?? ["owner"],
+      };
+
   return {
-    id: payload?.userId ?? defaults.id,
-    email: payload?.email ?? defaults.email,
-    name: payload?.name ?? payload?.fullName ?? defaults.name,
+    id: payload?.userId ?? base.id,
+    email: base.email,
+    name: base.name,
     avatarUrl: payload?.avatarUrl ?? null,
     provider: defaults.provider,
-    roles: payload?.roles ?? ["owner"],
+    roles: payload?.roles ?? base.roles,
   };
 }
 
@@ -87,6 +103,7 @@ export function createLocalAuthAdapter(options = {}) {
             email: payload?.email || "local.user@example.com",
             name: payload?.name || "Local User",
             provider: "password",
+            authMode: "signup",
           })
         )
       );
@@ -99,6 +116,7 @@ export function createLocalAuthAdapter(options = {}) {
             email: payload?.email || "local.user@example.com",
             name: payload?.name || "Local User",
             provider: "password",
+            authMode: "signin",
           })
         )
       );

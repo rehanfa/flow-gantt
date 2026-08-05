@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import {
   useTheme,
   useProjectModal,
+  useToast,
 } from "../../../hooks/contexts.js";
 import useBreakpoint from "../../../hooks/useBreakpoint.js";
 import Avatar from "../../../components/primitives/Avatar.jsx";
@@ -32,9 +33,13 @@ import { LABEL_W, MONTHS, dateAt, firstDayOfMonth, ZOOM_CONFIG } from "./ganttTi
 import { countTaskWorkingDays } from "../../../domain/services/ganttService.js";
 import { deleteTaskFromProject, saveTaskToProject, updateProjectTaskById } from "../../../domain/services/taskService.js";
 import { ganttLabelPaddingLeft, TV, listRowBorderAlpha } from "../shared/taskViewTokens.js";
+import { useProjectRole } from "../../auth/useProjectRole.js";
+import { runAuthorized } from "../../auth/runAuthorized.js";
 
 export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
+  const showToast=useToast();
+  const role=useProjectRole(project);
   const zoomKey=`gantt-zoom-${project.id}`;
   const [zoom,setZoomRaw]=useState(()=>sessionStorage.getItem(zoomKey)||"Week");
   const setZoom=(z)=>{setZoomRaw(z);sessionStorage.setItem(zoomKey,z);};
@@ -186,28 +191,32 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
     const onMove=(e)=>{
       if(e.cancelable)e.preventDefault();
       const dd=Math.round((getClientX(e)-dragging.startX)*daysPerPx);
-      const updatedProject=updateProjectTaskById(project,dragging.id,t=>{
-        if(dragging.dtype==="move"){
-          const newStart=addCalendarDays(dragging.origStart,dd);
-          const span=taskCalendarSpan({startDate:dragging.origStart,endDate:dragging.origEnd});
-          const newEnd=addCalendarDays(newStart,span-1);
-          return{...t,startDate:newStart,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:newEnd})};
-        }
-        if(dragging.dtype==="resize-start"){
-          const newStart=addCalendarDays(dragging.origStart,dd);
-          if(newStart<=dragging.origEnd)
-            return{...t,startDate:newStart,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:dragging.origEnd})};
+      const updatedProject=runAuthorized(
+        ()=>updateProjectTaskById(project,dragging.id,t=>{
+          if(dragging.dtype==="move"){
+            const newStart=addCalendarDays(dragging.origStart,dd);
+            const span=taskCalendarSpan({startDate:dragging.origStart,endDate:dragging.origEnd});
+            const newEnd=addCalendarDays(newStart,span-1);
+            return{...t,startDate:newStart,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:newEnd})};
+          }
+          if(dragging.dtype==="resize-start"){
+            const newStart=addCalendarDays(dragging.origStart,dd);
+            if(newStart<=dragging.origEnd)
+              return{...t,startDate:newStart,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:newStart,endDate:dragging.origEnd})};
+            return t;
+          }
+          if(dragging.dtype==="resize-end"){
+            const newEnd=addCalendarDays(dragging.origEnd,dd);
+            if(newEnd>=dragging.origStart)
+              return{...t,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:dragging.origStart,endDate:newEnd})};
+            return t;
+          }
           return t;
-        }
-        if(dragging.dtype==="resize-end"){
-          const newEnd=addCalendarDays(dragging.origEnd,dd);
-          if(newEnd>=dragging.origStart)
-            return{...t,endDate:newEnd,duration:countTaskWorkingDays({project,task:t,member:memberMap[t.assigneeId],startDate:dragging.origStart,endDate:newEnd})};
-          return t;
-        }
-        return t;
-      });
-      onUpdateProject(updatedProject);
+        },role),
+        (err)=>showToast(err.message||"You do not have permission for this action.","error")
+      );
+      if(updatedProject) onUpdateProject(updatedProject);
+      else setDragging(null);
     };
     const onUp=()=>setDragging(null);
 
@@ -223,7 +232,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
       window.removeEventListener("touchend",onUp);
       window.removeEventListener("touchcancel",onUp);
     };
-  },[dragging,project,onUpdateProject,zoom]);
+  },[dragging,project,onUpdateProject,zoom,role,showToast]);
 
   const toggleCollapse=(id)=>setCollapsed(prev=>{
     const next=new Set(prev);
@@ -231,8 +240,20 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
     return next;
   });
 
-  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId}));
-  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
+  const saveTask=(form,parentId,m)=>{
+    const next=runAuthorized(
+      ()=>saveTaskToProject({project,form,modal:m,parentId,role}),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
+  const deleteTask=(id)=>{
+    const next=runAuthorized(
+      ()=>deleteTaskFromProject(project,id,role),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
   const allGroups=project.groups?.length?project.groups:[...new Set(project.tasks.map(t=>t.group).filter(Boolean)),"General"].filter(Boolean);
   const taskTypes=project.taskTypes||TASK_TYPES;
 

@@ -13,18 +13,19 @@ import { uid, collectAll } from "../../../domain/utils/taskTree.js";
 import { mkIS } from "../viewStyles.js";
 import { MemberModal } from "./MemberModal.jsx";
 import {
-  removeMemberFromProject,
-} from "../../../domain/repositories/memberRepository.js";
-import {
   addLeaveForMember,
   removeLeaveForMember,
+  removeMemberForProject,
   saveMemberForProject,
 } from "../../../domain/services/memberService.js";
+import { useProjectRole } from "../../auth/useProjectRole.js";
+import { runAuthorized } from "../../auth/runAuthorized.js";
 
 export default function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(undefined);
   const th=useTheme();
   const showToast=useToast();
+  const role=useProjectRole(project);
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
@@ -258,7 +259,16 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     Edit
                   </button>
-                  <button onClick={()=>{onUpdateProject(removeMemberFromProject(project,sel.id));showToast(`${sel.name} removed from team`,"delete");setSel(null);}}
+                  <button onClick={()=>{
+                    const next=runAuthorized(
+                      ()=>removeMemberForProject({project,memberId:sel.id,role}),
+                      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+                    );
+                    if(!next)return;
+                    onUpdateProject(next);
+                    showToast(`${sel.name} removed from team`,"delete");
+                    setSel(null);
+                  }}
                     style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
                       border:"1px solid #fecaca",background:"none",color:"#ef4444",
                       cursor:"pointer",fontSize:11,fontWeight:500}}>
@@ -391,7 +401,11 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     <button onClick={()=>{
                       if(!newLeave.startDate||!newLeave.endDate)return;
                       const leave={id:"lv"+uid(),type:newLeave.type,startDate:newLeave.startDate,endDate:newLeave.endDate,note:newLeave.note};
-                      const next=addLeaveForMember({members,member:sel,leave});
+                      const next=runAuthorized(
+                        ()=>addLeaveForMember({members,member:sel,leave,role}),
+                        (err)=>showToast(err.message||"You do not have permission for this action.","error")
+                      );
+                      if(!next)return;
                       setMembers(next.members);
                       setSel(next.member);
                       setAddingLeave(false);
@@ -419,7 +433,11 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                       <div style={{fontSize:10,color:th.textFaint}}>{lv.startDate} → {lv.endDate}{lv.note?` · ${lv.note}`:""}</div>
                     </div>
                     <button onClick={()=>{
-                      const next=removeLeaveForMember({members,member:sel,leaveIndex:li});
+                      const next=runAuthorized(
+                        ()=>removeLeaveForMember({members,member:sel,leaveIndex:li,role}),
+                        (err)=>showToast(err.message||"You do not have permission for this action.","error")
+                      );
+                      if(!next)return;
                       setMembers(next.members);
                       setSel(next.member);
                     }}
@@ -457,7 +475,11 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
           member={editMember}
           project={project}
           onSave={(form)=>{
-            const next=saveMemberForProject({project,members,member:form});
+            const next=runAuthorized(
+              ()=>saveMemberForProject({project,members,member:form,role}),
+              (err)=>showToast(err.message||"You do not have permission for this action.","error")
+            );
+            if(!next)return;
             setMembers(next.members);
             if(!next.exists) onUpdateProject(next.project);
             showToast(`${form.name} ${next.exists?"updated":"added to team"}`,"success");

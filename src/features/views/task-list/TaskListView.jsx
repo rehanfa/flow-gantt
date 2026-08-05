@@ -3,6 +3,7 @@ import {
   useTheme,
   useProjectModal,
   useTaskFilter,
+  useToast,
 } from "../../../hooks/contexts.js";
 import useBreakpoint from "../../../hooks/useBreakpoint.js";
 import Avatar from "../../../components/primitives/Avatar.jsx";
@@ -22,6 +23,8 @@ import {
   reorderTopLevelTasks,
   saveTaskToProject,
 } from "../../../domain/services/taskService.js";
+import { useProjectRole } from "../../auth/useProjectRole.js";
+import { runAuthorized } from "../../auth/runAuthorized.js";
 import { mkIS, mkSS } from "../viewStyles.js";
 import { FilterPill } from "./FilterPill.jsx";
 import {
@@ -38,6 +41,8 @@ import {
 
 export default function TaskListView({project,members,onUpdateProject,csvHandlers}){
   const th=useTheme();
+  const showToast=useToast();
+  const role=useProjectRole(project);
   const tIS=mkIS(th), tSS=mkSS(th);
   const [search,setSearch]=useState("");
   const [filterS,setFilterS]=useState("All");
@@ -103,7 +108,13 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     const onUp=()=>{
       setDragId(id=>{
         setDragOverId(overId=>{
-          if(id&&overId&&id!==overId) onUpdateProject(reorderTopLevelTasks(project,id,overId));
+          if(id&&overId&&id!==overId){
+            const next=runAuthorized(
+              ()=>reorderTopLevelTasks(project,id,overId,role),
+              (err)=>showToast(err.message||"You do not have permission for this action.","error")
+            );
+            if(next) onUpdateProject(next);
+          }
           return null;
         });
         return null;
@@ -150,8 +161,20 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     return keys.length?keys:["General"];
   },[project.groups,grouped]);
 
-  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId,groups}));
-  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
+  const saveTask=(form,parentId,m)=>{
+    const next=runAuthorized(
+      ()=>saveTaskToProject({project,form,modal:m,parentId,groups,role}),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
+  const deleteTask=(id)=>{
+    const next=runAuthorized(
+      ()=>deleteTaskFromProject(project,id,role),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
   const toggleExpand=(id)=>setExpanded(e=>({...e,[id]:!e[id]}));
   const renderRows=(tasks,depth=0)=>tasks.map((t)=>{
     const meta=(typeMeta||TYPE_META)[t.type]||(typeMeta||TYPE_META).Task||TYPE_META.Task;

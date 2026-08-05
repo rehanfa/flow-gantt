@@ -10,7 +10,7 @@ describe("csvImportService", () => {
   it("builds imported members with generated ids and avatars", () => {
     const members = buildImportedMembers(
       [{ name: "Jane Doe", email: "jane@example.com", role: "Admin" }],
-      { createMemberId: () => "m99", pickColor: () => "#123456" }
+      { createMemberId: () => "m99", pickColor: () => "#123456", role: "owner" }
     );
 
     expect(members).toEqual([
@@ -34,6 +34,7 @@ describe("csvImportService", () => {
       project: { members: ["m1"] },
       existingMembers,
       importedMembers,
+      role: "owner",
     });
 
     expect(merged).toHaveLength(2);
@@ -48,6 +49,7 @@ describe("csvImportService", () => {
         let id = 0;
         return () => `t${++id}`;
       })(),
+      role: "owner",
       rows: [
         {
           "task name": "Parent Task",
@@ -91,6 +93,7 @@ describe("csvImportService", () => {
         project: { tasks: [] },
         members: [],
         createTaskId: () => "t1",
+        role: "owner",
         rows: [{ foo: "bar" }],
       })
     ).toThrow(/Task Name/i);

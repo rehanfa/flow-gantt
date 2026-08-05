@@ -1,13 +1,17 @@
 import { useState, useEffect, useRef } from "react";
-import { useTheme, useProjectModal } from "../../../hooks/contexts.js";
+import { useTheme, useProjectModal, useToast } from "../../../hooks/contexts.js";
 import useBreakpoint from "../../../hooks/useBreakpoint.js";
 import { TASK_TYPES, TYPE_META } from "../../../domain/constants/taskConstants.js";
 import { GanttPanel } from "./GanttPanel.jsx";
 import { SplitTaskPanel } from "./SplitTaskPanel.jsx";
 import { deriveProjectGroups, deleteTaskFromProject, saveTaskToProject } from "../../../domain/services/taskService.js";
+import { useProjectRole } from "../../auth/useProjectRole.js";
+import { runAuthorized } from "../../auth/runAuthorized.js";
 
 export default function SplitView({project,members,onUpdateProject}){
   const th=useTheme();
+  const showToast=useToast();
+  const role=useProjectRole(project);
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [leftPct,setLeftPct]=useState(32);
@@ -43,8 +47,20 @@ export default function SplitView({project,members,onUpdateProject}){
   const taskTypes=project.taskTypes||TASK_TYPES;
   const typeMeta=project.typeMeta||TYPE_META;
 
-  const saveTask=(form,parentId,m)=>onUpdateProject(saveTaskToProject({project,form,modal:m,parentId,groups}));
-  const deleteTask=(id)=>onUpdateProject(deleteTaskFromProject(project,id));
+  const saveTask=(form,parentId,m)=>{
+    const next=runAuthorized(
+      ()=>saveTaskToProject({project,form,modal:m,parentId,groups,role}),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
+  const deleteTask=(id)=>{
+    const next=runAuthorized(
+      ()=>deleteTaskFromProject(project,id,role),
+      (err)=>showToast(err.message||"You do not have permission for this action.","error")
+    );
+    if(next) onUpdateProject(next);
+  };
 
   const setModal=(m)=>{
     if(m){

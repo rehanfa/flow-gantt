@@ -30,7 +30,8 @@ describe("holidayService", () => {
       [
         { date: "2026-12-25", name: "Winter Break", region: "UAE" },
         { date: "2026-12-31", name: "Year End", region: "Custom" },
-      ]
+      ],
+      "owner"
     );
 
     expect(result.added).toBe(1);
@@ -41,7 +42,8 @@ describe("holidayService", () => {
   it("imports holiday csv into a project patch", () => {
     const result = importHolidayCsv(
       { holidays: { dates: [], regions: [] } },
-      "Date (YYYY-MM-DD),Holiday Name,Region\n2026-12-25,Winter Break,UAE\n"
+      "Date (YYYY-MM-DD),Holiday Name,Region\n2026-12-25,Winter Break,UAE\n",
+      "owner"
     );
 
     expect(result.total).toBe(1);

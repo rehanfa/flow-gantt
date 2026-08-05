@@ -1,4 +1,10 @@
 import { mkItemFromLegacy } from "../utils/seedFactories.js";
+import { LOCAL_DEMO_PROJECT_MEMBERSHIPS } from "./localDemoUsers.js";
+
+/** Demo collaboration memberships (ProjectRole owner/editor/viewer — not Member.role labels). */
+export const DEMO_PROJECT_MEMBERSHIPS = [...LOCAL_DEMO_PROJECT_MEMBERSHIPS];
+/** @deprecated Use DEMO_PROJECT_MEMBERSHIPS */
+export const DEMO_OWNER_MEMBERSHIPS = DEMO_PROJECT_MEMBERSHIPS;
 
 export const SEED_MEMBERS = [
   { id: "m1", name: "Alice Chen", email: "alice@acme.com", role: "Admin", avatar: "AC", color: "#4f6ee8", region: "UAE", leaves: [] },
@@ -63,6 +69,7 @@ export const SEED_PROJECTS = [
     icon: "🚀",
     description: "Full-stack product build from design to production.",
     members: ["m1", "m2", "m3", "m4", "m5"],
+    memberships: [...DEMO_PROJECT_MEMBERSHIPS],
     tasks: SEED_TASKS,
     groups: ["Planning", "Design", "Development", "QA"],
     taskTypes: ["Epic", "Story", "Task", "Subtask", "Bug", "Spike", "Milestone"],
@@ -85,6 +92,7 @@ export const SEED_PROJECTS = [
     description: "Build and launch the iOS and Android mobile application.",
     status: "Planning",
     members: ["m1", "m3", "m5"],
+    memberships: [...DEMO_PROJECT_MEMBERSHIPS],
     tasks: [
       mkItemFromLegacy("p2t1", "Discovery & Scoping", "Epic", 0, 5, "High", "Done", "m1", "Planning", [], 100, "", [
         mkItemFromLegacy("p2t1a", "Market research", "Task", 0, 2, "High", "Done", "m1", "", [], 100),
@@ -121,6 +129,7 @@ export const SEED_PROJECTS = [
     description: "Plan and execute marketing campaigns for Q2 across all channels.",
     status: "Active",
     members: ["m1", "m4", "m5"],
+    memberships: [...DEMO_PROJECT_MEMBERSHIPS],
     tasks: [
       mkItemFromLegacy("p3t1", "Campaign Strategy", "Epic", 0, 4, "High", "Done", "m1", "Strategy", [], 100, "", [
         mkItemFromLegacy("p3t1a", "Define target audience", "Task", 0, 2, "High", "Done", "m1", "", [], 100),
@@ -155,6 +164,7 @@ export const SEED_PROJECTS = [
     description: "Migrate legacy data warehouse to a modern cloud-based data platform.",
     status: "Active",
     members: ["m2", "m4", "m1"],
+    memberships: [...DEMO_PROJECT_MEMBERSHIPS],
     tasks: [
       mkItemFromLegacy("p4t1", "Audit & Assessment", "Epic", 0, 6, "Urgent", "Done", "m2", "Audit", [], 100, "", [
         mkItemFromLegacy("p4t1a", "Inventory existing pipelines", "Task", 0, 3, "High", "Done", "m2", "", [], 100),
@@ -187,6 +197,7 @@ export const SEED_PROJECTS = [
     description: "Redesign the customer self-service portal for improved UX and performance.",
     status: "Planning",
     members: ["m3", "m5", "m1"],
+    memberships: [...DEMO_PROJECT_MEMBERSHIPS],
     tasks: [
       mkItemFromLegacy("p5t1", "Research & Interviews", "Epic", 0, 5, "High", "Done", "m3", "Research", [], 100, "", [
         mkItemFromLegacy("p5t1a", "User interviews (x8)", "Task", 0, 3, "High", "Done", "m3", "", [], 100),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import useBreakpoint from "../../hooks/useBreakpoint.js";
-import { useTheme } from "../../hooks/contexts.js";
+import { useTheme, useToast } from "../../hooks/contexts.js";
 import Modal from "../../components/overlay/Modal.jsx";
 import TaskPanel from "../../components/overlay/TaskPanel.jsx";
 import ModalHeader from "../../components/overlay/ModalHeader.jsx";
@@ -28,6 +28,8 @@ import { uid } from "../../domain/utils/taskTree.js";
 import { mkIS, mkSS } from "../views/viewStyles.js";
 import { migrateTasksForRemovedGroups, saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
 import { buildProjectFromForm, createDefaultProjectForm } from "../../domain/services/projectService.js";
+import { useProjectRole } from "../auth/useProjectRole.js";
+import { runAuthorized } from "../auth/runAuthorized.js";
 
 function ChildRow({ child, members, onSave, onDelete, typeMeta }) {
   const th = useTheme();
@@ -268,6 +270,8 @@ export function TaskModal({ task, parentType, members, groups, taskTypes, typeMe
 
 export function AddProjectModal({ onSave, onClose, existing }) {
   const th = useTheme();
+  const showToast = useToast();
+  const role = useProjectRole(existing);
   const { isMobile } = useBreakpoint();
   const tIS = mkIS(th);
   const defaultNew = createDefaultProjectForm();
@@ -282,7 +286,16 @@ export function AddProjectModal({ onSave, onClose, existing }) {
   const footer = (
     <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", padding: "16px 28px 24px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}>
       <button onClick={onClose} style={{ padding: "10px 20px", borderRadius: 8, border: `1px solid ${th.border}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>Cancel</button>
-      <button disabled={!form.name.trim()} onClick={() => { if (form.name.trim()) { onSave(buildProjectFromForm({ existingProject: existing, form, createProjectId: () => "p" + uid(), createdAt: new Date().toISOString() })); onClose(); } }} style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600 }}>
+      <button disabled={!form.name.trim()} onClick={() => {
+        if (!form.name.trim()) return;
+        const built = runAuthorized(
+          () => buildProjectFromForm({ existingProject: existing, form, createProjectId: () => "p" + uid(), createdAt: new Date().toISOString(), role }),
+          (err) => showToast(err.message || "You do not have permission for this action.", "error")
+        );
+        if (!built) return;
+        onSave(built);
+        onClose();
+      }} style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600 }}>
         {isEdit ? "Save Changes" : "Create Project"}
       </button>
     </div>
@@ -309,6 +322,8 @@ export function AddProjectModal({ onSave, onClose, existing }) {
 
 export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const th = useTheme();
+  const showToast = useToast();
+  const role = useProjectRole(project);
   const tIS = mkIS(th);
   const [groups, setGroups] = useState(project.groups || ["General"]);
   const [newName, setNewName] = useState("");
@@ -316,8 +331,12 @@ export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const renamesRef = useRef({});
   useEffect(() => { renamesRef.current = {}; }, []);
   const save = () => {
-    const migrated = migrateTasksForRemovedGroups(project, groups);
-    onUpdateProject(saveProjectGroups({ project: migrated, groups, editing, renames: renamesRef.current }));
+    const next = runAuthorized(() => {
+      const migrated = migrateTasksForRemovedGroups(project, groups, role);
+      return saveProjectGroups({ project: migrated, groups, editing, renames: renamesRef.current, role });
+    }, (err) => showToast(err.message || "You do not have permission for this action.", "error"));
+    if (!next) return;
+    onUpdateProject(next);
     onClose();
   };
   const commitEdit = (idx) => {
@@ -345,6 +364,8 @@ const TYPE_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#64748b", "#ef4444", "#f5
 
 export function ManageTypesModal({ project, onUpdateProject, onClose }) {
   const th = useTheme();
+  const showToast = useToast();
+  const role = useProjectRole(project);
   const tIS = mkIS(th);
   const [types, setTypes] = useState(project.taskTypes || ["Epic", "Story", "Task", "Subtask", "Bug", "Spike", "Milestone"]);
   const [meta, setMeta] = useState(project.typeMeta || TYPE_META);
@@ -352,7 +373,15 @@ export function ManageTypesModal({ project, onUpdateProject, onClose }) {
   const updateMeta = (name, key, val) => setMeta((m) => ({ ...m, [name]: { ...m[name], [key]: val } }));
   const addType = () => { const n = newType.name.trim(); if (!n || types.includes(n)) return; setTypes((t) => [...t, n]); setMeta((m) => ({ ...m, [n]: { icon: newType.icon, color: newType.color } })); setNewType({ name: "", icon: "🔧", color: "#1d4ed8" }); };
   const removeType = (idx) => { const name = types[idx]; if (["Task", "Epic", "Story", "Bug", "Milestone"].includes(name)) return; setTypes((t) => t.filter((_, i) => i !== idx)); setMeta((m) => { const next = { ...m }; delete next[name]; return next; }); };
-  const save = () => { onUpdateProject(saveProjectTaskTypes(project, types, meta)); onClose(); };
+  const save = () => {
+    const next = runAuthorized(
+      () => saveProjectTaskTypes(project, types, meta, role),
+      (err) => showToast(err.message || "You do not have permission for this action.", "error")
+    );
+    if (!next) return;
+    onUpdateProject(next);
+    onClose();
+  };
   return (
     <Modal th={th} isMobile={false} onClose={onClose} width={500} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: th.accent, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 700, minHeight: 44 }}>Save</button></div>}>
       <ModalHeader th={th} title="Manage Task Types" icon="🏷️" onClose={onClose} />

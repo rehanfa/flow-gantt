@@ -67,7 +67,8 @@ Track execution order, stage status, and next actions.
 - B1: Completed (auth service/session contract added, local/remote adapters implemented, Spring-ready auth client scaffolded, app boot/sign-out wired to the seam without auth UI changes).
 - B2: Completed (optional signup/login/Google auth modal, sidebar account chrome, AuthCtx session bootstrap, 401/403/429 error mapping, and auth smoke coverage; demo UX remains usable while anonymous).
 - B3: Completed (shell-level auth gate, return-to location restore, local session persistence, logout clearance of protected state, and auth-guard smoke coverage).
-- Remaining milestones: B4 onward not started.
+- B4: Completed (domain owner/editor/viewer capability matrix, service-level `assertCapability`, role resolution + shell wiring, unit coverage; UI hide/disable deferred to B5).
+- Remaining milestones: B5 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -159,3 +160,9 @@ Track execution order, stage status, and next actions.
 - Why: B2 left the app anonymously usable; B3 enforces authenticated-only access without introducing `react-router`.
 - Impact: Unauthenticated users only see the auth gate; smoke helpers sign in before protected flows; next stage can layer RBAC on a protected shell.
 - Follow-ups: Begin B4 RBAC policy/capability matrix on top of the authenticated session model.
+
+### Stage Update - B4
+- Changes: Implemented domain RBAC policy and capability matrix, enforced authorization in mutating services, wired App/views/CSV handlers to resolve ProjectRole and surface `AuthorizationError` toasts, seeded demo `memberships`, and recorded **DEC-025**.
+- Why: Service-side authorization must exist before B5 can safely hide/disable UI against a trusted policy.
+- Impact: Owner/editor/viewer writes are enforced at the domain boundary; next stage is B5 UI capability enforcement.
+- Follow-ups: Start B5 with hide/disable/read-only UX on the same capability names; keep invite/role-update for B6.

@@ -172,6 +172,8 @@ src/
 
 `App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. After B3, anonymous users only see `AuthGate`; authenticated users get the existing shell with account + Sign Out chrome. Shell navigation (`navPage` / `activePage` / `projectId`) is guarded without `react-router`. Return-to snapshots live in `sessionStorage`; the local auth adapter also persists sessions there for reload restore.
 
+After B4, mutating domain services assert ProjectRole capabilities (`rbacPolicy` / `assertCapability`). The shell resolves role via `resolveProjectRole({ session, project })` (memberships → session roles → viewer) and passes `role` into service calls; `AuthorizationError` is toasted at the shell/view boundary. UI hide/disable remains B5.
+
 ## Modules Added In B3
 ```text
 src/
@@ -183,11 +185,25 @@ src/
       shellLocation.js
 ```
 
+## Modules Added In B4
+```text
+src/
+  domain/
+    policy/
+      rbacPolicy.js
+      resolveProjectRole.js
+  features/
+    auth/
+      useProjectRole.js
+      runAuthorized.js
+```
+
 ## Architecture Rules
 - Keep business logic in pure domain/service layers when possible.
 - Keep components focused on rendering and interaction orchestration.
 - Avoid direct API/transport logic in view components.
 - Keep interfaces stable and explicit between layers.
+- Treat domain `assertCapability` as the authorization source of truth; do not rely on UI-only checks.
 
 ## Risks
 - Regressions during large file extraction.
@@ -266,3 +282,9 @@ src/
 - Why: Enforce authenticated-only access while keeping navigation model aligned with existing in-memory shell state (**DEC-024**).
 - Impact: Product chrome is unreachable until sign-in; reload restore works in local mode without a backend.
 - Follow-ups: B4 should introduce RBAC capability checks inside the already-protected shell.
+
+### Stage Update - B4
+- Changes: Added domain RBAC policy (`rbacPolicy`, `resolveProjectRole`), asserted capabilities on mutating domain services, wired shell/views to pass resolved `role` and toast `AuthorizationError`, and seeded `project.memberships` on demo projects.
+- Why: Enforce collaboration roles inside the protected shell without trusting UI (**DEC-025**).
+- Impact: Unauthorized writes fail at the service boundary; B5 can hide/disable against the same capability names.
+- Follow-ups: B5 UI capability chrome; B6 invite/role-update membership mutations.

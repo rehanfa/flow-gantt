@@ -11,6 +11,8 @@ import {
   importTasksToProject,
   mergeImportedMembers,
 } from "../../domain/services/csvImportService.js";
+import { CAPABILITIES, assertCapability } from "../../domain/policy/rbacPolicy.js";
+import { runAuthorized } from "../../features/auth/runAuthorized.js";
 
 function tasksToCSV(tasks, members) {
   const memberMap = {};
@@ -126,9 +128,14 @@ export function createCsvHandlers({
   updateProject,
   showToast,
   uid,
+  getRole,
 }) {
+  const roleFor = (project) => (typeof getRole === "function" ? getRole(project || activeProject) : "owner");
+  const deny = (err) => showToast(err.message || "You do not have permission for this action.", "error");
+
   const exportTasks = (project) => {
     const target = project || activeProject;
+    if (runAuthorized(() => assertCapability(roleFor(target), CAPABILITIES.CSV_EXPORT), deny) === null) return;
     downloadCSV(
       `${target.name.replace(/\s+/g, "-")}-tasks.csv`,
       tasksToCSV(target.tasks || [], members)
@@ -137,6 +144,7 @@ export function createCsvHandlers({
 
   const exportMembers = (project) => {
     const target = project || activeProject;
+    if (runAuthorized(() => assertCapability(roleFor(target), CAPABILITIES.CSV_EXPORT), deny) === null) return;
     if (members?.length) {
       downloadCSV(`${target.name.replace(/\s+/g, "-")}-members.csv`, membersToCSV(members));
     }
@@ -147,6 +155,7 @@ export function createCsvHandlers({
 
   const exportHolidays = (project) => {
     const target = project || activeProject;
+    if (runAuthorized(() => assertCapability(roleFor(target), CAPABILITIES.CSV_EXPORT), deny) === null) return;
     const hols = target.holidays?.dates || [];
     if (hols.length) {
       downloadCSV(`${target.name.replace(/\s+/g, "-")}-holidays.csv`, holidaysToCSV(hols));
@@ -162,7 +171,13 @@ export function createCsvHandlers({
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
-        const { project: updatedProject, added, total } = importHolidayCsv(target, ev.target.result);
+        const role = roleFor(target);
+        const result = runAuthorized(
+          () => importHolidayCsv(target, ev.target.result, role),
+          deny
+        );
+        if (!result) return;
+        const { project: updatedProject, added, total } = result;
         updateProject(updatedProject);
         showToast(
           `Imported ${added} holiday${added !== 1 ? "s" : ""}${total - added > 0 ? `, ${total - added} skipped` : ""}`,
@@ -195,15 +210,22 @@ export function createCsvHandlers({
             headers.includes("email") &&
             headers.includes("name") &&
             !headers.includes("task name"));
+        const role = roleFor(target);
 
         if (isMembersFile) {
-          const newMembers = buildImportedMembers(rows, {
-            createMemberId: () => "m" + uid(),
-            pickColor: () =>
-              ["#4f6ee8", "#3b82f6", "#22c55e", "#f97316", "#ec4899", "#8b5cf6", "#14b8a6"][
-                Math.floor(Math.random() * 7)
-              ],
-          });
+          const newMembers = runAuthorized(
+            () =>
+              buildImportedMembers(rows, {
+                createMemberId: () => "m" + uid(),
+                pickColor: () =>
+                  ["#4f6ee8", "#3b82f6", "#22c55e", "#f97316", "#ec4899", "#8b5cf6", "#14b8a6"][
+                    Math.floor(Math.random() * 7)
+                  ],
+                role,
+              }),
+            deny
+          );
+          if (!newMembers) return;
           if (!newMembers.length) {
             showToast("No valid members found in CSV", "error");
             e.target.value = "";
@@ -211,17 +233,37 @@ export function createCsvHandlers({
           }
 
           setMembers((prev) => mergeImportedMembers(prev, newMembers));
-          updateProject(addImportedMembersToProject({ project: target, existingMembers: members, importedMembers: newMembers }));
+          const updated = runAuthorized(
+            () =>
+              addImportedMembersToProject({
+                project: target,
+                existingMembers: members,
+                importedMembers: newMembers,
+                role,
+              }),
+            deny
+          );
+          if (!updated) return;
+          updateProject(updated);
           showToast(`${newMembers.length} member${newMembers.length !== 1 ? "s" : ""} imported`, "success");
         } else {
-          const { project: updatedProject, importedCount } = importTasksToProject({
-            project: target,
-            rows,
-            members,
-            createTaskId: () => "t" + uid(),
-          });
-          updateProject(updatedProject);
-          showToast(`${importedCount} task${importedCount !== 1 ? "s" : ""} imported`, "success");
+          const result = runAuthorized(
+            () =>
+              importTasksToProject({
+                project: target,
+                rows,
+                members,
+                createTaskId: () => "t" + uid(),
+                role,
+              }),
+            deny
+          );
+          if (!result) return;
+          updateProject(result.project);
+          showToast(
+            `${result.importedCount} task${result.importedCount !== 1 ? "s" : ""} imported`,
+            "success"
+          );
         }
       } catch (err) {
         showToast("Failed to parse CSV: " + err.message, "error");

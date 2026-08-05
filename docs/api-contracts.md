@@ -152,6 +152,27 @@ Before public production cutover for **authentication** or **billing** routes:
 ### Plan-aware tuning
 - Milestone C introduces per-plan policy tuning after base enforcement exists.
 
+## RBAC Capability Contract (B4)
+
+Frontend domain policy owns stable capability names (Spring should enforce the same strings later):
+
+| Capability | owner | editor | viewer |
+|---|---|---|---|
+| `project.read` | yes | yes | yes |
+| `project.create` | yes | yes | no |
+| `project.update` | yes | yes | no |
+| `project.delete` | yes | no | no |
+| `task.create` / `task.update` / `task.delete` / `task.reorder` | yes | yes | no |
+| `settings.manage` | yes | yes | no |
+| `member.manage` | yes | no | no |
+| `csv.import` | yes | yes | no |
+| `csv.export` | yes | yes | yes |
+
+- Collaboration roles: `owner` | `editor` | `viewer` (not Member display labels).
+- Forbidden mutations throw `AuthorizationError` with `code: "FORBIDDEN"`.
+- Role resolution: `project.memberships` → `session.user.roles` → `viewer`.
+- UI hide/disable is out of scope for the transport contract (B5).
+
 ## Stage Updates
 ### Stage Update - A1
 - Changes: Established baseline API contract strategy and planned service interfaces.
@@ -182,3 +203,9 @@ Before public production cutover for **authentication** or **billing** routes:
 - Why: Keep API contracts stable while B3 enforces shell access in the SPA.
 - Impact: Backend session endpoint remains the restore source for remote mode (`GET /v1/auth/session`).
 - Follow-ups: Add concrete session restore examples when Spring auth controllers land.
+
+### Stage Update - B4
+- Changes: Documented the owner/editor/viewer capability matrix and `FORBIDDEN` authorization error contract as the seed for Spring role enforcement; clarified ProjectRole vs Member.role labels.
+- Why: Backend and frontend must share stable capability names before invite/UI enforcement stages.
+- Impact: Spring can mirror the same capability strings; B5/B6 do not rename the matrix.
+- Follow-ups: Add HTTP examples for forbidden mutations when remote project/task APIs land.

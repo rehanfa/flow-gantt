@@ -12,7 +12,7 @@ describe("migrateTasksForRemovedGroups", () => {
       groups: ["Planning", "Design", "QA"],
       tasks: [{ id: "t1", name: "Wireframe", group: "Design", children: [] }],
     };
-    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"]);
+    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"], "owner");
     expect(next.groups).toEqual(["Planning", "QA"]);
     expect(next.tasks[0].group).toBe("Planning");
   });
@@ -26,7 +26,7 @@ describe("migrateTasksForRemovedGroups", () => {
         { id: "t2", name: "b", group: "B", children: [] },
       ],
     };
-    const next = migrateTasksForRemovedGroups(project, ["C"]);
+    const next = migrateTasksForRemovedGroups(project, ["C"], "owner");
     expect(next.groups).toEqual(["C"]);
     expect(next.tasks.map((t) => t.group)).toEqual(["C", "C"]);
   });
@@ -37,7 +37,7 @@ describe("migrateTasksForRemovedGroups", () => {
       groups: ["Planning", "QA"],
       tasks: [],
     };
-    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"]);
+    const next = migrateTasksForRemovedGroups(project, ["Planning", "QA"], "owner");
     expect(next).toBe(project);
   });
 });
@@ -58,6 +58,7 @@ describe("removeProjectGroupAndMoveTasks", () => {
       groupName: "B",
       moveTo: "A",
       renames: {},
+      role: "owner",
     });
     expect(next.groups).toEqual(["A"]);
     expect(next.tasks).toHaveLength(2);
@@ -89,6 +90,7 @@ describe("removeProjectTaskTypeAndMoveTasks", () => {
       meta: project.typeMeta,
       typeName: "Spike",
       moveTo: "Task",
+      role: "owner",
     });
     expect(next.taskTypes).toEqual(["Task", "Bug"]);
     expect(next.typeMeta.Spike).toBeUndefined();
