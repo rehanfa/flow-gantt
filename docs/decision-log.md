@@ -162,6 +162,12 @@ Record major technical/product decisions with rationale and consequences.
 - Rationale: Keeps authorization deny-by-default at the service boundary without renaming existing Member.role labels or shipping collaboration UX in the same stage.
 - Consequences: Call sites must pass resolved `role`; missing membership is read-only for writes; local adapter continues defaulting signed-in users to `roles: ["owner"]` so existing owner smoke stays green.
 
+### DEC-026
+- Date: 2026-08-06
+- Decision: B5 UI capability enforcement uses a **hybrid** presentation rule against the B4 capability matrix: **hide** destructive/rare denied actions (`project.delete`, `member.manage` controls, `csv.import` and import-template rows); **disable** common edit actions with a shared `You don't have permission to …` tooltip (`project.create` / `project.update`, task create/update/delete/reorder affordances including drag, `settings.manage` Save/Add/Remove controls). UI reads capabilities via `can(role, capability)` / `useCapabilities` only for presentation; domain `assertCapability` remains authoritative. Invite / `updateRole` stay **B6**; plan gating stays **Milestone C**.
+- Rationale: Viewers and editors get immediate feedback without inventing a second policy layer or hiding everyday edit entry points that would make the shell feel broken.
+- Consequences: Smoke covers local demo `viewer@` / `editor@ganttflow.local` against hide/disable expectations; residual shortcut paths still rely on `runAuthorized` + toast.
+
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
 - Billing provider and webhook verification approach.
@@ -265,6 +271,12 @@ Record major technical/product decisions with rationale and consequences.
 - Why: Prevent conflating display roles with authorization roles and keep Spring capability names stable.
 - Impact: B5/B6 and backend work can cite DEC-025 for matrix ownership and resolution order.
 - Follow-ups: Amend only if ProjectRole set or capability names change.
+
+### Stage Update - B5
+- Changes: Added **DEC-026** locking the hybrid hide/disable UI rule, shared permission tooltip copy, and the presentation-vs-`assertCapability` split.
+- Why: UI capability chrome must not invent a second policy or diverge from B4 capability names.
+- Impact: B6 can focus on invite/role-update without revisiting presentation rules.
+- Follow-ups: B6 collaboration membership mutations.
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Recorded an open decision for **Gantt Day/Week timeline anchoring** (first-task month/week vs rolling window around today), after Day/Week full-year spans and guarded Today scroll were fixed.

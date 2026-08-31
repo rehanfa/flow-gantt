@@ -172,7 +172,7 @@ src/
 
 `App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. After B3, anonymous users only see `AuthGate`; authenticated users get the existing shell with account + Sign Out chrome. Shell navigation (`navPage` / `activePage` / `projectId`) is guarded without `react-router`. Return-to snapshots live in `sessionStorage`; the local auth adapter also persists sessions there for reload restore.
 
-After B4, mutating domain services assert ProjectRole capabilities (`rbacPolicy` / `assertCapability`). The shell resolves role via `resolveProjectRole({ session, project })` (memberships → session roles → viewer) and passes `role` into service calls; `AuthorizationError` is toasted at the shell/view boundary. UI hide/disable remains B5.
+After B4, mutating domain services assert ProjectRole capabilities (`rbacPolicy` / `assertCapability`). The shell resolves role via `resolveProjectRole({ session, project })` (memberships → session roles → viewer) and passes `role` into service calls; `AuthorizationError` is toasted at the shell/view boundary. After B5, views also present capabilities via `useCapabilities` / `can` using a hybrid hide/disable rule (**DEC-026**); UI checks are presentation-only.
 
 ## Modules Added In B3
 ```text
@@ -196,6 +196,16 @@ src/
     auth/
       useProjectRole.js
       runAuthorized.js
+```
+
+## Modules Added In B5
+```text
+src/
+  features/
+    auth/
+      useCapabilities.js
+      capabilityUi.js
+      permissionDeniedTitle.js
 ```
 
 ## Architecture Rules
@@ -291,6 +301,12 @@ src/
 - Why: Enforce collaboration roles inside the protected shell without trusting UI (**DEC-025**).
 - Impact: Unauthorized writes fail at the service boundary; B5 can hide/disable against the same capability names.
 - Follow-ups: B5 UI capability chrome; B6 invite/role-update membership mutations.
+
+### Stage Update - B5
+- Changes: Added `useCapabilities` / `guardedProps` / permission tooltip helpers and wired hybrid hide/disable chrome across shell, task surfaces, members, settings, and CSV menus (**DEC-026**).
+- Why: Align visible affordances with the B4 matrix without treating UI as authoritative.
+- Impact: Viewers/editors get consistent presentation; services remain the write gate.
+- Follow-ups: B6 invite/role-update membership mutations.
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Documented Day/Week first-task timeline anchoring vs deferred rolling-window option under Known limitations / parked.

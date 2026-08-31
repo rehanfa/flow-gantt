@@ -24,7 +24,11 @@ import {
   saveTaskToProject,
 } from "../../../domain/services/taskService.js";
 import { useProjectRole } from "../../auth/useProjectRole.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
+import { guardedProps } from "../../auth/capabilityUi.js";
+import { permissionDeniedTitle } from "../../auth/permissionDeniedTitle.js";
 import { mkIS, mkSS } from "../viewStyles.js";
 import { FilterPill } from "./FilterPill.jsx";
 import {
@@ -43,6 +47,13 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const th=useTheme();
   const showToast=useToast();
   const role=useProjectRole(project);
+  const {can}=useCapabilities(project);
+  const canCreateTask=can(CAPABILITIES.TASK_CREATE);
+  const canUpdateTask=can(CAPABILITIES.TASK_UPDATE);
+  const canReorderTask=can(CAPABILITIES.TASK_REORDER);
+  const canImportCsv=can(CAPABILITIES.CSV_IMPORT);
+  const canExportCsv=can(CAPABILITIES.CSV_EXPORT);
+  const createTaskGuard=guardedProps({allowed:canCreateTask,mode:"disable",actionLabel:"add tasks"});
   const tIS=mkIS(th), tSS=mkSS(th);
   const [search,setSearch]=useState("");
   const [filterS,setFilterS]=useState("All");
@@ -83,6 +94,11 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
     document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);
   },[desktopFilterOpen]);
   const setModal=(m)=>{
+    if(m){
+      const isEdit=m.mode==="edit";
+      if(isEdit&&!canUpdateTask)return;
+      if(!isEdit&&!canCreateTask)return;
+    }
     setModalRaw(m);
     if(m)pushModal&&pushModal({m,project,groups,taskTypes,typeMeta,members,
       onSave:(form)=>{saveTask(form,m.parentId,m);setModalRaw(null);pushModal&&pushModal(null);},
@@ -101,6 +117,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const dragGroup=useRef(null);                  // group of the dragged task
 
   const startDrag=(e,t)=>{
+    if(!canReorderTask)return;
     e.preventDefault();
     e.stopPropagation();
     setDragId(t.id);
@@ -212,6 +229,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           }}
           onMouseEnter={()=>{setHoverTaskId(t.id);if(dragId&&depth===0&&(t.group||"General")===dragGroup.current)setDragOverId(t.id);}}
           onMouseLeave={()=>{setHoverTaskId(null);if(dragId)setDragOverId(null);}}
+          title={canUpdateTask?undefined:permissionDeniedTitle("edit tasks")}
           onClick={()=>setModal({mode:"edit",task:t})}>
 
           {/* Drag handle — depth 0, desktop only */}
@@ -615,7 +633,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
               </div>
             );
           })()}
-          {csvHandlers&&!(isSmall||toolbarCompact)&&(
+          {csvHandlers&&!(isSmall||toolbarCompact)&&(canImportCsv||canExportCsv)&&(
             <div ref={csvRef} style={{position:"relative",flexShrink:0,marginLeft:4}}>
               <button onClick={()=>setCsvOpen(v=>!v)}
                 style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:28,borderRadius:7,
@@ -634,10 +652,10 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                   boxShadow:"0 8px 24px rgba(0,0,0,.12)",padding:"5px",animation:"fadeIn .12s ease"}}>
                   <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
                   {[
-                    {label:"Import Tasks",isImport:true,onChange:csvHandlers.importTasks},
-                    {label:"Export Tasks",onClick:csvHandlers.exportTasks},
-                    {label:"Tasks Template",onClick:csvHandlers.templateTasks},
-                  ].map(item=>(
+                    canImportCsv&&{label:"Import Tasks",isImport:true,onChange:csvHandlers.importTasks},
+                    canExportCsv&&{label:"Export Tasks",onClick:csvHandlers.exportTasks},
+                    canImportCsv&&{label:"Tasks Template",onClick:csvHandlers.templateTasks},
+                  ].filter(Boolean).map(item=>(
                     <label key={item.label} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 10px",
                       borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
                       className="row-hover"
@@ -707,7 +725,10 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
             </div>
             {!collapsed[grp]&&renderRows(tasks)}
             {!collapsed[grp]&&(
-              <div className="task-list-add-link" style={{padding:"7px 14px 9px 28px",cursor:"pointer",display:"flex",alignItems:"center",gap:6}}
+              <div
+                className="task-list-add-link"
+                title={createTaskGuard.title}
+                style={{padding:"7px 14px 9px 28px",cursor:canCreateTask?"pointer":"not-allowed",display:"flex",alignItems:"center",gap:6,opacity:canCreateTask?1:0.55}}
                 onClick={()=>setModal({mode:"new",defaultGroup:grp})}>
                 <span style={{color:th.textMuted,fontSize:11,fontWeight:500,letterSpacing:.02}}>+ Add task to this group</span>
               </div>
@@ -715,7 +736,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           </div>
           );})}
         {filteredTop.length===0&&(
-<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={()=>setModal({mode:"new"})} actionLabel="+ New Task"/>
+<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={canCreateTask?()=>setModal({mode:"new"}):undefined} actionLabel="+ New Task"/>
         )}
       </div>
 

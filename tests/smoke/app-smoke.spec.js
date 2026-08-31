@@ -259,4 +259,79 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByTestId("auth-account")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
   });
+
+  test("viewer hides delete/member manage/import and disables writes", async ({ page }) => {
+    await openProjectAtlas(page, { email: "viewer@ganttflow.local" });
+
+    await expect(page.getByTestId("project-new")).toBeDisabled();
+    await expect(page.getByTestId("project-new")).toHaveAttribute("title", /don't have permission/i);
+    await expect(page.getByTestId("project-delete")).toHaveCount(0);
+    await expect(page.getByTestId("project-edit")).toBeDisabled();
+    await expect(page.getByTestId("project-edit")).toHaveAttribute("title", /don't have permission/i);
+
+    const addTask = page.getByTestId("project-add-task");
+    await expect(addTask).toBeDisabled();
+    await expect(addTask).toHaveAttribute("title", /don't have permission/i);
+
+    await page.keyboard.press("n");
+    await expect(page.getByPlaceholder("Task title")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "CSV" }).first().click();
+    await expect(page.getByText("Import Tasks")).toHaveCount(0);
+    await expect(page.getByText("Tasks Template")).toHaveCount(0);
+    await expect(page.getByText("Import Members")).toHaveCount(0);
+    await expect(page.getByText("Import Holidays")).toHaveCount(0);
+    await expect(page.getByText("Export Tasks")).toBeVisible();
+    await expectDownload(page, async () => {
+      await page.getByText("Export Tasks", { exact: true }).click();
+    }, "Project-Atlas-tasks.csv");
+
+    await openProjectTab(page, "Members");
+    await expect(page.getByTestId("member-add")).toHaveCount(0);
+    await page.locator(".row-hover").first().click();
+    await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "+ Add Leave" })).toHaveCount(0);
+
+    await openProjectTab(page, "Groups");
+    const addGroup = page.getByTestId("settings-add-group");
+    await expect(addGroup).toBeDisabled();
+    await expect(addGroup).toHaveAttribute("title", /don't have permission/i);
+    await expect(page.getByRole("button", { name: "Rename" }).first()).toBeDisabled();
+
+    await openProjectTab(page, "Holidays");
+    await expect(page.getByTestId("holiday-csv-import-input")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Import" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Export" })).toBeVisible();
+  });
+
+  test("editor can edit tasks and settings but not delete or manage members", async ({ page }) => {
+    await openProjectAtlas(page, { email: "editor@ganttflow.local" });
+
+    await expect(page.getByTestId("project-new")).toBeEnabled();
+    await expect(page.getByTestId("project-delete")).toHaveCount(0);
+    await expect(page.getByTestId("project-edit")).toBeEnabled();
+    await expect(page.getByTestId("project-add-task")).toBeEnabled();
+
+    await page.getByRole("button", { name: "CSV" }).first().click();
+    await expect(page.getByText("Import Tasks")).toBeVisible();
+    await expect(page.getByText("Export Tasks")).toBeVisible();
+    await page.getByRole("button", { name: "CSV" }).first().click();
+
+    await openProjectTab(page, "Members");
+    await expect(page.getByTestId("member-add")).toHaveCount(0);
+
+    await openProjectTab(page, "Tasks");
+    await page.getByTestId("project-add-task").click();
+    await page.getByPlaceholder("Task title").fill("Editor Smoke Task");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page.locator(".row-hover").filter({ hasText: "Editor Smoke Task" }).first()).toBeVisible();
+
+    await openProjectTab(page, "Groups");
+    const groupName = "EditorSmokeGroup";
+    await page.getByPlaceholder("e.g. Design, Backend, Release…").fill(groupName);
+    await page.getByTestId("settings-add-group").click();
+    await expect(page.getByText(groupName, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("Groups saved").first()).toBeVisible();
+  });
 });

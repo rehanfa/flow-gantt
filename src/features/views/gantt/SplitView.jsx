@@ -6,12 +6,17 @@ import { GanttPanel } from "./GanttPanel.jsx";
 import { SplitTaskPanel } from "./SplitTaskPanel.jsx";
 import { deriveProjectGroups, deleteTaskFromProject, saveTaskToProject } from "../../../domain/services/taskService.js";
 import { useProjectRole } from "../../auth/useProjectRole.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
 
 export default function SplitView({project,members,onUpdateProject}){
   const th=useTheme();
   const showToast=useToast();
   const role=useProjectRole(project);
+  const {can}=useCapabilities(project);
+  const canCreateTask=can(CAPABILITIES.TASK_CREATE);
+  const canUpdateTask=can(CAPABILITIES.TASK_UPDATE);
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [leftPct,setLeftPct]=useState(32);
@@ -64,6 +69,9 @@ export default function SplitView({project,members,onUpdateProject}){
 
   const setModal=(m)=>{
     if(m){
+      const isEdit=m.mode==="edit";
+      if(isEdit&&!canUpdateTask)return;
+      if(!isEdit&&!canCreateTask)return;
       pushModal&&pushModal({m,project,groups:groups.length?groups:["General"],taskTypes,typeMeta,members,
         onSave:(form)=>{saveTask(form,m.parentId,m);pushModal&&pushModal(null);setDraftTask(null);},
         onDelete:(id)=>{deleteTask(id);pushModal&&pushModal(null);setDraftTask(null);},

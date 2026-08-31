@@ -171,7 +171,7 @@ Frontend domain policy owns stable capability names (Spring should enforce the s
 - Collaboration roles: `owner` | `editor` | `viewer` (not Member display labels).
 - Forbidden mutations throw `AuthorizationError` with `code: "FORBIDDEN"`.
 - Role resolution: `project.memberships` → `session.user.roles` → `viewer`.
-- UI hide/disable is out of scope for the transport contract (B5).
+- UI hide/disable is a client presentation concern (**DEC-026**); transport/services still enforce via `FORBIDDEN` / `assertCapability`.
 
 ## Stage Updates
 ### Stage Update - A1
@@ -208,4 +208,10 @@ Frontend domain policy owns stable capability names (Spring should enforce the s
 - Changes: Documented the owner/editor/viewer capability matrix and `FORBIDDEN` authorization error contract as the seed for Spring role enforcement; clarified ProjectRole vs Member.role labels.
 - Why: Backend and frontend must share stable capability names before invite/UI enforcement stages.
 - Impact: Spring can mirror the same capability strings; B5/B6 do not rename the matrix.
+- Follow-ups: Add HTTP examples for forbidden mutations when remote project/task APIs land.
+
+### Stage Update - B5
+- Changes: Noted that UI hide/disable is presentation-only and does not alter the capability matrix or `FORBIDDEN` contract (**DEC-026**).
+- Why: Keep transport contracts stable while client chrome lands.
+- Impact: Spring can continue to mirror the same capability strings for B6+.
 - Follow-ups: Add HTTP examples for forbidden mutations when remote project/task APIs land.

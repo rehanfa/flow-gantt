@@ -71,7 +71,8 @@ Track execution order, stage status, and next actions.
 - B2: Completed (optional signup/login/Google auth modal, sidebar account chrome, AuthCtx session bootstrap, 401/403/429 error mapping, and auth smoke coverage; demo UX remains usable while anonymous).
 - B3: Completed (shell-level auth gate, return-to location restore, local session persistence, logout clearance of protected state, and auth-guard smoke coverage).
 - B4: Completed (domain owner/editor/viewer capability matrix, service-level `assertCapability`, role resolution + shell wiring, unit coverage; UI hide/disable deferred to B5).
-- Remaining milestones: B5 onward not started.
+- B5: Completed (hybrid UI capability enforcement via `useCapabilities` / `can`: hide delete/member-manage/CSV import; disable common edits with tooltips; editor/viewer smoke; **DEC-026**).
+- Remaining milestones: B6 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -169,6 +170,12 @@ Track execution order, stage status, and next actions.
 - Why: Service-side authorization must exist before B5 can safely hide/disable UI against a trusted policy.
 - Impact: Owner/editor/viewer writes are enforced at the domain boundary; next stage is B5 UI capability enforcement.
 - Follow-ups: Start B5 with hide/disable/read-only UX on the same capability names; keep invite/role-update for B6.
+
+### Stage Update - B5
+- Changes: Wired hybrid UI capability chrome across shell, tasks/gantt/split/modals, members, settings, and CSV menus using B4 capability names; added `useCapabilities` / `guardedProps` helpers, editor/viewer Playwright smoke, and **DEC-026**.
+- Why: Presentation must match the service matrix so viewers/editors see consistent hide/disable feedback without inventing new policies.
+- Impact: Restricted actions are not offered or are disabled with tooltips; services remain the authoritative gate; next stage is B6 invite/role-update.
+- Follow-ups: Start B6 collaboration permissions hardening (invite / `updateRole`).
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Added Parked follow-ups entry for Gantt Day/Week rolling-window vs first-task anchor (not scheduled).

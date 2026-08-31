@@ -27,7 +27,7 @@ Define core entities, relationships, and key invariants used by the application.
 ## Key Invariants
 - Session status is derived from token/session metadata: `anonymous`, `authenticated`, or `expired`.
 - `getSession()` may trigger refresh when the session is close to expiry and the adapter reports refresh capability.
-- Mutating domain services require a ProjectRole and must `assertCapability` before applying changes; UI checks are not authoritative.
+- Mutating domain services require a ProjectRole and must `assertCapability` before applying changes; UI capability presentation (`can` / hide/disable) is not authoritative (**DEC-026**).
 - Missing or unmatched `project.memberships` entries resolve to `viewer` (deny-by-default for writes).
 - Member.role display labels must not be treated as ProjectRole values.
 - Task tree order is normalized by start date (`normalizeTaskTree` behavior).
@@ -70,3 +70,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: B4 enforces collaboration roles in domain services and needs stable vocabulary.
 - Impact: B5/B6 can build UI and invite flows on the same role/membership model.
 - Follow-ups: B6 owns invite/`updateRole` mutation of memberships; Milestone C owns plan entitlements.
+
+### Stage Update - B5
+- Changes: Clarified that UI hide/disable presentation uses the same capability names but does not replace service `assertCapability` (**DEC-026**).
+- Why: Keep domain authority explicit while UI chrome lands.
+- Impact: Invite/role-update (B6) can mutate memberships without changing the capability vocabulary.
+- Follow-ups: B6 owns invite/`updateRole` mutation of memberships.

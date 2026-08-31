@@ -40,8 +40,11 @@ import {
   appendAuthorizedProject,
   removeAuthorizedProject,
 } from "./src/domain/services/projectService.js";
+import { CAPABILITIES, can as canCapability } from "./src/domain/policy/rbacPolicy.js";
 import { resolveProjectRole } from "./src/domain/policy/resolveProjectRole.js";
 import { runAuthorized as runAuthorizedAction } from "./src/features/auth/runAuthorized.js";
+import { useCapabilities } from "./src/features/auth/useCapabilities.js";
+import { guardedProps } from "./src/features/auth/capabilityUi.js";
 import {
   uid,
   collectAll,
@@ -129,10 +132,13 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
   const auth=useAuth();
   const session=auth?.session;
   const userLabel=session?.user?.name||session?.user?.email||"Account";
+  const {can}=useCapabilities(null);
+  const createProjectGuard=guardedProps({allowed:can(CAPABILITIES.PROJECT_CREATE),mode:"disable",actionLabel:"create projects"});
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const W=isSmall?Math.min(260,window.innerWidth-48):iconMode?56:240;
   const closeMobile=()=>{if(isSmall)setNavCollapsed(true);};
+  const handleAddProject=()=>{if(createProjectGuard.disabled)return;onAddProject();closeMobile();};
 
   const NAV=[
     {id:"dashboard",label:"Dashboard",icon:(
@@ -266,11 +272,18 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
             </div>
 
             {/* New Project CTA */}
-            <button onClick={()=>{onAddProject();closeMobile();}}
+            <button
+              type="button"
+              data-testid="project-new"
+              title={createProjectGuard.title}
+              disabled={createProjectGuard.disabled}
+              onClick={handleAddProject}
               style={{width:"100%",padding:"9px 0",borderRadius:8,border:"none",
-                background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,
+                background:createProjectGuard.disabled?th.borderSub||th.border:th.accent,color:"#fff",
+                cursor:createProjectGuard.disabled?"not-allowed":"pointer",fontSize:13,fontWeight:600,
                 display:"flex",alignItems:"center",justifyContent:"center",gap:6,
-                boxShadow:"0 2px 8px rgba(79,110,232,.3)",transition:"opacity .15s"}}>
+                boxShadow:createProjectGuard.disabled?"none":"0 2px 8px rgba(79,110,232,.3)",transition:"opacity .15s",
+                opacity:createProjectGuard.disabled?0.55:1}}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               New Project
             </button>
@@ -326,11 +339,17 @@ function Sidebar({navPage,setNavPage,onAddProject,navCollapsed,setNavCollapsed,n
                   style={{flex:1,height:"100%",background:"none",border:"none",color:th.sidebarTextMuted,cursor:"pointer",fontSize:13,display:"flex",alignItems:"center",justifyContent:"center"}}
                   className="btn-ghost">+</button>
             </div>
-            <button title={iconMode?"New Project":undefined} onClick={()=>{onAddProject();closeMobile();}}
-                style={{width:"100%",height:36,borderRadius:8,border:"none",
-                  background:th.accent,color:"#fff",cursor:"pointer",
+            <button
+              type="button"
+              title={createProjectGuard.title||(iconMode?"New Project":undefined)}
+              disabled={createProjectGuard.disabled}
+              onClick={handleAddProject}
+              style={{width:"100%",height:36,borderRadius:8,border:"none",
+                  background:createProjectGuard.disabled?th.borderSub||th.border:th.accent,color:"#fff",
+                  cursor:createProjectGuard.disabled?"not-allowed":"pointer",
                   display:"flex",alignItems:"center",justifyContent:"center",
-                  boxShadow:"0 2px 6px rgba(79,110,232,.3)"}}>
+                  boxShadow:createProjectGuard.disabled?"none":"0 2px 6px rgba(79,110,232,.3)",
+                  opacity:createProjectGuard.disabled?0.55:1}}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
             <button
@@ -409,6 +428,14 @@ const TAB_ICONS = {
 // ─── PROJECT HEADER + TAB BAR ─────────────────────────────────────────────────
 function ProjectHeader({project,activePage,setActivePage,onBack,onEdit,onDelete,onAddTask,csvHandlers}){
   const th=useTheme();
+  const {can}=useCapabilities(project);
+  const canDeleteProject=can(CAPABILITIES.PROJECT_DELETE);
+  const canUpdateProject=can(CAPABILITIES.PROJECT_UPDATE);
+  const canCreateTask=can(CAPABILITIES.TASK_CREATE);
+  const canImportCsv=can(CAPABILITIES.CSV_IMPORT);
+  const canExportCsv=can(CAPABILITIES.CSV_EXPORT);
+  const editGuard=guardedProps({allowed:canUpdateProject,mode:"disable",actionLabel:"edit this project"});
+  const addTaskGuard=guardedProps({allowed:canCreateTask,mode:"disable",actionLabel:"add tasks"});
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [moreOpen,setMoreOpen]=useState(false);
@@ -533,26 +560,34 @@ function ProjectHeader({project,activePage,setActivePage,onBack,onEdit,onDelete,
 
         {/* Actions */}
         <div style={{display:"flex",gap:5,alignItems:"center",flexShrink:0}}>
-          <button onClick={onEdit}
+          <button
+            type="button"
+            data-testid="project-edit"
+            title={editGuard.title}
+            disabled={editGuard.disabled}
+            onClick={()=>{if(!editGuard.disabled)onEdit();}}
             style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
-              border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
-              cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap"}}
+              border:`1px solid ${th.border}`,background:"none",color:editGuard.disabled?th.textFaint:th.textMuted,
+              cursor:editGuard.disabled?"not-allowed":"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap",
+              opacity:editGuard.disabled?0.55:1}}
             className="btn-ghost">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             {!isMobile&&"Edit"}
           </button>
-          <button onClick={onDelete}
-            style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
-              border:"1px solid #fecaca",background:"none",color:"#ef4444",
-              cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap"}}>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-            {!isMobile&&"Delete"}
-          </button>
+          {canDeleteProject&&(
+            <button type="button" onClick={onDelete} data-testid="project-delete"
+              style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
+                border:"1px solid #fecaca",background:"none",color:"#ef4444",
+                cursor:"pointer",fontSize:11,fontWeight:500,whiteSpace:"nowrap"}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              {!isMobile&&"Delete"}
+            </button>
+          )}
 
           {/* ⋯ More — CSV import/export */}
-          {csvHandlers&&(
+          {csvHandlers&&(canImportCsv||canExportCsv)&&(
             <div ref={moreRef} style={{position:"relative"}}>
-              <button onClick={()=>setMoreOpen(v=>!v)}
+              <button type="button" onClick={()=>setMoreOpen(v=>!v)}
                 style={{display:"flex",alignItems:"center",gap:4,padding:"5px 10px",borderRadius:7,
                   border:`1px solid ${moreOpen?th.accent:th.border}`,
                   background:moreOpen?th.accent+"12":"none",
@@ -575,35 +610,42 @@ function ProjectHeader({project,activePage,setActivePage,onBack,onEdit,onDelete,
 
                   {/* Tasks section */}
                   <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#4f6ee8",textTransform:"uppercase",letterSpacing:.7}}>Tasks</div>
-                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Tasks" onChange={csvHandlers.importTasks}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Tasks" onClick={csvHandlers.exportTasks}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Tasks Template" onClick={csvHandlers.templateTasks}/>
+                  {canImportCsv&&<BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Tasks" onChange={csvHandlers.importTasks}/>}
+                  {canExportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Tasks" onClick={csvHandlers.exportTasks}/>}
+                  {canImportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Tasks Template" onClick={csvHandlers.templateTasks}/>}
 
                   <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
 
                   {/* Members section */}
                   <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#8b5cf6",textTransform:"uppercase",letterSpacing:.7}}>Members</div>
-                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Members" onChange={csvHandlers.importMembers}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Members" onClick={csvHandlers.exportMembers}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Members Template" onClick={csvHandlers.templateMembers}/>
+                  {canImportCsv&&<BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Members" onChange={csvHandlers.importMembers}/>}
+                  {canExportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Members" onClick={csvHandlers.exportMembers}/>}
+                  {canImportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Members Template" onClick={csvHandlers.templateMembers}/>}
 
                   <div style={{height:1,background:th.border,margin:"5px 8px"}}/>
 
                   {/* Holidays section */}
                   <div style={{padding:"4px 10px 3px",fontSize:9,fontWeight:700,color:"#f59e0b",textTransform:"uppercase",letterSpacing:.7}}>Holidays</div>
-                  <BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Holidays" onChange={csvHandlers.importHolidays}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Holidays" onClick={csvHandlers.exportHolidays}/>
-                  <BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Holidays Template" onClick={csvHandlers.templateHolidays}/>
+                  {canImportCsv&&<BtnRow isImport icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>} label="Import Holidays" onChange={csvHandlers.importHolidays}/>}
+                  {canExportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>} label="Export Holidays" onClick={csvHandlers.exportHolidays}/>}
+                  {canImportCsv&&<BtnRow icon={<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>} label="Holidays Template" onClick={csvHandlers.templateHolidays}/>}
                 </div>
               )}
             </div>
           )}
 
           {!hideMeta&&(
-            <button onClick={onAddTask}
+            <button
+              type="button"
+              data-testid="project-add-task"
+              title={addTaskGuard.title}
+              disabled={addTaskGuard.disabled}
+              onClick={()=>{if(!addTaskGuard.disabled)onAddTask();}}
               style={{display:"flex",alignItems:"center",gap:5,padding:"5px 14px",borderRadius:20,
-                border:"none",background:th.accent,color:"#fff",cursor:"pointer",
-                fontSize:12,fontWeight:600,whiteSpace:"nowrap",marginLeft:4}}>
+                border:"none",background:addTaskGuard.disabled?(th.borderSub||th.border):th.accent,color:"#fff",
+                cursor:addTaskGuard.disabled?"not-allowed":"pointer",
+                fontSize:12,fontWeight:600,whiteSpace:"nowrap",marginLeft:4,
+                opacity:addTaskGuard.disabled?0.55:1}}>
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Add Task
             </button>
@@ -704,6 +746,8 @@ function ToastContainer({toasts}){
 // ─── COMMAND PALETTE ─────────────────────────────────────────────────────────
 function CommandPalette({projects,onClose,onSelectProject,onAddProject,onAddTask,activeProject}){
   const th=useTheme();
+  const {can:canActive}=useCapabilities(activeProject);
+  const {can:canGlobal}=useCapabilities(null);
   const [query,setQuery]=useState("");
   const inputRef=useRef(null);
   useEffect(()=>{inputRef.current?.focus();},[]);
@@ -716,8 +760,8 @@ function CommandPalette({projects,onClose,onSelectProject,onAddProject,onAddTask
 
   // Actions
   const ACTIONS=[
-    {id:"new-task",label:"New Task",icon:"✚",desc:"Create a task in current project",show:!!activeProject,action:()=>{onAddTask();onClose();}},
-    {id:"new-project",label:"New Project",icon:"📁",desc:"Create a new project",show:true,action:()=>{onAddProject();onClose();}},
+    {id:"new-task",label:"New Task",icon:"✚",desc:"Create a task in current project",show:!!activeProject&&canActive(CAPABILITIES.TASK_CREATE),action:()=>{onAddTask();onClose();}},
+    {id:"new-project",label:"New Project",icon:"📁",desc:"Create a new project",show:canGlobal(CAPABILITIES.PROJECT_CREATE),action:()=>{onAddProject();onClose();}},
     {id:"go-dashboard",label:"Go to Dashboard",icon:"⊞",desc:"Main dashboard",show:true,action:()=>{onSelectProject(null,"dashboard");onClose();}},
     {id:"go-projects",label:"Go to Projects",icon:"⊟",desc:"Projects list",show:true,action:()=>{onSelectProject(null,"projects");onClose();}},
   ].filter(a=>a.show&&(!q||a.label.toLowerCase().includes(q)||a.desc.toLowerCase().includes(q)));
@@ -1119,6 +1163,7 @@ export default function App(){
       if(e.key==="n"&&navPage==="project"&&activeProject){
         e.preventDefault();
         setShowShortcuts(false);
+        if(!canCapability(resolveRoleForProject(activeProject),CAPABILITIES.TASK_CREATE))return;
         setShowAddTask(true);
         return;
       }
@@ -1126,6 +1171,7 @@ export default function App(){
       if(e.key==="p"&&!e.ctrlKey&&!e.metaKey){
         e.preventDefault();
         setShowShortcuts(false);
+        if(!canCapability(resolveRoleForProject(null),CAPABILITIES.PROJECT_CREATE))return;
         setShowAddProject(true);
         return;
       }

@@ -12,12 +12,12 @@ export async function signInAsLocalUser(page, options = {}) {
   await expect(page.getByTestId("auth-account")).toBeVisible();
 }
 
-export async function openProjectAtlas(page) {
+export async function openProjectAtlas(page, options = {}) {
   await page.goto("/");
-  await signInAsLocalUser(page);
+  await signInAsLocalUser(page, options);
   await expect(page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first()).toBeVisible();
   await page.locator(".proj-card").filter({ hasText: "Project Atlas" }).first().click();
-  await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+  await expect(page.getByTestId("project-add-task")).toBeVisible();
 }
 
 export async function openProjectTab(page, label) {

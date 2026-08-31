@@ -19,13 +19,19 @@ import {
   saveMemberForProject,
 } from "../../../domain/services/memberService.js";
 import { useProjectRole } from "../../auth/useProjectRole.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
 
 export default function MembersView({project,members,setMembers,onUpdateProject,csvHandlers}){
   const [editMember,setEditMember]=useState(undefined);
   const th=useTheme();
   const showToast=useToast();
   const role=useProjectRole(project);
+  const {can}=useCapabilities(project);
+  const canManageMembers=can(CAPABILITIES.MEMBER_MANAGE);
+  const canImportCsv=can(CAPABILITIES.CSV_IMPORT);
+  const canExportCsv=can(CAPABILITIES.CSV_EXPORT);
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const [sel,setSel]=useState(null);
@@ -38,7 +44,7 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
   // Reset leave form when selection changes
   useEffect(()=>{setAddingLeave(false);setNewLeave({type:"Annual",startDate:toISO(new Date()),endDate:toISO(new Date()),note:""});},[sel?.id]);
 
-  const openMemberModal=(member)=>setEditMember(member??null);
+  const openMemberModal=(member)=>{ if(!canManageMembers)return; setEditMember(member??null); };
   const ROLE_C={Admin:"#7c3aed",Member:"#2563eb",Viewer:"#64748b"};
   const ROLE_BG={Admin:"#7c3aed18",Member:"#2563eb15",Viewer:"#64748b12"};
   const typeMeta=project.typeMeta||TYPE_META;
@@ -65,7 +71,7 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
           <div style={{fontSize:14,fontWeight:700,color:th.textPrimary,fontFamily:"'Plus Jakarta Sans',sans-serif"}}>Team</div>
           <div style={{fontSize:11,color:th.textMuted,marginTop:1}}>{projectMembers.length} member{projectMembers.length!==1?"s":""}</div>
         </div>
-        {csvHandlers&&(
+        {csvHandlers&&(canImportCsv||canExportCsv)&&(
           <div ref={memberCsvRef} style={{position:"relative"}}>
             <button onClick={()=>setMemberCsvOpen(v=>!v)}
               title="Import / Export members"
@@ -85,10 +91,10 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                 boxShadow:"0 8px 24px rgba(0,0,0,.15)",padding:"5px",animation:"fadeIn .12s ease"}}>
                 <div style={{padding:"3px 10px 3px",fontSize:9,fontWeight:700,color:"#8b5cf6",textTransform:"uppercase",letterSpacing:.7}}>Members</div>
                 {[
-                  {label:"Import Members",isImport:true,onChange:csvHandlers.importMembers},
-                  {label:"Export Members",onClick:csvHandlers.exportMembers},
-                  {label:"Members Template",onClick:csvHandlers.templateMembers},
-                ].map(item=>(
+                  canImportCsv&&{label:"Import Members",isImport:true,onChange:csvHandlers.importMembers},
+                  canExportCsv&&{label:"Export Members",onClick:csvHandlers.exportMembers},
+                  canImportCsv&&{label:"Members Template",onClick:csvHandlers.templateMembers},
+                ].filter(Boolean).map(item=>(
                   <label key={item.label}
                     style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",
                       borderRadius:7,cursor:"pointer",fontSize:12,color:th.textPrimary,width:"100%"}}
@@ -102,19 +108,21 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
             )}
           </div>
         )}
-        <button onClick={()=>openMemberModal(null)}
-          style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,border:"none",
-            background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,
-            boxShadow:`0 2px 6px ${th.accent}44`}}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add
-        </button>
+        {canManageMembers&&(
+          <button type="button" data-testid="member-add" onClick={()=>openMemberModal(null)}
+            style={{display:"flex",alignItems:"center",gap:5,padding:"6px 12px",borderRadius:8,border:"none",
+              background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600,
+              boxShadow:`0 2px 6px ${th.accent}44`}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add
+          </button>
+        )}
       </div>
 
       {/* Member list */}
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px"}}>
         {projectMembers.length===0?(
-<EmptyState th={th} type="members" title="No members yet" subtitle="Add your first team member" action={()=>openMemberModal(null)} actionLabel="Add Member" compact/>
+<EmptyState th={th} type="members" title="No members yet" subtitle="Add your first team member" action={canManageMembers?()=>openMemberModal(null):undefined} actionLabel="Add Member" compact/>
         ):projectMembers.map(m=>{
           const cnt=allItems.filter(x=>x.assigneeId===m.id).length;
           const doneC=allItems.filter(x=>x.assigneeId===m.id&&x.status==="Done").length;
@@ -250,32 +258,34 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     </span>
                   )}
                 </div>
-                <div style={{display:"flex",gap:6}}>
-                  <button onClick={()=>openMemberModal(sel)}
-                    style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
-                      border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
-                      cursor:"pointer",fontSize:11,fontWeight:500}}
-                    className="btn-ghost">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    Edit
-                  </button>
-                  <button onClick={()=>{
-                    const next=runAuthorized(
-                      ()=>removeMemberForProject({project,memberId:sel.id,role}),
-                      (err)=>showToast(err.message||"You do not have permission for this action.","error")
-                    );
-                    if(!next)return;
-                    onUpdateProject(next);
-                    showToast(`${sel.name} removed from team`,"delete");
-                    setSel(null);
-                  }}
-                    style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
-                      border:"1px solid #fecaca",background:"none",color:"#ef4444",
-                      cursor:"pointer",fontSize:11,fontWeight:500}}>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-                    Remove
-                  </button>
-                </div>
+                {canManageMembers&&(
+                  <div style={{display:"flex",gap:6}}>
+                    <button onClick={()=>openMemberModal(sel)}
+                      style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
+                        border:`1px solid ${th.border}`,background:"none",color:th.textMuted,
+                        cursor:"pointer",fontSize:11,fontWeight:500}}
+                      className="btn-ghost">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      Edit
+                    </button>
+                    <button onClick={()=>{
+                      const next=runAuthorized(
+                        ()=>removeMemberForProject({project,memberId:sel.id,role}),
+                        (err)=>showToast(err.message||"You do not have permission for this action.","error")
+                      );
+                      if(!next)return;
+                      onUpdateProject(next);
+                      showToast(`${sel.name} removed from team`,"delete");
+                      setSel(null);
+                    }}
+                      style={{display:"flex",alignItems:"center",gap:5,padding:"5px 12px",borderRadius:7,
+                        border:"1px solid #fecaca",background:"none",color:"#ef4444",
+                        cursor:"pointer",fontSize:11,fontWeight:500}}>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                      Remove
+                    </button>
+                  </div>
+                )}
               </div>
               {/* Completion ring */}
               {!isSmall&&memberItems.length>0&&(
@@ -366,15 +376,17 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                     padding:"1px 7px",borderRadius:10,fontWeight:600}}>{(sel.leaves||[]).length}</span>
                 )}
               </div>
-              <button onClick={()=>setAddingLeave(true)}
-                style={{display:"flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:7,
-                  border:`1px solid ${th.accent}`,background:th.accent+"12",color:th.accent,
-                  cursor:"pointer",fontSize:11,fontWeight:600}}>
-                + Add Leave
-              </button>
+              {canManageMembers&&(
+                <button onClick={()=>setAddingLeave(true)}
+                  style={{display:"flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:7,
+                    border:`1px solid ${th.accent}`,background:th.accent+"12",color:th.accent,
+                    cursor:"pointer",fontSize:11,fontWeight:600}}>
+                  + Add Leave
+                </button>
+              )}
             </div>
 
-            {addingLeave&&(
+            {canManageMembers&&addingLeave&&(
               <div style={{margin:"0 12px 10px",padding:"12px",borderRadius:10,
                 border:`1px solid ${th.border}`,background:th.night?"rgba(255,255,255,0.03)":th.panelBg}}>
                 <div style={{display:"flex",flexDirection:"column",gap:8}}>
@@ -432,18 +444,20 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
                       <div style={{fontSize:11,fontWeight:600,color:th.textPrimary}}>{lv.type}</div>
                       <div style={{fontSize:10,color:th.textFaint}}>{lv.startDate} → {lv.endDate}{lv.note?` · ${lv.note}`:""}</div>
                     </div>
-                    <button onClick={()=>{
-                      const next=runAuthorized(
-                        ()=>removeLeaveForMember({members,member:sel,leaveIndex:li,role}),
-                        (err)=>showToast(err.message||"You do not have permission for this action.","error")
-                      );
-                      if(!next)return;
-                      setMembers(next.members);
-                      setSel(next.member);
-                    }}
-                      style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
-                        fontSize:12,padding:"2px 4px",borderRadius:4,flexShrink:0}}
-                      className="btn-ghost">✕</button>
+                    {canManageMembers&&(
+                      <button onClick={()=>{
+                        const next=runAuthorized(
+                          ()=>removeLeaveForMember({members,member:sel,leaveIndex:li,role}),
+                          (err)=>showToast(err.message||"You do not have permission for this action.","error")
+                        );
+                        if(!next)return;
+                        setMembers(next.members);
+                        setSel(next.member);
+                      }}
+                        style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
+                          fontSize:12,padding:"2px 4px",borderRadius:4,flexShrink:0}}
+                        className="btn-ghost">✕</button>
+                    )}
                   </div>
                 );
               })}

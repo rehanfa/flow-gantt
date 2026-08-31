@@ -3,9 +3,14 @@ import { useTheme } from "../../../hooks/contexts.js";
 import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import { mkIS } from "../viewStyles.js";
 import { ProjectCard } from "./ProjectCard.jsx";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
+import { guardedProps } from "../../auth/capabilityUi.js";
 
 export default function ProjectsListView({projects,members,onSelectProject,onAddProject}){
   const th=useTheme();
+  const {can}=useCapabilities(null);
+  const createGuard=guardedProps({allowed:can(CAPABILITIES.PROJECT_CREATE),mode:"disable",actionLabel:"create projects"});
   const [search,setSearch]=useState("");
   const [page,setPage]=useState(1);
   const containerRef=useRef(null);
@@ -41,7 +46,15 @@ export default function ProjectsListView({projects,members,onSelectProject,onAdd
           <h1 style={{fontSize:24,fontWeight:700,color:th.textPrimary,margin:0}}>Projects</h1>
           <p style={{color:th.textMuted,fontSize:14,marginTop:4}}>{filtered.length} project{filtered.length!==1?"s":""}</p>
         </div>
-        <button onClick={onAddProject} style={{padding:"10px 18px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+        <button
+          type="button"
+          title={createGuard.title}
+          disabled={createGuard.disabled}
+          onClick={()=>{if(!createGuard.disabled)onAddProject();}}
+          style={{padding:"10px 18px",borderRadius:8,border:"none",
+            background:createGuard.disabled?(th.borderSub||th.border):th.accent,color:"#fff",
+            cursor:createGuard.disabled?"not-allowed":"pointer",fontSize:13,fontWeight:600,
+            display:"flex",alignItems:"center",gap:6,flexShrink:0,opacity:createGuard.disabled?0.55:1}}>
           + New Project
         </button>
       </div>
@@ -62,7 +75,7 @@ export default function ProjectsListView({projects,members,onSelectProject,onAdd
           type={search?"search":"projects"}
           title={search?`No results for "${search}"`:"No projects yet"}
           subtitle={search?"Try a different search term":"Create your first project to get started"}
-          action={!search?onAddProject:undefined}
+          action={!search&&!createGuard.disabled?onAddProject:undefined}
           actionLabel="+ New Project"
         />
       ):(

@@ -5,9 +5,14 @@ import EmptyState from "../../../components/feedback/EmptyState.jsx";
 import { COLORS_S } from "../../../domain/constants/taskConstants.js";
 import { collectAll } from "../../../domain/utils/taskTree.js";
 import { ProjectCard } from "./ProjectCard.jsx";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
+import { guardedProps } from "../../auth/capabilityUi.js";
 
 export default function DashboardView({projects,members,onSelectProject,onAddProject,onViewAllProjects}){
   const th=useTheme();
+  const {can}=useCapabilities(null);
+  const createGuard=guardedProps({allowed:can(CAPABILITIES.PROJECT_CREATE),mode:"disable",actionLabel:"create projects"});
   const {isMobile,isTablet}=useBreakpoint();
   const isSmall=isMobile||isTablet;
   const allTasks=useMemo(()=>projects.flatMap(p=>collectAll(p.tasks||[])),[projects]);
@@ -176,7 +181,15 @@ export default function DashboardView({projects,members,onSelectProject,onAddPro
               <div style={{background:th.cardBg,border:`1px solid ${th.border}`,borderRadius:12,padding:32,textAlign:"center",color:th.textMuted}}>
                 <div style={{fontSize:28,marginBottom:8}}>📁</div>
 
-                <button onClick={onAddProject} style={{padding:"7px 16px",borderRadius:8,border:"none",background:th.accent,color:"#fff",cursor:"pointer",fontSize:12,fontWeight:600}}>+ New Project</button>
+                <button
+                  type="button"
+                  title={createGuard.title}
+                  disabled={createGuard.disabled}
+                  onClick={()=>{if(!createGuard.disabled)onAddProject();}}
+                  style={{padding:"7px 16px",borderRadius:8,border:"none",
+                    background:createGuard.disabled?(th.borderSub||th.border):th.accent,color:"#fff",
+                    cursor:createGuard.disabled?"not-allowed":"pointer",fontSize:12,fontWeight:600,
+                    opacity:createGuard.disabled?0.55:1}}>+ New Project</button>
               </div>
             ):(
               <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>

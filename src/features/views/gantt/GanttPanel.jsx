@@ -34,12 +34,17 @@ import { countTaskWorkingDays } from "../../../domain/services/ganttService.js";
 import { deleteTaskFromProject, saveTaskToProject, updateProjectTaskById } from "../../../domain/services/taskService.js";
 import { ganttLabelPaddingLeft, TV, listRowBorderAlpha } from "../shared/taskViewTokens.js";
 import { useProjectRole } from "../../auth/useProjectRole.js";
+import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
+import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
 
 export function GanttPanel({project,members,onUpdateProject,compact=false,hideLabelColumn=false,collapsed:collapsedProp,setCollapsed:setCollapsedProp,grpCollapsed:grpCollapsedProp,setGrpCollapsed:setGrpCollapsedProp,taskPanelVisible,setModal:setModalProp,draftTask,filterAssignee:filterAssigneeProp,setFilterAssignee:setFilterAssigneeProp,search:searchProp,setSearch:setSearchProp,taskPanelScrollRef,timelineScrollRef,scrollSyncingRef,onManageGroups,onManageTypes,onTimelineScroll}){
   const th=useTheme();
   const showToast=useToast();
   const role=useProjectRole(project);
+  const {can}=useCapabilities(project);
+  const canCreateTask=can(CAPABILITIES.TASK_CREATE);
+  const canUpdateTask=can(CAPABILITIES.TASK_UPDATE);
   const zoomKey=`gantt-zoom-${project.id}`;
   const [zoom,setZoomRaw]=useState(()=>sessionStorage.getItem(zoomKey)||"Week");
   const setZoom=(z)=>{setZoomRaw(z);sessionStorage.setItem(zoomKey,z);};
@@ -55,6 +60,11 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
   const pushModal=useProjectModal();
   const setModalBase=setModalProp||setModalInternal;
   const setModal=(m)=>{
+    if(m){
+      const isEdit=m.mode==="edit";
+      if(isEdit&&!canUpdateTask)return;
+      if(!isEdit&&!canCreateTask)return;
+    }
     setModalBase(m);
     if(!setModalProp){
       if(m)pushModal&&pushModal({m,project,groups:allGroups.length?allGroups:["General"],taskTypes,typeMeta,members,
@@ -63,6 +73,10 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
         onClose:()=>{setModalBase(null);pushModal&&pushModal(null);}});
       else pushModal&&pushModal(null);
     }
+  };
+  const beginBarDrag=(payload)=>{
+    if(!canUpdateTask)return;
+    setDragging(payload);
   };
   const [filterAssigneeInternal,setFilterAssigneeInternal]=useState("All");
   const filterAssignee=filterAssigneeProp!==undefined?filterAssigneeProp:filterAssigneeInternal;
@@ -895,8 +909,8 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                             cursor:dragging?.id===tData.id?"grabbing":"grab",
                             boxShadow:`0 0 0 2px ${th.cardBg}, 0 0 0 3px ${meta.color}88, 0 2px 8px ${meta.color}66`,
                             zIndex:4,userSelect:"none",touchAction:"none"}}
-                          onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                          onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                          onMouseDown={e=>{e.stopPropagation();e.preventDefault();beginBarDrag({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                          onTouchStart={e=>{e.stopPropagation();beginBarDrag({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}/>
                       ):(
                         // ── Task bar ──
@@ -914,16 +928,16 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                             display:"flex",alignItems:"center",overflow:"hidden",
                             userSelect:"none",zIndex:4,touchAction:"none",
                           }}
-                          onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                          onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                          onMouseDown={e=>{e.stopPropagation();e.preventDefault();beginBarDrag({id:tData.id,dtype:"move",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                          onTouchStart={e=>{e.stopPropagation();beginBarDrag({id:tData.id,dtype:"move",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
                           onDoubleClick={()=>setModal({mode:"edit",task:tData})}>
 
                           {/* Left resize handle */}
                           <div style={{position:"absolute",left:0,top:0,width:isMobile?16:8,height:"100%",
                             cursor:"ew-resize",zIndex:5,flexShrink:0,touchAction:"none",
                             display:"flex",alignItems:"center",justifyContent:"center"}}
-                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-start",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-start",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
+                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();beginBarDrag({id:tData.id,dtype:"resize-start",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                            onTouchStart={e=>{e.stopPropagation();beginBarDrag({id:tData.id,dtype:"resize-start",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
                             {!isMobile&&barW>20&&<div style={{width:2,height:barH*0.5,borderRadius:1,background:"rgba(255,255,255,0.5)"}}/>}
                           </div>
 
@@ -956,8 +970,8 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                           <div style={{position:"absolute",right:0,top:0,width:isMobile?16:8,height:"100%",
                             cursor:"ew-resize",zIndex:5,touchAction:"none",
                             display:"flex",alignItems:"center",justifyContent:"center"}}
-                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();setDragging({id:tData.id,dtype:"resize-end",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
-                            onTouchStart={e=>{e.stopPropagation();setDragging({id:tData.id,dtype:"resize-end",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
+                            onMouseDown={e=>{e.stopPropagation();e.preventDefault();beginBarDrag({id:tData.id,dtype:"resize-end",startX:e.clientX,origStart:tData.startDate,origEnd:tData.endDate});}}
+                            onTouchStart={e=>{e.stopPropagation();beginBarDrag({id:tData.id,dtype:"resize-end",startX:e.touches[0].clientX,origStart:tData.startDate,origEnd:tData.endDate});}}>
                             {!isMobile&&barW>20&&<div style={{width:2,height:barH*0.5,borderRadius:1,background:"rgba(255,255,255,0.5)"}}/>}
                           </div>
 

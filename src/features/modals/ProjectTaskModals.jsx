@@ -29,7 +29,10 @@ import { mkIS, mkSS } from "../views/viewStyles.js";
 import { migrateTasksForRemovedGroups, saveProjectGroups, saveProjectTaskTypes } from "../../domain/services/projectSettingsService.js";
 import { buildProjectFromForm, createDefaultProjectForm } from "../../domain/services/projectService.js";
 import { useProjectRole } from "../auth/useProjectRole.js";
+import { useCapabilities } from "../auth/useCapabilities.js";
 import { runAuthorized } from "../auth/runAuthorized.js";
+import { CAPABILITIES } from "../../domain/policy/rbacPolicy.js";
+import { guardedProps } from "../auth/capabilityUi.js";
 
 function ChildRow({ child, members, onSave, onDelete, typeMeta }) {
   const th = useTheme();
@@ -103,6 +106,14 @@ function InlineAddForm({ form, setForm, members, onSave, onCancel, accentColor }
 
 export function TaskModal({ task, parentType, members, groups, taskTypes, typeMeta, onSave, onDelete, onClose, onFormChange, defaultGroup, allTasks = [], project }) {
   const th = useTheme();
+  const { can } = useCapabilities(project);
+  const isNewTask = !task?.id;
+  const saveGuard = guardedProps({
+    allowed: can(isNewTask ? CAPABILITIES.TASK_CREATE : CAPABILITIES.TASK_UPDATE),
+    mode: "disable",
+    actionLabel: isNewTask ? "create tasks" : "edit tasks",
+  });
+  const deleteGuard = guardedProps({ allowed: can(CAPABILITIES.TASK_DELETE), mode: "disable", actionLabel: "delete tasks" });
   const { isMobile } = useBreakpoint();
   const tMeta = typeMeta || TYPE_META;
   const tTypes = taskTypes || TASK_TYPES;
@@ -165,10 +176,35 @@ export function TaskModal({ task, parentType, members, groups, taskTypes, typeMe
 
   const Footer = (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: isMobile ? "16px 20px 24px" : "16px 28px 24px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg, gap: 8 }}>
-      {!isNew ? <button onClick={() => { onDelete(task.id); handleClose(); }} style={{ padding: "10px 16px", borderRadius: 8, border: "1px solid #fecaca", background: "#fff5f5", color: "#ef4444", cursor: "pointer", fontSize: 13, fontWeight: 500 }}>Delete</button> : <div />}
+      {!isNew ? (
+        <button
+          type="button"
+          title={deleteGuard.title}
+          disabled={deleteGuard.disabled}
+          onClick={() => { if (deleteGuard.disabled) return; onDelete(task.id); handleClose(); }}
+          style={{ padding: "10px 16px", borderRadius: 8, border: "1px solid #fecaca", background: "#fff5f5", color: "#ef4444", cursor: deleteGuard.disabled ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 500, opacity: deleteGuard.disabled ? 0.55 : 1 }}
+        >
+          Delete
+        </button>
+      ) : <div />}
       <div style={{ display: "flex", gap: 10, marginLeft: "auto" }}>
         <button onClick={handleClose} style={{ padding: "10px 20px", borderRadius: 8, border: `1px solid ${th.border}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 13, fontWeight: 500 }}>Cancel</button>
-        <button disabled={!form.name.trim()} onClick={() => { if (form.name.trim()) { const f = { ...form }; if (f.startDate) { if (!f.endDate && f.duration != null) f.endDate = addWorkingDays(f.startDate, Math.max(1, f.duration) - 1); if (f.endDate) f.duration = workingDaysBetween(f.startDate, f.endDate); } onSave(f); handleClose(); } }} style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600, transition: "background .15s" }}>
+        <button
+          type="button"
+          title={saveGuard.title}
+          disabled={!form.name.trim() || saveGuard.disabled}
+          onClick={() => {
+            if (saveGuard.disabled || !form.name.trim()) return;
+            const f = { ...form };
+            if (f.startDate) {
+              if (!f.endDate && f.duration != null) f.endDate = addWorkingDays(f.startDate, Math.max(1, f.duration) - 1);
+              if (f.endDate) f.duration = workingDaysBetween(f.startDate, f.endDate);
+            }
+            onSave(f);
+            handleClose();
+          }}
+          style={{ padding: "10px 24px", borderRadius: 8, border: "none", background: form.name.trim() && !saveGuard.disabled ? th.accent : th.borderSub, color: "#fff", cursor: form.name.trim() && !saveGuard.disabled ? "pointer" : "not-allowed", fontSize: 13, fontWeight: 600, transition: "background .15s" }}
+        >
           {isNew ? "Create" : "Save"}
         </button>
       </div>
@@ -323,7 +359,8 @@ export function AddProjectModal({ onSave, onClose, existing }) {
 export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const th = useTheme();
   const showToast = useToast();
-  const role = useProjectRole(project);
+  const { role, can } = useCapabilities(project);
+  const settingsGuard = guardedProps({ allowed: can(CAPABILITIES.SETTINGS_MANAGE), mode: "disable", actionLabel: "manage settings" });
   const tIS = mkIS(th);
   const [groups, setGroups] = useState(project.groups || ["General"]);
   const [newName, setNewName] = useState("");
@@ -331,6 +368,7 @@ export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
   const renamesRef = useRef({});
   useEffect(() => { renamesRef.current = {}; }, []);
   const save = () => {
+    if (settingsGuard.disabled) return;
     const next = runAuthorized(() => {
       const migrated = migrateTasksForRemovedGroups(project, groups, role);
       return saveProjectGroups({ project: migrated, groups, editing, renames: renamesRef.current, role });
@@ -340,21 +378,21 @@ export function ManageGroupsModal({ project, onUpdateProject, onClose }) {
     onClose();
   };
   const commitEdit = (idx) => {
-    if (!editing || editing.idx !== idx) return;
+    if (settingsGuard.disabled || !editing || editing.idx !== idx) return;
     const val = editing.value.trim();
     const oldName = groups[idx];
     if (oldName && val && oldName !== val) renamesRef.current[oldName] = val;
     if (val) setGroups((g) => g.map((x, i) => i === idx ? val : x));
     setEditing(null);
   };
-  const addGroup = () => { const n = newName.trim(); if (!n || groups.includes(n)) return; setGroups((g) => [...g, n]); setNewName(""); };
-  const removeGroup = (idx) => { if (groups.length <= 1) return; setGroups((g) => g.filter((_, i) => i !== idx)); };
-  const move = (idx, dir) => { const next = [...groups]; const swap = idx + dir; if (swap < 0 || swap >= next.length) return; [next[idx], next[swap]] = [next[swap], next[idx]]; setGroups(next); };
+  const addGroup = () => { if (settingsGuard.disabled) return; const n = newName.trim(); if (!n || groups.includes(n)) return; setGroups((g) => [...g, n]); setNewName(""); };
+  const removeGroup = (idx) => { if (settingsGuard.disabled || groups.length <= 1) return; setGroups((g) => g.filter((_, i) => i !== idx)); };
+  const move = (idx, dir) => { if (settingsGuard.disabled) return; const next = [...groups]; const swap = idx + dir; if (swap < 0 || swap >= next.length) return; [next[idx], next[swap]] = [next[swap], next[idx]]; setGroups(next); };
   return (
-    <Modal th={th} isMobile={false} onClose={onClose} width={440} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: th.accent, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 700, minHeight: 44 }}>Save</button></div>}>
+    <Modal th={th} isMobile={false} onClose={onClose} width={440} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: settingsGuard.disabled ? th.border : th.accent, color: "#fff", cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 12, fontWeight: 700, minHeight: 44, opacity: settingsGuard.disabled ? 0.55 : 1 }}>Save</button></div>}>
       <ModalHeader th={th} title="Manage Groups / Sections" icon="📂" onClose={onClose} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>{groups.map((g, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 8, border: `1px solid ${th.border}`, background: th.panelBg }}><div style={{ display: "flex", flexDirection: "column", gap: 1, marginRight: 2 }}><button onClick={() => move(i, -1)} className="btn-ghost" style={{ background: "none", border: "none", color: th.textFaint, cursor: "pointer", fontSize: 9, padding: "0 3px", lineHeight: 1 }}>▲</button><button onClick={() => move(i, 1)} className="btn-ghost" style={{ background: "none", border: "none", color: th.textFaint, cursor: "pointer", fontSize: 9, padding: "0 3px", lineHeight: 1 }}>▼</button></div>{editing?.idx === i ? <input autoFocus value={editing.value} onChange={(e) => setEditing((v) => ({ ...v, value: e.target.value }))} onBlur={() => commitEdit(i)} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(i); if (e.key === "Escape") setEditing(null); }} style={{ ...tIS, flex: 1, height: 26, fontSize: 12, padding: "3px 8px" }} /> : <span style={{ flex: 1, fontSize: 12, color: th.textPrimary, fontWeight: 500, cursor: "text" }} onClick={() => setEditing({ idx: i, value: g })}>{g}</span>}<button onClick={() => setEditing({ idx: i, value: g })} className="btn-ghost" style={{ background: "none", border: "none", color: th.textMuted, cursor: "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4 }}>✏️</button><button onClick={() => removeGroup(i)} className="btn-ghost" disabled={groups.length <= 1} style={{ background: "none", border: "none", color: groups.length <= 1 ? th.textFaint : "#ef4444", cursor: groups.length <= 1 ? "not-allowed" : "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4 }}>✕</button></div>)}</div>
-      <div style={{ display: "flex", gap: 7, paddingBottom: 8 }}><input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New group name…" onKeyDown={(e) => e.key === "Enter" && addGroup()} style={{ ...tIS, flex: 1, height: 36, fontSize: 12 }} /><button onClick={addGroup} disabled={!newName.trim() || groups.includes(newName.trim())} style={{ padding: "5px 14px", borderRadius: 7, border: "none", background: newName.trim() && !groups.includes(newName.trim()) ? th.accent : th.border, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0, minHeight: 36 }}>+ Add</button></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>{groups.map((g, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 8, border: `1px solid ${th.border}`, background: th.panelBg }}><div style={{ display: "flex", flexDirection: "column", gap: 1, marginRight: 2 }}><button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => move(i, -1)} className="btn-ghost" style={{ background: "none", border: "none", color: th.textFaint, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 9, padding: "0 3px", lineHeight: 1 }}>▲</button><button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => move(i, 1)} className="btn-ghost" style={{ background: "none", border: "none", color: th.textFaint, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 9, padding: "0 3px", lineHeight: 1 }}>▼</button></div>{editing?.idx === i ? <input autoFocus value={editing.value} onChange={(e) => setEditing((v) => ({ ...v, value: e.target.value }))} onBlur={() => commitEdit(i)} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(i); if (e.key === "Escape") setEditing(null); }} style={{ ...tIS, flex: 1, height: 26, fontSize: 12, padding: "3px 8px" }} /> : <span style={{ flex: 1, fontSize: 12, color: th.textPrimary, fontWeight: 500, cursor: settingsGuard.disabled ? "default" : "text" }} onClick={() => { if (!settingsGuard.disabled) setEditing({ idx: i, value: g }); }}>{g}</span>}<button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => setEditing({ idx: i, value: g })} className="btn-ghost" style={{ background: "none", border: "none", color: th.textMuted, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4, opacity: settingsGuard.disabled ? 0.55 : 1 }}>✏️</button><button type="button" title={settingsGuard.title} onClick={() => removeGroup(i)} className="btn-ghost" disabled={settingsGuard.disabled || groups.length <= 1} style={{ background: "none", border: "none", color: groups.length <= 1 || settingsGuard.disabled ? th.textFaint : "#ef4444", cursor: groups.length <= 1 || settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4 }}>✕</button></div>)}</div>
+      <div style={{ display: "flex", gap: 7, paddingBottom: 8 }}><input value={newName} disabled={settingsGuard.disabled} title={settingsGuard.title} onChange={(e) => setNewName(e.target.value)} placeholder="New group name…" onKeyDown={(e) => e.key === "Enter" && addGroup()} style={{ ...tIS, flex: 1, height: 36, fontSize: 12, opacity: settingsGuard.disabled ? 0.55 : 1 }} /><button type="button" title={settingsGuard.title} onClick={addGroup} disabled={settingsGuard.disabled || !newName.trim() || groups.includes(newName.trim())} style={{ padding: "5px 14px", borderRadius: 7, border: "none", background: !settingsGuard.disabled && newName.trim() && !groups.includes(newName.trim()) ? th.accent : th.border, color: "#fff", cursor: settingsGuard.disabled || !newName.trim() || groups.includes(newName.trim()) ? "not-allowed" : "pointer", fontSize: 12, fontWeight: 600, flexShrink: 0, minHeight: 36, opacity: settingsGuard.disabled ? 0.55 : 1 }}>+ Add</button></div>
     </Modal>
   );
 }
@@ -365,15 +403,17 @@ const TYPE_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#64748b", "#ef4444", "#f5
 export function ManageTypesModal({ project, onUpdateProject, onClose }) {
   const th = useTheme();
   const showToast = useToast();
-  const role = useProjectRole(project);
+  const { role, can } = useCapabilities(project);
+  const settingsGuard = guardedProps({ allowed: can(CAPABILITIES.SETTINGS_MANAGE), mode: "disable", actionLabel: "manage settings" });
   const tIS = mkIS(th);
   const [types, setTypes] = useState(project.taskTypes || ["Epic", "Story", "Task", "Subtask", "Bug", "Spike", "Milestone"]);
   const [meta, setMeta] = useState(project.typeMeta || TYPE_META);
   const [newType, setNewType] = useState({ name: "", icon: "🔧", color: "#1d4ed8" });
-  const updateMeta = (name, key, val) => setMeta((m) => ({ ...m, [name]: { ...m[name], [key]: val } }));
-  const addType = () => { const n = newType.name.trim(); if (!n || types.includes(n)) return; setTypes((t) => [...t, n]); setMeta((m) => ({ ...m, [n]: { icon: newType.icon, color: newType.color } })); setNewType({ name: "", icon: "🔧", color: "#1d4ed8" }); };
-  const removeType = (idx) => { const name = types[idx]; if (["Task", "Epic", "Story", "Bug", "Milestone"].includes(name)) return; setTypes((t) => t.filter((_, i) => i !== idx)); setMeta((m) => { const next = { ...m }; delete next[name]; return next; }); };
+  const updateMeta = (name, key, val) => { if (settingsGuard.disabled) return; setMeta((m) => ({ ...m, [name]: { ...m[name], [key]: val } })); };
+  const addType = () => { if (settingsGuard.disabled) return; const n = newType.name.trim(); if (!n || types.includes(n)) return; setTypes((t) => [...t, n]); setMeta((m) => ({ ...m, [n]: { icon: newType.icon, color: newType.color } })); setNewType({ name: "", icon: "🔧", color: "#1d4ed8" }); };
+  const removeType = (idx) => { if (settingsGuard.disabled) return; const name = types[idx]; if (["Task", "Epic", "Story", "Bug", "Milestone"].includes(name)) return; setTypes((t) => t.filter((_, i) => i !== idx)); setMeta((m) => { const next = { ...m }; delete next[name]; return next; }); };
   const save = () => {
+    if (settingsGuard.disabled) return;
     const next = runAuthorized(
       () => saveProjectTaskTypes(project, types, meta, role),
       (err) => showToast(err.message || "You do not have permission for this action.", "error")
@@ -383,16 +423,16 @@ export function ManageTypesModal({ project, onUpdateProject, onClose }) {
     onClose();
   };
   return (
-    <Modal th={th} isMobile={false} onClose={onClose} width={500} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: th.accent, color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 700, minHeight: 44 }}>Save</button></div>}>
+    <Modal th={th} isMobile={false} onClose={onClose} width={500} footer={<div style={{ display: "flex", gap: 9, justifyContent: "flex-end", padding: "12px 16px 20px", borderTop: `1px solid ${th.border}`, flexShrink: 0, background: th.modalBg }}><button onClick={onClose} style={{ padding: "10px 14px", borderRadius: 9, border: `1px solid ${th.borderSub}`, background: "none", color: th.textSub, cursor: "pointer", fontSize: 12, minHeight: 44 }}>Cancel</button><button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={save} style={{ padding: "10px 18px", borderRadius: 9, border: "none", background: settingsGuard.disabled ? th.border : th.accent, color: "#fff", cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 12, fontWeight: 700, minHeight: 44, opacity: settingsGuard.disabled ? 0.55 : 1 }}>Save</button></div>}>
       <ModalHeader th={th} title="Manage Task Types" icon="🏷️" onClose={onClose} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>{types.map((name, i) => { const m = meta[name] || { icon: "✅", color: "#047857" }; const isCore = ["Task", "Epic", "Story", "Bug", "Milestone"].includes(name); return <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8, border: `1px solid ${th.border}`, background: th.panelBg }}><select value={m.icon} onChange={(e) => updateMeta(name, "icon", e.target.value)} style={{ ...tIS, width: 54, height: 28, fontSize: 14, padding: "2px 4px", textAlign: "center" }}>{TYPE_ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}</select><span style={{ flex: 1, fontSize: 12, color: th.textPrimary, fontWeight: 600 }}>{m.icon} {name}</span><div style={{ display: "flex", gap: 3, flexWrap: "wrap", maxWidth: 120 }}>{TYPE_COLORS.map((c) => <button key={c} onClick={() => updateMeta(name, "color", c)} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: `2px solid ${m.color === c ? "#fff" : "transparent"}`, cursor: "pointer", outline: m.color === c ? `2px solid ${c}` : "none", outlineOffset: 1 }} />)}</div><button onClick={() => removeType(i)} disabled={isCore} title={isCore ? "Core type - cannot delete" : "Remove type"} className="btn-ghost" style={{ background: "none", border: "none", color: isCore ? th.textFaint : "#ef4444", cursor: isCore ? "not-allowed" : "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4, flexShrink: 0 }}>✕</button></div>; })}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16 }}>{types.map((name, i) => { const m = meta[name] || { icon: "✅", color: "#047857" }; const isCore = ["Task", "Epic", "Story", "Bug", "Milestone"].includes(name); return <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8, border: `1px solid ${th.border}`, background: th.panelBg }}><select value={m.icon} disabled={settingsGuard.disabled} title={settingsGuard.title} onChange={(e) => updateMeta(name, "icon", e.target.value)} style={{ ...tIS, width: 54, height: 28, fontSize: 14, padding: "2px 4px", textAlign: "center", opacity: settingsGuard.disabled ? 0.55 : 1 }}>{TYPE_ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}</select><span style={{ flex: 1, fontSize: 12, color: th.textPrimary, fontWeight: 600 }}>{m.icon} {name}</span><div style={{ display: "flex", gap: 3, flexWrap: "wrap", maxWidth: 120 }}>{TYPE_COLORS.map((c) => <button key={c} type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => updateMeta(name, "color", c)} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: `2px solid ${m.color === c ? "#fff" : "transparent"}`, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", outline: m.color === c ? `2px solid ${c}` : "none", outlineOffset: 1, opacity: settingsGuard.disabled ? 0.55 : 1 }} />)}</div><button type="button" onClick={() => removeType(i)} disabled={isCore || settingsGuard.disabled} title={isCore ? "Core type - cannot delete" : settingsGuard.title} className="btn-ghost" style={{ background: "none", border: "none", color: isCore || settingsGuard.disabled ? th.textFaint : "#ef4444", cursor: isCore || settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 11, padding: "2px 5px", borderRadius: 4, flexShrink: 0 }}>✕</button></div>; })}</div>
       <div style={{ padding: "10px", borderRadius: 8, border: `1px solid ${th.border}`, background: th.panelBg, marginBottom: 8 }}>
         <div style={{ fontSize: 10, fontWeight: 700, color: th.textMuted, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 8 }}>Add New Type</div>
         <div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap" }}>
-          <select value={newType.icon} onChange={(e) => setNewType((v) => ({ ...v, icon: e.target.value }))} style={{ ...tIS, width: 54, height: 36, fontSize: 14, padding: "2px 4px", textAlign: "center" }}>{TYPE_ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}</select>
-          <input value={newType.name} onChange={(e) => setNewType((v) => ({ ...v, name: e.target.value }))} placeholder="Type name…" onKeyDown={(e) => e.key === "Enter" && addType()} style={{ ...tIS, flex: 1, minWidth: 80, height: 36, fontSize: 12 }} />
-          <div style={{ display: "flex", gap: 3, flexWrap: "wrap", maxWidth: 100 }}>{TYPE_COLORS.map((c) => <button key={c} onClick={() => setNewType((v) => ({ ...v, color: c }))} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: `2px solid ${newType.color === c ? "#fff" : "transparent"}`, cursor: "pointer", outline: newType.color === c ? `2px solid ${c}` : "none", outlineOffset: 1 }} />)}</div>
-          <button onClick={addType} disabled={!newType.name.trim() || types.includes(newType.name.trim())} style={{ padding: "8px 12px", borderRadius: 6, border: "none", background: newType.name.trim() && !types.includes(newType.name.trim()) ? th.accent : th.border, color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap", minHeight: 36 }}>+ Add</button>
+          <select value={newType.icon} disabled={settingsGuard.disabled} title={settingsGuard.title} onChange={(e) => setNewType((v) => ({ ...v, icon: e.target.value }))} style={{ ...tIS, width: 54, height: 36, fontSize: 14, padding: "2px 4px", textAlign: "center", opacity: settingsGuard.disabled ? 0.55 : 1 }}>{TYPE_ICONS.map((ic) => <option key={ic} value={ic}>{ic}</option>)}</select>
+          <input value={newType.name} disabled={settingsGuard.disabled} title={settingsGuard.title} onChange={(e) => setNewType((v) => ({ ...v, name: e.target.value }))} placeholder="Type name…" onKeyDown={(e) => e.key === "Enter" && addType()} style={{ ...tIS, flex: 1, minWidth: 80, height: 36, fontSize: 12, opacity: settingsGuard.disabled ? 0.55 : 1 }} />
+          <div style={{ display: "flex", gap: 3, flexWrap: "wrap", maxWidth: 100 }}>{TYPE_COLORS.map((c) => <button key={c} type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => setNewType((v) => ({ ...v, color: c }))} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: `2px solid ${newType.color === c ? "#fff" : "transparent"}`, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", outline: newType.color === c ? `2px solid ${c}` : "none", outlineOffset: 1, opacity: settingsGuard.disabled ? 0.55 : 1 }} />)}</div>
+          <button type="button" title={settingsGuard.title} onClick={addType} disabled={settingsGuard.disabled || !newType.name.trim() || types.includes(newType.name.trim())} style={{ padding: "8px 12px", borderRadius: 6, border: "none", background: !settingsGuard.disabled && newType.name.trim() && !types.includes(newType.name.trim()) ? th.accent : th.border, color: "#fff", cursor: settingsGuard.disabled || !newType.name.trim() || types.includes(newType.name.trim()) ? "not-allowed" : "pointer", fontSize: 11, fontWeight: 600, flexShrink: 0, whiteSpace: "nowrap", minHeight: 36, opacity: settingsGuard.disabled ? 0.55 : 1 }}>+ Add</button>
         </div>
       </div>
     </Modal>
