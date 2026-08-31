@@ -12,6 +12,7 @@ import { toISO } from "../../../domain/utils/dateUtils.js";
 import { uid, collectAll } from "../../../domain/utils/taskTree.js";
 import { mkIS } from "../viewStyles.js";
 import { MemberModal } from "./MemberModal.jsx";
+import { CollaboratorsPanel } from "./CollaboratorsPanel.jsx";
 import {
   addLeaveForMember,
   removeLeaveForMember,
@@ -118,6 +119,14 @@ export default function MembersView({project,members,setMembers,onUpdateProject,
           </button>
         )}
       </div>
+
+      <CollaboratorsPanel
+        project={project}
+        members={members}
+        onUpdateProject={onUpdateProject}
+        role={role}
+        canManage={canManageMembers}
+      />
 
       {/* Member list */}
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px"}}>

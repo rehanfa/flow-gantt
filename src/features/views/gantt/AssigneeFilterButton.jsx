@@ -14,7 +14,7 @@ export function AssigneeFilterButton({members,filterAssignee,setFilterAssignee,t
   const btnTitle=selected?`Assignee: ${selected.name}`:"Filter by assignee";
   return(
     <div ref={ref} style={{position:"relative"}}>
-      <button type="button" onClick={e=>{e.stopPropagation();setOpen(v=>!v);}} title={btnTitle}
+      <button type="button" aria-label={btnTitle} aria-expanded={open} onClick={e=>{e.stopPropagation();setOpen(v=>!v);}} title={btnTitle}
         style={{
           padding:compactLabel?"4px 8px":"4px 10px",borderRadius:6,border:`1px solid ${active?th.accent:th.border}`,
           background:active?th.accent+"18":"none",color:active?th.accent:th.textMuted,

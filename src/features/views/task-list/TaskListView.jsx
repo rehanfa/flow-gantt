@@ -12,8 +12,6 @@ import {
   TASK_TYPES,
   PRIORITIES,
   STATUSES,
-  COLORS_P,
-  COLORS_S,
   TYPE_META,
 } from "../../../domain/constants/taskConstants.js";
 import { collectAll } from "../../../domain/utils/taskTree.js";
@@ -30,7 +28,6 @@ import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
 import { guardedProps } from "../../auth/capabilityUi.js";
 import { permissionDeniedTitle } from "../../auth/permissionDeniedTitle.js";
 import { mkIS, mkSS } from "../viewStyles.js";
-import { FilterPill } from "./FilterPill.jsx";
 import {
   TV,
   listRowPaddingLeft,
@@ -63,8 +60,6 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const [filterOverdue,setFilterOverdue]=useState(false);
   const [mobileFilterOpen,setMobileFilterOpen]=useState(false);
   const mobileFilterRef=useRef(null);
-  /** Desktop toolbar: narrow band uses one Filters menu instead of many pills */
-  const [listDesktopFilterMenu,setListDesktopFilterMenu]=useState(false);
   const [desktopFilterOpen,setDesktopFilterOpen]=useState(false);
   const desktopFilterRef=useRef(null);
   const [hoverTaskId,setHoverTaskId]=useState(null);
@@ -230,6 +225,12 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           onMouseEnter={()=>{setHoverTaskId(t.id);if(dragId&&depth===0&&(t.group||"General")===dragGroup.current)setDragOverId(t.id);}}
           onMouseLeave={()=>{setHoverTaskId(null);if(dragId)setDragOverId(null);}}
           title={canUpdateTask?undefined:permissionDeniedTitle("edit tasks")}
+          role="button"
+          tabIndex={0}
+          onKeyDown={e=>{
+            if(e.target!==e.currentTarget)return;
+            if(e.key==="Enter"||e.key===" "){e.preventDefault();setModal({mode:"edit",task:t});}
+          }}
           onClick={()=>setModal({mode:"edit",task:t})}>
 
           {/* Drag handle — depth 0, desktop only */}
@@ -309,8 +310,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           )}
           {!(isSmall||toolbarCompact)&&depth>0&&<div style={{width:88,flexShrink:0}}/>}
 
-          {/* Progress mini-bar — hidden when toolbar is mid-width */}
-          {!(isSmall||toolbarCompact)&&!listHideProgress&&depth===0&&(
+          {/* Progress mini-bar — hidden at mid width */}
+          {!(isSmall||toolbarCompact)&&!listHideSecondary&&depth===0&&(
             <div style={{width:66,flexShrink:0,paddingRight:14,display:"flex",flexDirection:"column",gap:2,alignItems:"flex-end"}}>
               <span style={{fontSize:9,color:th.textFaint,fontWeight:600}}>{t.progress||0}%</span>
               <div style={{width:52,height:3,borderRadius:2,background:th.night?"rgba(255,255,255,0.1)":th.border,overflow:"hidden"}}>
@@ -319,22 +320,16 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
               </div>
             </div>
           )}
-          {!(isSmall||toolbarCompact)&&!listHideProgress&&depth>0&&<div style={{width:66,flexShrink:0}}/>}
+          {!(isSmall||toolbarCompact)&&!listHideSecondary&&depth>0&&<div style={{width:66,flexShrink:0}}/>}
 
-          {/* Assignee — optional avatar-only when toolbar is tight */}
-          {!(isSmall||toolbarCompact)&&(
-            <div style={{
-              width:listAssigneeAvatarOnly?48:140,flexShrink:0,display:"flex",alignItems:"center",
-              gap:listAssigneeAvatarOnly?0:6,justifyContent:"flex-end",
-              paddingRight:listAssigneeAvatarOnly?8:14,
-            }}>
+          {/* Assignee — hidden at mid breakpoint with Progress */}
+          {!(isSmall||toolbarCompact)&&!listHideSecondary&&(
+            <div style={{width:140,flexShrink:0,display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end",paddingRight:14}}>
               {m?<>
-                <span title={listAssigneeAvatarOnly?m.name:undefined} style={{display:"inline-flex"}}>
+                <span style={{display:"inline-flex"}}>
                   <Avatar name={m.avatar} color={m.color} size={20}/>
                 </span>
-                {!listAssigneeAvatarOnly&&(
-                  <span style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:90}}>{m.name}</span>
-                )}
+                <span style={{fontSize:11,color:th.textMuted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:90}}>{m.name}</span>
               </>:<span style={{fontSize:11,color:th.textFaint}}>—</span>}
             </div>
           )}
@@ -363,7 +358,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           </div>
 
           {/* Add child — always visible on touch/compact; desktop shows on row hover */}
-          <button title="Add child task"
+          <button type="button" title="Add child task" aria-label="Add child task"
             onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
             className="btn-ghost"
             style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
@@ -395,25 +390,14 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
   const isSmall=isMobile||isTablet;
   const toolbarRef=useRef(null);
   const [toolbarCompact,setToolbarCompact]=useState(false);
-  /** Desktop-only: between full and <900px toolbar — drop Progress, then assignee name */
-  const [listHideProgress,setListHideProgress]=useState(false);
-  const [listAssigneeAvatarOnly,setListAssigneeAvatarOnly]=useState(false);
+  const [listHideSecondary,setListHideSecondary]=useState(false);
   const [csvOpen,setCsvOpen]=useState(false);
   const csvRef=useRef(null);
   useEffect(()=>{
     const el=toolbarRef.current; if(!el)return;
     const apply=(w)=>{
-      setToolbarCompact(w<900);
-      const desktopWide=w>=900;
-      setListDesktopFilterMenu(desktopWide&&w<1200);
-      if(!desktopWide||w>=1200)setDesktopFilterOpen(false);
-      if(w>=900){
-        setListHideProgress(w<1060);
-        setListAssigneeAvatarOnly(w<1000);
-      }else{
-        setListHideProgress(false);
-        setListAssigneeAvatarOnly(false);
-      }
+      setToolbarCompact(w<TV.listToolbarCompactAt);
+      setListHideSecondary(w>=TV.listToolbarCompactAt&&w<TV.listHideSecondaryColsAt);
     };
     const ro=new ResizeObserver(([e])=>apply(e.contentRect.width));
     ro.observe(el);
@@ -441,16 +425,16 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </span>
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks…"
-            style={{...tIS,paddingLeft:28,height:30,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tasks…" aria-label="Search tasks"
+            style={{...tIS,paddingLeft:28,height:TV.toolbarControlH,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
           {search&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
         </div>
 
         {/* Mobile: filter + overflow button */}
         {(isSmall||toolbarCompact)&&(
           <div ref={mobileFilterRef} style={{position:"relative",flexShrink:0}}>
-            <button onClick={()=>setMobileFilterOpen(v=>!v)}
-              style={{height:30,padding:"0 10px",borderRadius:20,display:"flex",alignItems:"center",gap:5,
+            <button type="button" data-testid="task-filters" aria-label="Task filters" aria-expanded={mobileFilterOpen} onClick={()=>setMobileFilterOpen(v=>!v)}
+              style={{height:TV.toolbarControlH,padding:"0 10px",borderRadius:20,display:"flex",alignItems:"center",gap:5,
                 border:`1px solid ${(mobileFilterOpen||anyFilter)?th.accent:th.border}`,
                 background:(mobileFilterOpen||anyFilter)?th.accent+"12":"none",
                 color:(mobileFilterOpen||anyFilter)?th.accent:th.textMuted,
@@ -480,7 +464,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                   </div>
                 ))}
                 <div style={{padding:"4px 8px"}}>
-                  <button onClick={()=>setFilterOverdue(v=>!v)}
+                  <button type="button" data-testid="task-filter-overdue" onClick={()=>setFilterOverdue(v=>!v)}
                     style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
                       background:filterOverdue?"#ef444418":"none",color:filterOverdue?"#ef4444":th.textMuted,
                       cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
@@ -516,14 +500,14 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           </div>
         )}
 
-        {/* Desktop: filter pills — or one Filters menu when toolbar is mid-width */}
+        {/* Desktop: Filters popover (no always-visible pill strip) */}
         {!(isSmall||toolbarCompact)&&(<>
           <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
-          {listDesktopFilterMenu?(
-            <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center"}}>
+          <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center"}}>
             <div ref={desktopFilterRef} style={{position:"relative",flexShrink:0}}>
-              <button type="button" onClick={()=>setDesktopFilterOpen(v=>!v)}
-                style={{height:30,padding:"0 12px",borderRadius:20,display:"flex",alignItems:"center",gap:6,
+              <button type="button" data-testid="task-filters" aria-label="Task filters" aria-expanded={desktopFilterOpen}
+                onClick={()=>setDesktopFilterOpen(v=>!v)}
+                style={{height:TV.toolbarControlH,padding:"0 12px",borderRadius:20,display:"flex",alignItems:"center",gap:6,
                   border:`1px solid ${(desktopFilterOpen||filterDimCount>0)?th.accent:th.border}`,
                   background:(desktopFilterOpen||filterDimCount>0)?th.accent+"12":"none",
                   color:(desktopFilterOpen||filterDimCount>0)?th.accent:th.textMuted,
@@ -546,15 +530,15 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                     <div key={label} style={{padding:"4px 8px"}}>
                       <div style={{fontSize:10,color:th.textMuted,marginBottom:3}}>{label}</div>
                       <select value={value} onChange={e=>set(e.target.value)}
-                        style={{...tSS,width:"100%",fontSize:12,height:30}}>
+                        style={{...tSS,width:"100%",fontSize:12,height:TV.toolbarControlH}}>
                         <option value="All">All {label}s</option>
                         {opts.map(o=>{const v=o.v||o;const l=o.l||o;return <option key={v} value={v}>{l}</option>;})}
                       </select>
                     </div>
                   ))}
                   <div style={{padding:"4px 8px"}}>
-                    <button type="button" onClick={()=>setFilterOverdue(v=>!v)}
-                      style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
+                    <button type="button" data-testid="task-filter-overdue" onClick={()=>setFilterOverdue(v=>!v)}
+                      style={{width:"100%",height:TV.toolbarControlH,borderRadius:7,border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
                         background:filterOverdue?"#ef444418":"none",color:filterOverdue?"#ef4444":th.textMuted,
                         cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
                         display:"flex",alignItems:"center",justifyContent:"center",gap:5}}>
@@ -565,7 +549,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                   {anyFilter&&(
                     <div style={{padding:"4px 8px 2px"}}>
                       <button type="button" onClick={()=>{clearFilters();setDesktopFilterOpen(false);}}
-                        style={{width:"100%",height:30,borderRadius:7,border:`1px solid ${th.accent}`,
+                        style={{width:"100%",height:TV.toolbarControlH,borderRadius:7,border:`1px solid ${th.accent}`,
                           background:th.accent+"15",color:th.accent,cursor:"pointer",fontSize:11,fontWeight:600}}>
                         Clear All Filters
                       </button>
@@ -574,37 +558,7 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                 </div>
               )}
             </div>
-            </div>
-          ):(
-            <div style={{display:"flex",gap:5,alignItems:"center",flex:1,minWidth:0,flexWrap:"nowrap"}}>
-              <FilterPill label="Type"     value={filterType}     opts={taskTypes} onChange={setFilterType}     th={th}/>
-              <FilterPill label="Status"   value={filterS}        opts={STATUSES}  onChange={setFilterS}        th={th} colorMap={COLORS_S}/>
-              <FilterPill label="Priority" value={filterP}        opts={PRIORITIES} onChange={setFilterP}       th={th} colorMap={COLORS_P}/>
-              <FilterPill label="Assignee" value={filterAssignee} opts={members.map(m=>({v:m.id,l:m.name}))} onChange={setFilterAssignee} th={th}/>
-              <button type="button" onClick={()=>setFilterOverdue(v=>!v)}
-                style={{height:28,padding:"0 10px",borderRadius:20,
-                  border:`1px solid ${filterOverdue?"#ef4444":th.border}`,
-                  background:filterOverdue?"#ef444418":th.inputBg,
-                  color:filterOverdue?"#ef4444":th.textMuted,
-                  cursor:"pointer",fontSize:11,fontWeight:filterOverdue?600:400,
-                  display:"flex",alignItems:"center",gap:5,flexShrink:0,transition:"all .15s"}}>
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-                Overdue
-                {filterOverdue&&<span onClick={e=>{e.stopPropagation();setFilterOverdue(false);}} style={{marginLeft:2,opacity:.7,fontSize:12,lineHeight:1,fontWeight:700}}>×</span>}
-              </button>
-              {anyFilter&&(
-                <button type="button" onClick={clearFilters}
-                  style={{height:28,padding:"0 10px",borderRadius:20,border:`1px solid ${th.accent}`,
-                    background:th.accent+"15",color:th.accent,cursor:"pointer",
-                    fontSize:11,fontWeight:600,flexShrink:0,display:"flex",alignItems:"center",gap:4}}>
-                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  Clear
-                </button>
-              )}
-            </div>
-          )}
+          </div>
           <div style={{width:1,height:18,background:th.border,flexShrink:0}}/>
           {(()=>{
             const parentIds=collectAll(project.tasks).filter(t=>(t.children||[]).length>0).map(t=>t.id);
@@ -612,8 +566,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
             const allCollapsed=parentIds.length===0||parentIds.every(id=>!expanded[id]);
             return(
               <div style={{display:"flex",gap:4,flexShrink:0}}>
-                <button onClick={()=>setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])))}
-                  style={{padding:"0 10px",height:28,borderRadius:7,
+                <button type="button" onClick={()=>setExpanded(Object.fromEntries(parentIds.map(id=>[id,true])))}
+                  style={{padding:"0 10px",height:TV.toolbarControlH,borderRadius:7,
                     border:`1px solid ${allExpanded?th.accent:th.border}`,
                     background:allExpanded?th.accent+"15":"none",
                     color:allExpanded?th.accent:th.textMuted,
@@ -621,8 +575,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
                     whiteSpace:"nowrap",transition:"all .15s"}}>
                   Expand All
                 </button>
-                <button onClick={()=>setExpanded({})}
-                  style={{padding:"0 10px",height:28,borderRadius:7,
+                <button type="button" onClick={()=>setExpanded({})}
+                  style={{padding:"0 10px",height:TV.toolbarControlH,borderRadius:7,
                     border:`1px solid ${allCollapsed?th.accent:th.border}`,
                     background:allCollapsed?th.accent+"15":"none",
                     color:allCollapsed?th.accent:th.textMuted,
@@ -635,8 +589,8 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           })()}
           {csvHandlers&&!(isSmall||toolbarCompact)&&(canImportCsv||canExportCsv)&&(
             <div ref={csvRef} style={{position:"relative",flexShrink:0,marginLeft:4}}>
-              <button onClick={()=>setCsvOpen(v=>!v)}
-                style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:28,borderRadius:7,
+              <button type="button" aria-label="Task CSV import and export" onClick={()=>setCsvOpen(v=>!v)}
+                style={{display:"flex",alignItems:"center",gap:4,padding:"0 10px",height:TV.toolbarControlH,borderRadius:7,
                   border:`1px solid ${csvOpen?th.accent:th.border}`,
                   background:csvOpen?th.accent+"12":"none",
                   color:csvOpen?th.accent:th.textMuted,
@@ -687,14 +641,11 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Due</span>
         </div>}
         {/* Progress: width:66 */}
-        {!(isSmall||toolbarCompact)&&!listHideProgress&&<div style={{width:66,flexShrink:0,textAlign:"center"}}>
+        {!(isSmall||toolbarCompact)&&!listHideSecondary&&<div style={{width:66,flexShrink:0,textAlign:"center"}}>
           <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Progress</span>
         </div>}
-        {/* Assignee */}
-        {!(isSmall||toolbarCompact)&&<div style={{width:listAssigneeAvatarOnly?48:140,flexShrink:0,textAlign:"center"}}>
-          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}} title={listAssigneeAvatarOnly?"Hover avatar for name":undefined}>
-            {listAssigneeAvatarOnly?"Who":"Assignee"}
-          </span>
+        {!(isSmall||toolbarCompact)&&!listHideSecondary&&<div style={{width:140,flexShrink:0,textAlign:"center"}}>
+          <span style={{color:th.textFaint,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8}}>Assignee</span>
         </div>}
         {/* Priority */}
         <div style={{width:48,flexShrink:0,textAlign:"center"}}>
@@ -709,7 +660,14 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
       </div>
 
       <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",background:th.cardBg}}>
-        {orderedGroups.map(grp=>{
+        {filteredTop.length===0&&(
+          anyFilter?(
+            <EmptyState th={th} type="search" title="No matching tasks" subtitle="Try a different search or clear filters" action={clearFilters} actionLabel="Clear filters"/>
+          ):(
+            <EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={canCreateTask?()=>setModal({mode:"new"}):undefined} actionLabel="+ New Task"/>
+          )
+        )}
+        {filteredTop.length>0&&orderedGroups.map(grp=>{
           const tasks=grouped[grp]||[];
           return(
           <div key={grp}>
@@ -735,9 +693,6 @@ export default function TaskListView({project,members,onUpdateProject,csvHandler
             )}
           </div>
           );})}
-        {filteredTop.length===0&&(
-<EmptyState th={th} type="tasks" title="No tasks yet" subtitle="Create your first task to start tracking work" action={canCreateTask?()=>setModal({mode:"new"}):undefined} actionLabel="+ New Task"/>
-        )}
       </div>
 
     </div>

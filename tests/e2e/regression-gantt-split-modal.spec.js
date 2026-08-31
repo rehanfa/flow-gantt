@@ -7,7 +7,7 @@ async function clickGanttZoomWeek(page) {
     await week.first().click();
     return;
   }
-  await page.getByRole("button", { name: "View" }).first().click();
+  await page.getByRole("button", { name: "Gantt view options" }).or(page.getByRole("button", { name: "View", exact: true })).click();
   await page.getByRole("button", { name: "Week", exact: true }).first().click();
 }
 

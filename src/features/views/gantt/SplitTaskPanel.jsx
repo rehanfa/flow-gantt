@@ -80,14 +80,14 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
 
   return(
     <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20}}>
-        <div style={{position:"relative",flexShrink:0,width:220}}>
+      <div style={{padding:"8px 14px",borderBottom:`1px solid ${th.border}`,display:"flex",alignItems:"center",gap:8,flexShrink:0,background:th.cardBg,position:"relative",zIndex:20,flexWrap:"wrap",minWidth:0}}>
+        <div style={{position:"relative",flex:"1 1 120px",minWidth:120,maxWidth:TV.toolbarSearchMax}}>
           <span style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:th.textFaint,pointerEvents:"none",display:"flex"}}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </span>
-          <input value={search} onChange={e=>onSearchChange?.(e.target.value)} placeholder="Search tasks…"
-            style={{...tIS,paddingLeft:28,height:30,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
-          {search&&<button onClick={()=>onSearchChange?.("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
+          <input value={search} onChange={e=>onSearchChange?.(e.target.value)} placeholder="Search tasks…" aria-label="Search tasks"
+            style={{...tIS,paddingLeft:28,height:TV.toolbarControlH,fontSize:12,width:"100%",borderRadius:20,boxSizing:"border-box"}}/>
+          {search&&<button type="button" aria-label="Clear search" onClick={()=>onSearchChange?.("")} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",color:th.textMuted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
         </div>
       </div>
 
@@ -136,12 +136,18 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
             const prioColor={"Urgent":"#ef4444","High":"#f97316","Normal":"#3b82f6","Low":"#9ca3af"}[t.priority]||"#9ca3af";
             return(
               <div key={t.id} className="row-hover task-list-row"
+                role="button"
+                tabIndex={0}
                 style={{height:rh,display:"flex",alignItems:"center",
                   paddingLeft:splitRowPaddingLeft(depth),paddingRight:8,gap:4,
                   borderBottom:`1px solid ${th.border}${listRowBorderAlpha(depth)}`,
                   background:depth>0?(th.night?"rgba(255,255,255,0.02)":"rgba(0,0,0,0.015)"):"transparent",
                   cursor:"pointer"}}
                 onClick={()=>setModal({mode:"edit",task:t})}
+                onKeyDown={e=>{
+                  if(e.target!==e.currentTarget)return;
+                  if(e.key==="Enter"||e.key===" "){e.preventDefault();setModal({mode:"edit",task:t});}
+                }}
                 onMouseEnter={()=>setHoverTaskId(t.id)}
                 onMouseLeave={()=>setHoverTaskId(null)}>
                 {/* Expand toggle */}
@@ -189,7 +195,7 @@ export function SplitTaskPanel({project,members,collapsed,setCollapsed,grpCollap
                   ?<Avatar name={m.avatar} color={m.color} size={16}/>
                   :<span style={{width:16,height:16,borderRadius:"50%",border:`1px dashed ${th.textFaint}`,flexShrink:0,display:"inline-block"}}/>}
                 {/* Add child */}
-                <button title="Add child" onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
+                <button type="button" title="Add child" aria-label="Add child task" onClick={e=>{e.stopPropagation();setModal({mode:"newChild",parentId:t.id,parentType:t.type});}}
                   className="btn-ghost" style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",
                     fontSize:12,padding:"1px 3px",borderRadius:3,lineHeight:1,flexShrink:0,
                     display:"flex",alignItems:"center",justifyContent:"center",width:16,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import useBreakpoint from "../../hooks/useBreakpoint.js";
-import { useTheme, useToast } from "../../hooks/contexts.js";
+import { useAuth, useTheme, useToast } from "../../hooks/contexts.js";
 import Modal from "../../components/overlay/Modal.jsx";
 import TaskPanel from "../../components/overlay/TaskPanel.jsx";
 import ModalHeader from "../../components/overlay/ModalHeader.jsx";
@@ -307,6 +307,7 @@ export function TaskModal({ task, parentType, members, groups, taskTypes, typeMe
 export function AddProjectModal({ onSave, onClose, existing }) {
   const th = useTheme();
   const showToast = useToast();
+  const auth = useAuth();
   const role = useProjectRole(existing);
   const { isMobile } = useBreakpoint();
   const tIS = mkIS(th);
@@ -325,7 +326,7 @@ export function AddProjectModal({ onSave, onClose, existing }) {
       <button disabled={!form.name.trim()} onClick={() => {
         if (!form.name.trim()) return;
         const built = runAuthorized(
-          () => buildProjectFromForm({ existingProject: existing, form, createProjectId: () => "p" + uid(), createdAt: new Date().toISOString(), role }),
+          () => buildProjectFromForm({ existingProject: existing, form, createProjectId: () => "p" + uid(), createdAt: new Date().toISOString(), role, actor: auth?.session?.user }),
           (err) => showToast(err.message || "You do not have permission for this action.", "error")
         );
         if (!built) return;

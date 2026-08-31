@@ -97,6 +97,11 @@ const G = ({th}) => (
       box-shadow:0 0 0 3px ${th.focusOutline}${th.night?"33":"22"}!important;
       border-radius:8px!important;
     }
+    button:focus-visible,.task-list-row:focus-visible,[role="separator"]:focus-visible{
+      outline:2px solid ${th.accent}!important;
+      outline-offset:2px!important;
+    }
+    button:focus:not(:focus-visible){outline:none;}
     .chip:hover{background:${th.chipHoverBg}!important;}
     .proj-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:none;cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s;min-width:0;}
     .proj-tab.active{background:${th.night?"rgba(96,165,250,0.15)":"#fff"};color:${th.night?th.accentLight:th.textPrimary};box-shadow:${th.night?"0 0 0 1px rgba(96,165,250,0.25)":"0 1px 4px rgba(0,0,0,.10)"};font-weight:600;}
@@ -484,6 +489,7 @@ function ProjectHeader({project,activePage,setActivePage,onBack,onEdit,onDelete,
   const overdueCount=allTabTasks.filter(t=>t.endDate&&new Date(t.endDate)<todayTab&&t.status!=="Done").length;
   const TAB_BADGES={
     tasks: allTabTasks.length>0?allTabTasks.length:null,
+    gantt: allTabTasks.length>0?allTabTasks.length:null,
     members: memberCount>0?memberCount:null,
   };
   const TAB_ALERTS={
@@ -685,18 +691,19 @@ function ProjectHeader({project,activePage,setActivePage,onBack,onEdit,onDelete,
                     {icon}
                   </span>
                   {tab.label}
-                  {alert&&(
+                  {badge!=null&&(
                     <span style={{
-                      fontSize:9,fontWeight:700,padding:"1px 5px",borderRadius:10,
-                      background:"#ef4444",color:"#fff",marginLeft:2,
-                    }}>{alert}</span>
-                  )}
-                  {badge&&!alert&&(
-                    <span style={{
-                      fontSize:9,fontWeight:600,padding:"1px 5px",borderRadius:10,
-                      background:active?th.accent+"25":th.night?"rgba(255,255,255,0.1)":th.border,
+                      fontSize:9,fontWeight:600,padding:"0 5px",borderRadius:6,lineHeight:"15px",
+                      background:active?(th.night?"rgba(255,255,255,0.08)":th.accent+"18"):(th.night?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"),
                       color:active?th.accent:th.textFaint,marginLeft:2,
                     }}>{badge}</span>
+                  )}
+                  {alert!=null&&(
+                    <span
+                      title={`${alert} overdue task${alert===1?"":"s"}`}
+                      aria-label={`${alert} overdue task${alert===1?"":"s"}`}
+                      style={{width:7,height:7,borderRadius:"50%",background:"#ef4444",marginLeft:2,flexShrink:0}}
+                    />
                   )}
                 </button>
               );

@@ -34,6 +34,17 @@ describe("projectService", () => {
     expect(project.taskTypes.length).toBeGreaterThan(0);
   });
 
+  it("seeds creator membership when actor is provided", () => {
+    const project = buildProjectFromForm({
+      form: { name: "Owned", description: "Demo", groups: [], taskTypes: [] },
+      createProjectId: () => "p124",
+      createdAt: "2026-04-03T00:00:00.000Z",
+      role: "editor",
+      actor: { id: "u-ed", email: "ed@acme.com" },
+    });
+    expect(project.memberships).toEqual([{ userId: "u-ed", email: "ed@acme.com", role: "owner" }]);
+  });
+
   it("preserves project identity when editing", () => {
     const project = buildProjectFromForm({
       existingProject: { id: "p1", members: ["m1"], tasks: [{ id: "t1" }], status: "Active" },

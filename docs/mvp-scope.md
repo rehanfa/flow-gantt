@@ -36,3 +36,9 @@ Capture what is in/out of MVP and what will be phased after launch.
 - Why: Keep implementation focused and avoid uncontrolled scope expansion.
 - Impact: Prompt strategy can reference explicit in/out scope.
 - Follow-ups: Update per stage when scope decisions change.
+
+### Stage Update - B6
+- Changes: Local project sharing (invite / role update / remove / transfer, last-owner rule) is now in the frontend domain; email delivery and remote membership APIs remain out of current MVP runtime.
+- Why: Close Milestone B collaboration basics without expanding into billing or enterprise SSO.
+- Impact: Shared users are restricted by assigned ProjectRole; invite is in-memory until the backend lands.
+- Follow-ups: Milestone C plan gating; remote invite transport.

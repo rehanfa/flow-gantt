@@ -17,6 +17,7 @@ Define practical validation gates per milestone to reduce regressions.
 The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
 - App boot and opening `Project Atlas`
 - Project tab rendering for `Tasks`, `Gantt`, `Split`, `Members`, and `Holidays`
+- Tasks Filters popover and Split divider presence
 - Task create, edit, and delete flow
 - Member add, edit, and remove flow
 - Project add, edit, and delete flow
@@ -29,11 +30,12 @@ The Playwright smoke suite in `tests/smoke/app-smoke.spec.js` currently covers:
 - Local session restore after reload
 - Return-to project location restore after reload
 - Viewer UI capability presentation (hide delete/member manage/import; disable New Project/Edit/Add Task/settings; export OK; `n` shortcut no-op)
-- Editor UI capability presentation (no delete/member manage; task create and settings save OK)
+- Editor UI capability presentation (no delete/member manage/invite; task create and settings save OK)
+- Owner invite / role-update / remove collaborator on Members Access
 
 Current intentional limits:
 - The suite is a narrow regression net, not full end-to-end coverage
-- It does not yet cover invite/role-update, billing, admin, or exhaustive auth error states
+- It does not yet cover billing, admin, remote membership APIs, or exhaustive auth error states
 - It prefers one happy-path scenario per core workflow to stay fast and maintainable
 
 ## Stage Gates
@@ -58,6 +60,7 @@ Current intentional limits:
   - editor can edit
   - editor cannot delete project
   - viewer read-only behavior
+  - owner can invite / update / remove collaborators; last owner cannot be removed or demoted
 - Validate backend rate limiting baseline (Spring Boot `Filter` / `HandlerInterceptor` — see `docs/api-contracts.md`):
   - **Throttling contract:** over-limit requests receive **`429`**, response JSON includes **`requestId`**, response headers include **`Retry-After`** (aligned with optional body `details.retryAfterSeconds` when present).
   - **Tiers:** auth routes and billing/admin-sensitive routes use **stricter** buckets than read traffic; mutations sit between read and auth.
@@ -173,3 +176,15 @@ Current intentional limits:
 - Why: Hybrid hide/disable presentation must stay aligned with the B4 matrix across roles.
 - Impact: `npm run test:unit` and `npm run test:smoke` cover presentation + residual service backstop paths for local demo roles.
 - Follow-ups: Add invite/role-update collaboration smoke in B6.
+
+### Stage Update - B6
+- Changes: Added unit coverage for invite/duplicate/last-owner/transfer and creator-as-owner project seeding; extended Playwright smoke for owner invite → role change → remove, and editor/viewer absence of the invite form.
+- Why: Collaboration mutations need both cheap domain guards and a narrow UI happy path.
+- Impact: `npm run test:unit` and `npm run test:smoke` cover local membership operations and role presentation.
+- Follow-ups: Remote membership HTTP examples when Spring controllers land.
+
+### Stage Update - UX-5
+- Changes: Smoke now asserts the Tasks Filters control (opens `task-filter-overdue`) and the Split divider; documented as a narrow UX guardrail.
+- Why: UX-1–UX-4 change chrome that the existing tab-open smoke would not notice.
+- Impact: `npm run test:smoke` covers Filters + divider without expanding into full a11y E2E.
+- Follow-ups: B6 invite/role-update smoke.

@@ -17,6 +17,7 @@ import { guardedProps } from "../../auth/capabilityUi.js";
 import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
 import { mkIS } from "../viewStyles.js";
+import { taskCountPillStyle } from "../shared/taskViewTokens.js";
 
 function countDescendantsInTree(children) {
   let n = 0;
@@ -406,7 +407,7 @@ export function ManageGroupsInline({ project, onUpdateProject }) {
                     <button type="button" title={settingsGuard.title} onClick={() => move(i, 1)} className="btn-ghost" style={{ background: "none", border: "none", color: i === groups.length - 1 || !canManageSettings ? th.textFaint : th.textMuted, cursor: i === groups.length - 1 || !canManageSettings ? "not-allowed" : "pointer", fontSize: 9, padding: "1px 4px", lineHeight: 1, borderRadius: 3 }} disabled={settingsGuard.disabled || i === groups.length - 1}>▼</button>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    {isEditing ? <input autoFocus value={editing.value} onChange={(e) => setEditing((v) => ({ ...v, value: e.target.value }))} onBlur={() => commitEdit(i)} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(i); if (e.key === "Escape") setEditing(null); }} style={{ ...tIS, width: "100%", height: 30, fontSize: 13, padding: "4px 8px" }} /> : <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: 13, color: th.textPrimary, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g}</span>{count > 0 && <span style={{ fontSize: 10, fontWeight: 600, color: th.textFaint, background: th.night ? "rgba(255,255,255,0.07)" : th.border, padding: "1px 7px", borderRadius: 10, flexShrink: 0, whiteSpace: "nowrap" }}>{count} task{count !== 1 ? "s" : ""}</span>}</div>}
+                    {isEditing ? <input autoFocus value={editing.value} onChange={(e) => setEditing((v) => ({ ...v, value: e.target.value }))} onBlur={() => commitEdit(i)} onKeyDown={(e) => { if (e.key === "Enter") commitEdit(i); if (e.key === "Escape") setEditing(null); }} style={{ ...tIS, width: "100%", height: 30, fontSize: 13, padding: "4px 8px" }} /> : <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ fontSize: 13, color: th.textPrimary, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g}</span>{count > 0 && <span style={taskCountPillStyle(th, { subtle: true })} title={`${count} task${count !== 1 ? "s" : ""}`}>{count}</span>}</div>}
                   </div>
                   {!isEditing && <button type="button" title={settingsGuard.title} disabled={settingsGuard.disabled} onClick={() => setEditing({ idx: i, value: g })} className="btn-ghost" style={{ background: "none", border: `1px solid ${th.border}`, color: th.textMuted, cursor: settingsGuard.disabled ? "not-allowed" : "pointer", fontSize: 11, padding: "4px 9px", borderRadius: 7, flexShrink: 0, opacity: settingsGuard.disabled ? 0.55 : 1 }}>Rename</button>}
                   {isEditing && <button onClick={() => commitEdit(i)} style={{ background: th.accent, border: "none", color: "#fff", cursor: "pointer", fontSize: 11, padding: "4px 10px", borderRadius: 7, flexShrink: 0, fontWeight: 600 }}>Done</button>}

@@ -32,7 +32,7 @@ import { AssigneeFilterButton } from "./AssigneeFilterButton.jsx";
 import { LABEL_W, MONTHS, dateAt, firstDayOfMonth, ZOOM_CONFIG } from "./ganttTimelineConstants.js";
 import { countTaskWorkingDays } from "../../../domain/services/ganttService.js";
 import { deleteTaskFromProject, saveTaskToProject, updateProjectTaskById } from "../../../domain/services/taskService.js";
-import { ganttLabelPaddingLeft, TV, listRowBorderAlpha } from "../shared/taskViewTokens.js";
+import { ganttLabelPaddingLeft, TV, listRowBorderAlpha, taskCountPillStyle } from "../shared/taskViewTokens.js";
 import { useProjectRole } from "../../auth/useProjectRole.js";
 import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
@@ -462,7 +462,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
             )}
             {!compact&&ganttUseViewMenu&&(
               <div ref={ganttViewMenuRef} style={{position:"relative",flexShrink:0}}>
-                <button type="button" onClick={()=>setGanttViewMenuOpen(v=>!v)}
+                <button type="button" aria-label="Gantt view options" aria-expanded={ganttViewMenuOpen} onClick={()=>setGanttViewMenuOpen(v=>!v)}
                   style={{height:30,padding:"0 12px",borderRadius:20,display:"flex",alignItems:"center",gap:6,
                     border:`1px solid ${ganttViewMenuOpen?th.accent:th.border}`,
                     background:ganttViewMenuOpen?th.accent+"12":"none",
@@ -606,6 +606,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
               {flatRows.map((row)=>{
                 const rh=rowH(row);
                 if(row.type==="group"){
+                  const gCount=(grouped[row.key]||[]).length;
                   return(
                     <div key={row.key}
                       style={{height:rh,display:"flex",alignItems:"center",padding:"0 10px",gap:6,
@@ -613,6 +614,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                       onClick={()=>setGrpCollapsed(c=>({...c,[row.key]:!c[row.key]}))}>
                       <span style={{color:th.textFaint,fontSize:8}}>{grpCollapsed[row.key]?"▶":"▼"}</span>
                       <span style={{color:th.textSub,fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{row.label}</span>
+                      <span style={taskCountPillStyle(th,{subtle:true})}>{gCount}</span>
                     </div>
                   );
                 }
@@ -638,7 +640,7 @@ export function GanttPanel({project,members,onUpdateProject,compact=false,hideLa
                       {t.name}
                     </span>
                     {m&&<Avatar name={m.avatar} color={m.color} size={16}/>}
-                    <button title="Add child" onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})}
+                    <button type="button" title="Add child" aria-label="Add child task" onClick={()=>setModal({mode:"newChild",parentId:t.id,parentType:t.type})}
                       className="btn-ghost"
                       style={{background:"none",border:"none",color:th.textFaint,cursor:"pointer",fontSize:11,padding:"1px 2px",borderRadius:3,lineHeight:1,flexShrink:0}}>+</button>
                   </div>

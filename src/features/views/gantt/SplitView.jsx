@@ -9,6 +9,7 @@ import { useProjectRole } from "../../auth/useProjectRole.js";
 import { useCapabilities } from "../../auth/useCapabilities.js";
 import { runAuthorized } from "../../auth/runAuthorized.js";
 import { CAPABILITIES } from "../../../domain/policy/rbacPolicy.js";
+import { TV } from "../shared/taskViewTokens.js";
 
 export default function SplitView({project,members,onUpdateProject}){
   const th=useTheme();
@@ -125,22 +126,32 @@ export default function SplitView({project,members,onUpdateProject}){
           taskPanelScrollRef={taskPanelScrollRef} onScrollSync={top=>{scrollSyncingRef.current=true;if(ganttScrollRef.current)ganttScrollRef.current.scrollTop=top;requestAnimationFrame(()=>{scrollSyncingRef.current=false;});}}/>
       </div>
 
-      {/* ── Divider ── */}
+      {/* ── Divider (wide hit target; visual bar stays thin) ── */}
       <div
+        data-testid="split-divider"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize task and chart panes"
+        tabIndex={0}
         onMouseDown={onDividerMouseDown}
+        onKeyDown={e=>{
+          if(e.key==="ArrowLeft"){e.preventDefault();setLeftPct(p=>Math.max(18,p-2));}
+          if(e.key==="ArrowRight"){e.preventDefault();setLeftPct(p=>Math.min(65,p+2));}
+        }}
         style={{
-          width:5,flexShrink:0,
-          background:dragging?th.accent+"33":"transparent",
+          width:TV.splitDividerHit,flexShrink:0,
+          background:"transparent",
           cursor:"col-resize",
           position:"relative",
-          transition:dragging?"none":"background .15s",
           zIndex:10,
-          borderRadius:4,
           margin:"6px 0",
-        }}
-        onMouseEnter={e=>e.currentTarget.style.background=th.accent+"44"}
-        onMouseLeave={e=>{if(!dragging)e.currentTarget.style.background="transparent";}}>
-        {/* grip dots */}
+        }}>
+        <div style={{
+          position:"absolute",top:0,bottom:0,left:"50%",transform:"translateX(-50%)",
+          width:TV.splitDividerVisual,borderRadius:4,
+          background:dragging?th.accent+"55":th.night?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.06)",
+          pointerEvents:"none",
+        }}/>
         <div style={{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",
           display:"flex",flexDirection:"column",gap:3,pointerEvents:"none"}}>
           {[0,1,2,3,4].map(i=>(

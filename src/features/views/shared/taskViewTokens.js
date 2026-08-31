@@ -34,6 +34,17 @@ export const TV = {
   /** Slightly larger chevron glyph in list view for readability */
   listChevronFontSize: 10,
   denseChevronFontSize: 9,
+
+  /** Shared toolbar control height (Tasks / Gantt / Split) */
+  toolbarControlH: 30,
+  toolbarSearchMax: 220,
+  /** Hide Progress + Assignee columns below this toolbar width (keep Name / Due / Status) */
+  listHideSecondaryColsAt: 1060,
+  /** Collapse Tasks toolbar into a single Filters control */
+  listToolbarCompactAt: 900,
+  /** Split divider visual vs pointer hit target */
+  splitDividerVisual: 5,
+  splitDividerHit: 12,
 };
 
 export function listRowPaddingLeft(depth) {

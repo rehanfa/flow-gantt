@@ -21,11 +21,11 @@ Track execution order, stage status, and next actions.
 | **UX-5** | Closure | Smoke tests for critical paths; `product-overview` UX bullets; roadmap stage updates; DEC tidy if rules drifted. |
 
 ### UX stage status
-- UX-1: Not started
-- UX-2: Not started
-- UX-3: Not started
-- UX-4: Not started
-- UX-5: Not started
+- UX-1: Completed (Tasks toolbar rhythm, desktop Filters popover, mid-width hide of Progress/Assignee, empty vs filtered-empty).
+- UX-2: Completed (wider Split divider hit target, elastic Split search row, Gantt/Split View + compact Assignee already aligned).
+- UX-3: Completed (shared count pills; Tasks overdue red dot + title; Gantt tab count; Groups manage chips).
+- UX-4: Completed (`:focus-visible` rings; Enter/Space on task rows; aria-labels on Filters, divider, icon-only actions).
+- UX-5: Completed (smoke for Filters + Split divider; product-overview UX bullets; DEC-022 follow-up).
 
 ### Parked follow-ups (not scheduled)
 - **Gantt Day/Week rolling window:** Timeline still anchors to the first task’s month/week rather than a window around today. Full-year Day/Week spans + guarded Today scroll are in place; decide later whether to adopt a rolling window (or project-bound range). Tracked under Open Decisions in `docs/decision-log.md`.
@@ -72,7 +72,8 @@ Track execution order, stage status, and next actions.
 - B3: Completed (shell-level auth gate, return-to location restore, local session persistence, logout clearance of protected state, and auth-guard smoke coverage).
 - B4: Completed (domain owner/editor/viewer capability matrix, service-level `assertCapability`, role resolution + shell wiring, unit coverage; UI hide/disable deferred to B5).
 - B5: Completed (hybrid UI capability enforcement via `useCapabilities` / `can`: hide delete/member-manage/CSV import; disable common edits with tooltips; editor/viewer smoke; **DEC-026**).
-- Remaining milestones: B6 onward not started.
+- B6: Completed (local invite / `updateRole` / remove / transfer, last-owner invariant, Members Access UI, creator-as-owner seeding, **DEC-027**).
+- Remaining milestones: C1 onward not started.
 
 ## Dependencies
 - Backend integration readiness is prerequisite for robust auth/billing wiring.
@@ -176,6 +177,42 @@ Track execution order, stage status, and next actions.
 - Why: Presentation must match the service matrix so viewers/editors see consistent hide/disable feedback without inventing new policies.
 - Impact: Restricted actions are not offered or are disabled with tooltips; services remain the authoritative gate; next stage is B6 invite/role-update.
 - Follow-ups: Start B6 collaboration permissions hardening (invite / `updateRole`).
+
+### Stage Update - B6
+- Changes: Implemented membership mutations and Members Access UI; seeded new-project owners; added unit + owner/editor/viewer smoke; recorded **DEC-027**.
+- Why: Close Milestone B collaboration sharing on the existing ProjectRole model.
+- Impact: Owners can invite and change access locally; last owner cannot be removed or demoted.
+- Follow-ups: Start Milestone C (plan restrictions) when ready; remote invite delivery waits on backend.
+
+### Stage Update - UX-1
+- Changes: Tasks desktop filters always live in a Filters popover; unified toolbar control height; mid-width hides Progress and Assignee; distinct empty vs filtered-empty states.
+- Why: Wide pill strips collide and hide primary actions; empty copy must explain filters vs no data.
+- Impact: Tasks toolbar stays one row; list remains readable at tablet/mid widths.
+- Follow-ups: UX-2 Split divider and toolbar parity.
+
+### Stage Update - UX-2
+- Changes: Widened Split divider hit area without changing ratio math; Split search row is elastic; keyboard arrows nudge the split.
+- Why: A 5px grip is easy to miss; search collided at mid pane widths.
+- Impact: Split is easier to resize and does not clip the search field.
+- Follow-ups: UX-3 count/badge semantics.
+
+### Stage Update - UX-3
+- Changes: Tasks tab keeps a count pill and uses a red overdue **dot** (count in `title`); Gantt tab shows the same task count; group/manage chips use `taskCountPillStyle` subtle.
+- Why: Avoid two competing numeric pills on the Tasks tab (DEC-022).
+- Impact: Count language is consistent across list, Gantt labels, tabs, and Groups manage.
+- Follow-ups: UX-4 focus and keyboard.
+
+### Stage Update - UX-4
+- Changes: Added `:focus-visible` rings; Enter/Space opens focused task rows; aria-labels on Filters, Split divider, CSV, assignee filter, and add-child controls.
+- Why: Keyboard and screen-reader users need names and a visible focus path on Tasks/Split.
+- Impact: Tab order through toolbar, list, and divider is usable without a mouse.
+- Follow-ups: UX-5 smoke and docs closure.
+
+### Stage Update - UX-5
+- Changes: Extended smoke for Filters popover and Split divider; documented Tasks/Split UX in product-overview; closed the UX track on the roadmap.
+- Why: Guard the highest-value UX-1–UX-4 outcomes without a broad E2E rewrite.
+- Impact: Milestone UX is complete; next access-control stage remains B6.
+- Follow-ups: Resume **B6** (invite / `updateRole`).
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Added Parked follow-ups entry for Gantt Day/Week rolling-window vs first-task anchor (not scheduled).

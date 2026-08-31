@@ -143,6 +143,7 @@ Record major technical/product decisions with rationale and consequences.
 - Decision: Run **Milestone UX** as a **parallel** documentation and implementation track (**UX-1** through **UX-5**) focused on **Tasks** list and **Split/Gantt** shells. The track does not block Milestones A–D; ordering is defined in `docs/roadmap-and-phases.md` and copy-paste prompts live in `docs/prompt-Milestone-UX.md`. Count/badge treatment should reuse shared view tokens (e.g. `taskViewTokens.js`) so **mini** vs **subtle** vs alert styling stays consistent.
 - Rationale: Ship incremental UI polish without waiting for auth/billing milestones; keep scope UI-only unless a step explicitly records a domain or API change.
 - Consequences: Each UX step should update roadmap status (and a short stage update when closing a step); backend and auth work proceed on their own sequence. If product-visible count or overdue rules change, record a brief DEC or amend this entry rather than silent drift.
+- Follow-up (2026-08-31, UX-1–UX-5): Desktop Tasks filters are always a **Filters popover** (no always-visible pill strip). Mid-width list hides Progress and Assignee, keeping Name / Due / Status. The Tasks tab shows a **count pill** plus a **red overdue dot** (overdue count lives in `title` / `aria-label`, not a second number). Overdue definition is unchanged: `endDate` before today and status is not Done.
 
 ### DEC-023
 - Date: 2026-07-28
@@ -167,6 +168,12 @@ Record major technical/product decisions with rationale and consequences.
 - Decision: B5 UI capability enforcement uses a **hybrid** presentation rule against the B4 capability matrix: **hide** destructive/rare denied actions (`project.delete`, `member.manage` controls, `csv.import` and import-template rows); **disable** common edit actions with a shared `You don't have permission to …` tooltip (`project.create` / `project.update`, task create/update/delete/reorder affordances including drag, `settings.manage` Save/Add/Remove controls). UI reads capabilities via `can(role, capability)` / `useCapabilities` only for presentation; domain `assertCapability` remains authoritative. Invite / `updateRole` stay **B6**; plan gating stays **Milestone C**.
 - Rationale: Viewers and editors get immediate feedback without inventing a second policy layer or hiding everyday edit entry points that would make the shell feel broken.
 - Consequences: Smoke covers local demo `viewer@` / `editor@ganttflow.local` against hide/disable expectations; residual shortcut paths still rely on `runAuthorized` + toast.
+
+### DEC-027
+- Date: 2026-08-31
+- Decision: B6 collaboration mutations edit `project.memberships` only (not Member assignment profiles). `inviteUser` is local/in-memory (no email send) and may attach `userId` via optional `resolveUser`. `updateRole` / `removeMembership` / `transferOwnership` refuse leaving a project with zero owners. New projects seed the creating actor as `owner` when provided. `MembershipError` is a user-facing validation class toasted via `runAuthorized` alongside `AuthorizationError`.
+- Rationale: Close Milestone B sharing flows on the existing membership model without merging DEC-025 role vocabularies or adding mail/backend transport.
+- Consequences: Owners manage Access on the Members tab; editors/viewers see a read-only list. Remote invite delivery and HTTP membership APIs remain follow-ups.
 
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).
@@ -277,6 +284,12 @@ Record major technical/product decisions with rationale and consequences.
 - Why: UI capability chrome must not invent a second policy or diverge from B4 capability names.
 - Impact: B6 can focus on invite/role-update without revisiting presentation rules.
 - Follow-ups: B6 collaboration membership mutations.
+
+### Stage Update - B6
+- Changes: Added **DEC-027** for local invite/`updateRole`/remove/transfer, last-owner invariant, creator-as-owner seeding, and `MembershipError` toast handling.
+- Why: Record collaboration mutation rules so Milestone C does not reopen membership semantics.
+- Impact: Access UI and domain tests share one last-owner and invite contract.
+- Follow-ups: Remote membership endpoints and email delivery; Milestone C plan entitlements.
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Recorded an open decision for **Gantt Day/Week timeline anchoring** (first-task month/week vs rolling window around today), after Day/Week full-year spans and guarded Today scroll were fixed.

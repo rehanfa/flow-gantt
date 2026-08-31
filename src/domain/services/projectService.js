@@ -5,6 +5,7 @@ import {
   replaceProjectInList,
 } from "../repositories/projectRepository.js";
 import { CAPABILITIES, assertCapability } from "../policy/rbacPolicy.js";
+import { membershipFromUser } from "./membershipService.js";
 
 export const DEFAULT_PROJECT_GROUPS = ["Planning", "Design", "Development", "QA", "Release"];
 
@@ -20,7 +21,7 @@ export function createDefaultProjectForm() {
   };
 }
 
-export function buildProjectFromForm({ existingProject, form, createProjectId, createdAt, role }) {
+export function buildProjectFromForm({ existingProject, form, createProjectId, createdAt, role, actor }) {
   if (existingProject) {
     assertCapability(role, CAPABILITIES.PROJECT_UPDATE);
   } else {
@@ -45,7 +46,10 @@ export function buildProjectFromForm({ existingProject, form, createProjectId, c
     taskTypes,
     typeMeta,
     members: [],
-    memberships: [],
+    memberships: (() => {
+      const creator = membershipFromUser(actor, "owner");
+      return creator ? [creator] : [];
+    })(),
     tasks: [],
     status: "Planning",
     createdAt,

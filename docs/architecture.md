@@ -95,6 +95,7 @@ src/
         SplitTaskPanel.jsx
         SplitView.jsx
       members/
+        CollaboratorsPanel.jsx
         MemberModal.jsx
         MembersView.jsx
       projects/
@@ -172,7 +173,7 @@ src/
 
 `App` instantiates `createConfiguredAuthService`, bootstraps via `getSession()`, and exposes `{ session, status, authService, setSession, refreshSessionState, signOut }` through `AuthCtx`. After B3, anonymous users only see `AuthGate`; authenticated users get the existing shell with account + Sign Out chrome. Shell navigation (`navPage` / `activePage` / `projectId`) is guarded without `react-router`. Return-to snapshots live in `sessionStorage`; the local auth adapter also persists sessions there for reload restore.
 
-After B4, mutating domain services assert ProjectRole capabilities (`rbacPolicy` / `assertCapability`). The shell resolves role via `resolveProjectRole({ session, project })` (memberships → session roles → viewer) and passes `role` into service calls; `AuthorizationError` is toasted at the shell/view boundary. After B5, views also present capabilities via `useCapabilities` / `can` using a hybrid hide/disable rule (**DEC-026**); UI checks are presentation-only.
+After B4, mutating domain services assert ProjectRole capabilities (`rbacPolicy` / `assertCapability`). The shell resolves role via `resolveProjectRole({ session, project })` (memberships → session roles → viewer) and passes `role` into service calls; `AuthorizationError` is toasted at the shell/view boundary. After B5, views also present capabilities via `useCapabilities` / `can` using a hybrid hide/disable rule (**DEC-026**); UI checks are presentation-only. After B6, `membershipService` owns invite / `updateRole` / remove / transfer with a last-owner invariant; `runAuthorized` also surfaces `MembershipError` to toasts.
 
 ## Modules Added In B3
 ```text
@@ -206,6 +207,20 @@ src/
       useCapabilities.js
       capabilityUi.js
       permissionDeniedTitle.js
+```
+
+## Modules Added In B6
+```text
+src/
+  domain/
+    repositories/
+      membershipRepository.js
+    services/
+      membershipService.js
+  features/
+    views/
+      members/
+        CollaboratorsPanel.jsx
 ```
 
 ## Architecture Rules
@@ -307,6 +322,12 @@ src/
 - Why: Align visible affordances with the B4 matrix without treating UI as authoritative.
 - Impact: Viewers/editors get consistent presentation; services remain the write gate.
 - Follow-ups: B6 invite/role-update membership mutations.
+
+### Stage Update - B6
+- Changes: Added `membershipService` (`inviteUser`, `updateRole`, `removeMembership`, `transferOwnership`) with last-owner and validation errors; seeded new-project creator memberships; added Members Access UI (`CollaboratorsPanel`).
+- Why: Close Milestone B collaboration mutations on the same ProjectRole / `MEMBER_MANAGE` boundary.
+- Impact: Owners can invite and change access locally; editors/viewers see a read-only Access list; Spring can later map the same function names.
+- Follow-ups: Remote membership endpoints and email delivery when the backend lands; Milestone C plan entitlements.
 
 ### Stage Update - Gantt timeline parked item
 - Changes: Documented Day/Week first-task timeline anchoring vs deferred rolling-window option under Known limitations / parked.

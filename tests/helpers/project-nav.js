@@ -27,7 +27,8 @@ export async function openProjectTab(page, label) {
 /** Gantt toolbar: wide layout exposes "Today"; narrow layout folds zoom/deps/today into "View". */
 export async function expectGanttScrollToTodayAffordance(page) {
   await expect(
-    page.getByRole("button", { name: "Today" }).or(page.getByRole("button", { name: "View" }))
+    page.getByRole("button", { name: "Today", exact: true })
+      .or(page.getByRole("button", { name: "Gantt view options" }))
   ).toBeVisible();
 }
 

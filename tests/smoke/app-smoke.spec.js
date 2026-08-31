@@ -13,12 +13,17 @@ test.describe("minimal smoke suite", () => {
 
     await openProjectTab(page, "Tasks");
     await expect(page.getByRole("button", { name: "Add Task" })).toBeVisible();
+    await expect(page.getByTestId("task-filters")).toBeVisible();
+    await page.getByTestId("task-filters").click();
+    await expect(page.getByTestId("task-filter-overdue")).toBeVisible();
+    await page.getByTestId("task-filters").click();
 
     await openProjectTab(page, "Gantt");
     await expectGanttScrollToTodayAffordance(page);
 
     await openProjectTab(page, "Split");
     await expectGanttScrollToTodayAffordance(page);
+    await expect(page.getByTestId("split-divider")).toBeVisible();
 
     await openProjectTab(page, "Members");
     await expect(page.getByText("Team", { exact: true })).toBeVisible();
@@ -105,7 +110,7 @@ test.describe("minimal smoke suite", () => {
 
     await page.getByRole("button", { name: "Edit" }).last().click();
     await expect(page.getByText("Edit Member")).toBeVisible();
-    await page.locator("select").first().selectOption("Viewer");
+    await page.locator("select").filter({ hasText: "Admin" }).selectOption("Viewer");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Smoke Member updated")).toBeVisible();
 
@@ -288,6 +293,8 @@ test.describe("minimal smoke suite", () => {
 
     await openProjectTab(page, "Members");
     await expect(page.getByTestId("member-add")).toHaveCount(0);
+    await expect(page.getByTestId("project-collaborators")).toBeVisible();
+    await expect(page.getByTestId("collaborator-invite")).toHaveCount(0);
     await page.locator(".row-hover").first().click();
     await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "+ Add Leave" })).toHaveCount(0);
@@ -319,6 +326,7 @@ test.describe("minimal smoke suite", () => {
 
     await openProjectTab(page, "Members");
     await expect(page.getByTestId("member-add")).toHaveCount(0);
+    await expect(page.getByTestId("collaborator-invite")).toHaveCount(0);
 
     await openProjectTab(page, "Tasks");
     await page.getByTestId("project-add-task").click();
@@ -333,5 +341,24 @@ test.describe("minimal smoke suite", () => {
     await expect(page.getByText(groupName, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByText("Groups saved").first()).toBeVisible();
+  });
+
+  test("owner invites updates and removes a collaborator", async ({ page }) => {
+    await openProjectAtlas(page);
+    await openProjectTab(page, "Members");
+
+    await expect(page.getByTestId("project-collaborators")).toBeVisible();
+    await page.getByTestId("collaborator-invite-email").fill("invite.smoke@example.com");
+    await page.getByTestId("collaborator-invite-role").selectOption("viewer");
+    await page.getByTestId("collaborator-invite-submit").click();
+    await expect(page.getByText("Invite added")).toBeVisible();
+    await expect(page.getByTestId("collaborator-row-invite.smoke@example.com")).toBeVisible();
+
+    await page.getByTestId("collaborator-role-invite.smoke@example.com").selectOption("editor");
+    await expect(page.getByText("Role updated")).toBeVisible();
+
+    await page.getByTestId("collaborator-remove-invite.smoke@example.com").click();
+    await expect(page.getByText("Access removed")).toBeVisible();
+    await expect(page.getByTestId("collaborator-row-invite.smoke@example.com")).toHaveCount(0);
   });
 });

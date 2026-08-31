@@ -31,10 +31,12 @@ Define API-facing contracts and integration boundaries for backend adoption.
   - `updateTask(projectId, taskId, payload)`
   - `deleteTask(projectId, taskId)`
   - `reorderTasks(projectId, payload)`
-- **MembershipService**
-  - `inviteUser(projectId, payload)`
-  - `listMembers(projectId)`
-  - `updateRole(projectId, userId, role)`
+- **MembershipService** (local domain: `membershipService`)
+  - `inviteUser(projectId, payload)` — payload `{ email, role }`; local adapter does not send email
+  - `listMembers(projectId)` — returns `project.memberships`
+  - `updateRole(projectId, userId|email, role)`
+  - `removeMembership(projectId, userId|email)`
+  - `transferOwnership(projectId, target, actor)` — promote target to owner, demote actor to editor
 - **BillingService** (planned)
   - `getEntitlements()`
   - `startCheckout(payload)`
@@ -215,3 +217,9 @@ Frontend domain policy owns stable capability names (Spring should enforce the s
 - Why: Keep transport contracts stable while client chrome lands.
 - Impact: Spring can continue to mirror the same capability strings for B6+.
 - Follow-ups: Add HTTP examples for forbidden mutations when remote project/task APIs land.
+
+### Stage Update - B6
+- Changes: Promoted MembershipService from planned-only to a local domain contract: `inviteUser`, `listMemberships`, `updateRole`, `removeMembership`, `transferOwnership`; documented `MembershipError` codes (`INVALID_EMAIL`, `INVALID_ROLE`, `DUPLICATE`, `LAST_OWNER`, `NOT_FOUND`) and the last-owner rule. Local invites persist on `project.memberships` only (no mail transport).
+- Why: Frontend and future Spring membership endpoints need the same mutation names and error codes.
+- Impact: UI and unit tests call the domain functions; remote HTTP examples remain a follow-up.
+- Follow-ups: Add `/v1/projects/:id/memberships` request/response examples when Spring controllers land.

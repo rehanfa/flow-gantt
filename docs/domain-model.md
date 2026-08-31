@@ -30,6 +30,8 @@ Define core entities, relationships, and key invariants used by the application.
 - Mutating domain services require a ProjectRole and must `assertCapability` before applying changes; UI capability presentation (`can` / hide/disable) is not authoritative (**DEC-026**).
 - Missing or unmatched `project.memberships` entries resolve to `viewer` (deny-by-default for writes).
 - Member.role display labels must not be treated as ProjectRole values.
+- A project must keep at least one `owner` membership after invite/role-update/remove/transfer (**DEC-027**).
+- New projects seed the creating user as an `owner` membership when an actor is provided.
 - Task tree order is normalized by start date (`normalizeTaskTree` behavior).
 - Parent task dates can be derived from direct children.
 - Task type icon/color should resolve from project-specific type metadata.
@@ -76,3 +78,9 @@ Define core entities, relationships, and key invariants used by the application.
 - Why: Keep domain authority explicit while UI chrome lands.
 - Impact: Invite/role-update (B6) can mutate memberships without changing the capability vocabulary.
 - Follow-ups: B6 owns invite/`updateRole` mutation of memberships.
+
+### Stage Update - B6
+- Changes: Documented last-owner invariant and creator-as-owner seeding; invite/update/remove/transfer mutate `project.memberships` only (not Member assignment profiles) (**DEC-027**).
+- Why: Keep collaboration access distinct from task-assignment Member records.
+- Impact: Role resolution continues to read the same membership list the UI now edits.
+- Follow-ups: Remote membership persistence and email invite delivery; Milestone C owns plan entitlements.
