@@ -42,4 +42,20 @@ describe("resolveProjectRole", () => {
   it("defaults to viewer for anonymous/missing user", () => {
     expect(resolveProjectRole({ session: null, project: { memberships: [] } })).toBe("viewer");
   });
+
+  it("does not treat a reused local userId as a match when emails disagree", () => {
+    expect(
+      resolveProjectRole({
+        session: {
+          user: { id: "local-user-password", email: "invited.viewer@example.com", roles: ["owner"] },
+        },
+        project: {
+          memberships: [
+            { userId: "local-user-password", email: "local.user@example.com", role: "owner" },
+            { email: "invited.viewer@example.com", role: "viewer" },
+          ],
+        },
+      })
+    ).toBe("viewer");
+  });
 });

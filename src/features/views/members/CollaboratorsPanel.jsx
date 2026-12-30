@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth, useTheme, useToast } from "../../../hooks/contexts.js";
-import { findLocalDemoUser } from "../../../domain/seeds/localDemoUsers.js";
+import { findLocalDemoUser, localIdentityFromEmail } from "../../../domain/seeds/localDemoUsers.js";
 import { PROJECT_ROLES } from "../../../domain/policy/rbacPolicy.js";
 import {
   inviteUser,
@@ -71,7 +71,7 @@ export function CollaboratorsPanel({ project, members, onUpdateProject, role, ca
                   email,
                   inviteRole,
                   role,
-                  resolveUser: (value) => findLocalDemoUser(value),
+                  resolveUser: (value) => localIdentityFromEmail(value),
                 }),
               "Invite added"
             );

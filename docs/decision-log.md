@@ -174,6 +174,7 @@ Record major technical/product decisions with rationale and consequences.
 - Decision: B6 collaboration mutations edit `project.memberships` only (not Member assignment profiles). `inviteUser` is local/in-memory (no email send) and may attach `userId` via optional `resolveUser`. `updateRole` / `removeMembership` / `transferOwnership` refuse leaving a project with zero owners. New projects seed the creating actor as `owner` when provided. `MembershipError` is a user-facing validation class toasted via `runAuthorized` alongside `AuthorizationError`.
 - Rationale: Close Milestone B sharing flows on the existing membership model without merging DEC-025 role vocabularies or adding mail/backend transport.
 - Consequences: Owners manage Access on the Members tab; editors/viewers see a read-only list. Remote invite delivery and HTTP membership APIs remain follow-ups.
+- Follow-up (2026-08-31): Unknown local emails no longer reuse `local-user-password` / default `roles: ["owner"]`. They get a per-email id and viewer session roles; membership match ignores a userId hit when emails disagree. Known demo and `smoke.user@` owner memberships are unchanged.
 
 ## Open Decisions
 - Auth token/session strategy finalization (cookie vs token storage details).

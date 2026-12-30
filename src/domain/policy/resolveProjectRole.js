@@ -1,11 +1,12 @@
 import { normalizeProjectRole } from "./rbacPolicy.js";
 
-function membershipMatchesUser(membership, user) {
+export function membershipMatchesUser(membership, user) {
   if (!membership || !user) return false;
-  if (membership.userId && user.id && membership.userId === user.id) return true;
-  if (membership.email && user.email && membership.email.toLowerCase() === user.email.toLowerCase()) {
-    return true;
-  }
+  const membershipEmail = membership.email ? String(membership.email).toLowerCase() : "";
+  const userEmail = user.email ? String(user.email).toLowerCase() : "";
+  const emailsDisagree = Boolean(membershipEmail && userEmail && membershipEmail !== userEmail);
+  if (membership.userId && user.id && membership.userId === user.id && !emailsDisagree) return true;
+  if (membershipEmail && userEmail && membershipEmail === userEmail) return true;
   return false;
 }
 

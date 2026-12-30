@@ -58,3 +58,21 @@ export function findLocalDemoUser(email, { mode = "signin" } = {}) {
   }
   return { ...demo };
 }
+
+/**
+ * Local identity for any email: known demo accounts keep their ids/roles;
+ * unknown emails get a stable per-email id and viewer (deny-by-default).
+ */
+export function localIdentityFromEmail(email, options = {}) {
+  const demo = findLocalDemoUser(email, options);
+  if (demo) return { ...demo };
+  if (!email || typeof email !== "string") return null;
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  return {
+    id: `local-user-${normalized}`,
+    email: normalized,
+    name: normalized.split("@")[0] || "Local User",
+    roles: ["viewer"],
+  };
+}

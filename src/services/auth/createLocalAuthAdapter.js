@@ -1,5 +1,5 @@
 import { buildAnonymousSession, isSessionAuthenticated, normalizeSession } from "../../domain/services/authService.js";
-import { findLocalDemoUser } from "../../domain/seeds/localDemoUsers.js";
+import { localIdentityFromEmail } from "../../domain/seeds/localDemoUsers.js";
 
 export const LOCAL_SESSION_STORAGE_KEY = "ganttflow.auth.localSession";
 
@@ -21,19 +21,21 @@ function buildLocalSession(user) {
 }
 
 function buildLocalUser(payload, defaults) {
-  const demo = findLocalDemoUser(payload?.email, { mode: defaults.authMode || "signin" });
-  const base = demo
+  const identity = localIdentityFromEmail(payload?.email ?? defaults.email, {
+    mode: defaults.authMode || "signin",
+  });
+  const base = identity
     ? {
-        id: demo.id,
-        email: demo.email,
-        name: payload?.name || payload?.fullName || demo.name,
-        roles: demo.roles,
+        id: identity.id,
+        email: identity.email,
+        name: payload?.name || payload?.fullName || identity.name,
+        roles: identity.roles,
       }
     : {
         id: defaults.id,
         email: payload?.email ?? defaults.email,
         name: payload?.name ?? payload?.fullName ?? defaults.name,
-        roles: payload?.roles ?? ["owner"],
+        roles: payload?.roles ?? ["viewer"],
       };
 
   return {
